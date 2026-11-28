@@ -127,11 +127,11 @@ check('Farflung: rarity grid', p6 !== null && p6.grid === 'Uncommon · Uncommon 
 check('Farflung: no URL in grid', p6 !== null && !p6.grid.includes('https'));
 check('rejects Farflung without km', parseShareText('Farflung #53\nhttps://farflung.game') === null);
 
-// 4b. Farflung: lower is better — daily + average standings rank ascending.
+// 4b. Farflung: higher km is better — daily + average standings rank descending.
 const gsStart = js.indexOf('function getStandings');
 const gsEnd = js.indexOf('function renderAll');
 const gsSnippet = js.slice(gsStart, gsEnd);
-const gamesStub = { farflung: { lowerBetter: true }, sizeitup: {} };
+const gamesStub = { farflung: {}, sizeitup: {} };
 const ffScores = [
   { game: 'farflung', puzzle: 53, name: 'a', score: 265 },
   { game: 'farflung', puzzle: 53, name: 'b', score: 120 },
@@ -141,11 +141,11 @@ const ffScores = [
 const gsDoc = { getElementById: () => ({ value: '53' }) };
 const runStandings = (mode) => new Function('document', 'state', 'GAMES', gsSnippet + '\nreturn getStandings();')(gsDoc, { game: 'farflung', mode, scores: ffScores }, gamesStub);
 const ffDaily = runStandings('daily');
-check('Farflung: lower score wins daily', ffDaily.length === 3 && ffDaily[0].name === 'b' && ffDaily[2].name === 'c');
+check('Farflung: higher score wins daily', ffDaily.length === 3 && ffDaily[0].name === 'c' && ffDaily[2].name === 'b');
 const ffAvg = runStandings('average');
-check('Farflung: average ranked ascending', ffAvg[0].name === 'b' && ffAvg[2].name === 'c');
-check('Farflung: best = minimum', ffAvg.find(p => p.name === 'a').best === 90);
-check('Farflung: lowerBetter flag in GAMES', /farflung:\s*\{[^}]*lowerBetter:\s*true/.test(js));
+check('Farflung: average ranked descending', ffAvg[0].name === 'c' && ffAvg[2].name === 'b');
+check('Farflung: best = maximum', ffAvg.find(p => p.name === 'a').best === 265);
+check('Farflung: no lowerBetter flag', !/farflung:\s*\{[^}]*lowerBetter/.test(js));
 
 // 4c. SQL: new games allowed + max scores in setup and migration.
 const setupSql = readFileSync(path.join(dir, 'supabase-setup.sql'), 'utf8');

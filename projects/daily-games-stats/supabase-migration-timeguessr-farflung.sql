@@ -9,7 +9,7 @@ alter table public.scores drop constraint if exists scores_game_check;
 alter table public.scores add constraint scores_game_check check (game in ('sizeitup', 'skuggabaldur', 'krillion', 'verdlengjan', 'timeguessr', 'farflung'));
 
 -- 2. submit_score með TimeGuessr (hámark 50000) og Farflung (hámark 500 km).
---    Farflung: lægra er betra (km frá réttum stað) — röðun fer fram í viðmótinu.
+--    Farflung: hærra er betra (heildarkm) — röðun fer fram í viðmótinu.
 create or replace function public.submit_score(
   p_name text, p_pin text, p_game text, p_puzzle integer, p_score integer,
   p_grid text, p_rounds jsonb

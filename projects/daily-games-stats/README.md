@@ -67,11 +67,11 @@ Until step 4 is done the page shows a setup notice instead of the table.
 | 🦐 Krillion | 700 | `Krillion #128 🦐` + score line + sea grid |
 | 🥐 Verðlengjan | 102 cm (+5 Thursday) | `🥐 Verðlengjan #3 — 74 cm` + tier row |
 | 🕰️ TimeGuessr | 50,000 | `TimeGuessr #1275 — 42,390/50,000` + 5 round lines |
-| 🧭 Farflung | 500 km (lower is better) | `Farflung #53 · 265/500 km` + rarity row |
+| 🧭 Farflung | 500 km | `Farflung #53 · 265/500 km` + rarity row |
 
 The paste box auto-detects the game from the share text.
-Farflung scores are total kilometres off target — **lower is better**, so its
-standings, averages and "best" are ranked ascending (unlike the other games).
+Farflung scores are total kilometres travelled — **higher is better** (rarer answers travel further), so its
+standings rank like the other games (highest first).
 TimeGuessr share texts use comma thousands separators (`42,390`) — the parser
 strips them, and the per-round 🏆 scores are kept as rounds.
 Verðlengjan scores are pastry centimetres; Thursdays allow up to 107 cm.

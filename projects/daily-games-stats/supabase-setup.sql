@@ -1,4 +1,4 @@
-﻿-- ============================================================================
+-- ============================================================================
 -- Daily Games Stats — Supabase uppsetning (Size It Up, Skuggabaldur, Krillion, Verðlengjan, TimeGuessr, Farflung)
 -- Límdu allt þetta í SQL Editor í Supabase og ýttu á Run (sjá README.md).
 -- ATH: Ef þú keyrðir eldri útgáfu af þessari skriptu skaltu keyra
@@ -138,7 +138,7 @@ begin
   end if;
 
   -- Hámark per leik: Size It Up 500, Skuggabaldur 700, Krillion 700, Verðlengjan 102 + 5 fimmtudagsbonus,
-  -- TimeGuessr 50000, Farflung 500 km (lægra er betra — röðun fer fram í viðmótinu).
+  -- TimeGuessr 50000, Farflung 500 km (hærra er betra — röðun fer fram í viðmótinu).
   v_max := case v_game when 'sizeitup' then 500 when 'skuggabaldur' then 700 when 'krillion' then 700 when 'verdlengjan' then 107 when 'timeguessr' then 50000 when 'farflung' then 500 else null end;
 
   if p_puzzle is null or p_puzzle <= 0 or p_score is null or p_score < 0
