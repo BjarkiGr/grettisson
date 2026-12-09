@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Solar System — Grettisson</title>
+  <meta name="description" content="A real-time orrery of the solar system driven by the JPL planetary ephemeris — scrub through time, watch retrograde motion, and find the next conjunction.">
+  <meta name="theme-color" content="#07080c">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='6' fill='%23ffb02e'/><ellipse cx='16' cy='16' rx='14' ry='5' fill='none' stroke='%233fe0ff' stroke-width='1.5'/></svg>">
+  <link rel="stylesheet" href="/styles/stylesheet.css">
+  <link rel="stylesheet" href="/projects/solar-system/styles/main.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
+  <script type="module" src="/projects/solar-system/src/main.js"></script>
+</head>
+<body>
+  <div class="app">
+    <header class="app-header">
+      <div class="brand">
+        <h1>Solar System</h1>
+        <p class="tagline">A real ephemeris, not a cartoon</p>
+      </div>
+      <a class="home-link" href="/">grettisson.is</a>
+    </header>
+
+    <div class="app-body">
+      <aside class="sidebar sidebar-left" aria-label="Bodies and details">
+        <section class="panel">
+          <h2 class="panel-title">Bodies</h2>
+          <div id="body-list" class="body-list" role="list"></div>
+        </section>
+        <section class="panel panel-grow">
+          <h2 class="panel-title">Details</h2>
+          <div id="info-panel" class="info-panel" aria-live="polite"></div>
+        </section>
+      </aside>
+
+      <main class="stage" aria-label="Solar system view">
+        <canvas id="space"></canvas>
+        <div class="stage-overlay">
+          <span id="date-readout" class="readout"></span>
+          <span id="jd-readout" class="readout readout-dim"></span>
+        </div>
+        <p class="stage-hint" id="stage-hint">drag to orbit &middot; scroll to zoom &middot; click a planet</p>
+      </main>
+
+      <aside class="sidebar sidebar-right" aria-label="Controls">
+        <section class="panel">
+          <h2 class="panel-title">Time</h2>
+          <div class="control-row">
+            <button id="play-btn" class="ctl primary" type="button">Pause</button>
+            <button id="step-back" class="ctl" type="button" aria-label="Step backwards">&#9668;</button>
+            <button id="step-fwd" class="ctl" type="button" aria-label="Step forwards">&#9658;</button>
+            <button id="now-btn" class="ctl" type="button">Now</button>
+          </div>
+          <label class="slider-row" for="speed">
+            <span class="slider-label">Speed</span>
+            <input type="range" id="speed" min="-3" max="5.5" step="0.05" value="1">
+            <output class="slider-value" id="speed-readout" for="speed"></output>
+          </label>
+          <label class="field" for="date-input">
+            <span class="field-label">Jump to date</span>
+            <input type="date" id="date-input">
+          </label>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel-title">Scale</h2>
+          <label class="slider-row" for="compression">
+            <span class="slider-label">Orbit compression</span>
+            <input type="range" id="compression" min="0.35" max="1" step="0.01" value="0.55">
+            <output class="slider-value" id="compression-readout" for="compression"></output>
+          </label>
+          <label class="slider-row" for="size-scale">
+            <span class="slider-label">Body size</span>
+            <input type="range" id="size-scale" min="0.005" max="0.08" step="0.001" value="0.022">
+            <output class="slider-value" id="size-readout" for="size-scale"></output>
+          </label>
+          <label class="slider-row" for="moon-spread">
+            <span class="slider-label">Moon spread</span>
+            <input type="range" id="moon-spread" min="0.3" max="2" step="0.05" value="0.7">
+            <output class="slider-value" id="moon-readout" for="moon-spread"></output>
+          </label>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel-title">Display</h2>
+          <div id="toggles" class="toggles" role="group" aria-label="Display options"></div>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel-title">Retrograde motion</h2>
+          <canvas id="retro-canvas" width="300" height="190" role="img"
+                  aria-label="Apparent path of the selected planet against the stars"></canvas>
+          <p class="panel-note" id="retro-note"></p>
+        </section>
+
+        <section class="panel panel-grow">
+          <h2 class="panel-title">Sky events</h2>
+          <div id="events-panel" class="events" aria-live="polite"></div>
+        </section>
+      </aside>
+    </div>
+
+    <footer class="statusbar" id="statusbar" aria-label="Status"></footer>
+  </div>
+
+  <div class="help-overlay" id="help-overlay" hidden>
+    <div class="help-card" role="dialog" aria-modal="true" aria-labelledby="help-title">
+      <h2 id="help-title">Keyboard</h2>
+      <dl class="help-list">
+        <dt>Space</dt><dd>Play or pause</dd>
+        <dt>&larr; / &rarr;</dt><dd>Step time backwards or forwards</dd>
+        <dt>+ / &minus;</dt><dd>Faster or slower</dd>
+        <dt>N</dt><dd>Jump to today</dd>
+        <dt>1 &ndash; 9</dt><dd>Select a planet</dd>
+        <dt>0</dt><dd>Select the Sun</dd>
+        <dt>F</dt><dd>Follow the selected body</dd>
+        <dt>R</dt><dd>Reset the camera</dd>
+        <dt>O / L / M</dt><dd>Toggle orbits, labels, moons</dd>
+        <dt>P</dt><dd>Save a PNG screenshot</dd>
+        <dt>?</dt><dd>This panel</dd>
+      </dl>
+      <button id="help-close" class="ctl primary" type="button">Close</button>
+    </div>
+  </div>
+
+  <noscript>
+    <div class="noscript-note">
+      The Solar System simulator needs JavaScript — all of the astronomy runs
+      locally in your browser, with no server and no network calls.
+    </div>
+  </noscript>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "solar-system",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "A real-time orrery driven by the JPL planetary ephemeris - scrub through time, watch retrograde motion, and find the next conjunction.",
+  "scripts": {
+    "test": "node test/astro-smoke.mjs && node test/sky-smoke.mjs && node test/display-smoke.mjs && node test/dom-smoke.mjs && node test/app-smoke.mjs"
+  }
+}
