@@ -1,30 +1,23 @@
 /*
  * ================================================================
- * CHESS PVP + STARTER ENGINE — JAVASCRIPT
+ * GOTHAM CHESS — UI
  * ================================================================
- * Responsibilities:
- * 1. chess.js handles the official chess rules and legal moves.
- * 2. This file handles the board UI, player input and game controls.
- * 3. The starter engine chooses moves using minimax + alpha-beta pruning.
+ * Board rendering, player input and game controls. The engine lives
+ * in engine.js and thinks in engine-worker.js (a Web Worker) so
+ * the board never freezes; a synchronous fallback covers browsers
+ * without module workers.
  *
- * ENGINE DESIGN:
- * - Beginner: shallow search and some move variety.
- * - Club: deeper search and a more consistent evaluation.
- * - Strong: deeper search with move ordering.
- *
- * This is deliberately a small learning engine, not a replacement for
- * Stockfish. It gives us a foundation that can be improved in stages.
+ * Rules are handled by the vendored chess.js (vendor/chess.js).
  * ================================================================
  */
 
-// Import chess.js. It validates moves and maintains the complete chess state.
-import { Chess } from "https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm";
+import { Chess } from "./vendor/chess.js";
 
 // ----------------------------------------------------------------
 // 1. GAME STATE AND HTML ELEMENT REFERENCES
 // ----------------------------------------------------------------
 
-const game = new Chess();
+let game = new Chess();
 
 const boardElement = document.getElementById("board");
 const statusElement = document.getElementById("status");
@@ -35,15 +28,29 @@ const newGameButton = document.getElementById("new-game-button");
 const flipButton = document.getElementById("flip-button");
 const clearButton = document.getElementById("clear-button");
 const promotionDialog = document.getElementById("promotion-dialog");
-const opponentSelect = document.getElementById("opponent-select");
-const difficultySelect = document.getElementById("difficulty-select");
 const engineStatusElement = document.getElementById("engine-status");
+const evalFillElement = document.getElementById("eval-fill");
+const evalLabelElement = document.getElementById("eval-label");
+const capturedByWhiteElement = document.getElementById("captured-by-white");
+const capturedByBlackElement = document.getElementById("captured-by-black");
+const advantageWhiteElement = document.getElementById("advantage-white");
+const advantageBlackElement = document.getElementById("advantage-black");
+const opponentChips = document.getElementById("opponent-chips");
+const sideChips = document.getElementById("side-chips");
+const levelChips = document.getElementById("level-chips");
+const gameoverOverlay = document.getElementById("gameover-overlay");
+const gameoverResultElement = document.getElementById("gameover-result");
+const rematchButton = document.getElementById("rematch-button");
+const reviewButton = document.getElementById("review-button");
 
-// Use solid chess glyphs for both sides. CSS tints them white or dark.
+// Solid chess glyphs for both sides; CSS tints them white or dark.
 const PIECE_SYMBOLS = {
   wk: "♚", wq: "♛", wr: "♜", wb: "♝", wn: "♞", wp: "♟",
   bk: "♚", bq: "♛", br: "♜", bb: "♝", bn: "♞", bp: "♟"
 };
+
+// Material values (pawn units) for the captured-pieces display.
+const MATERIAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 
 // UI state; these variables do not alter the actual chess position.
 let selectedSquare = null;
@@ -51,13 +58,76 @@ let legalDestinations = [];
 let boardIsFlipped = false;
 let pendingPromotion = null;
 let engineIsThinking = false;
+let overlayDismissed = false;
 
-// The human always plays White in computer mode.
-// In human mode both sides can use the same board.
-const HUMAN_COLOR = "w";
+// Settings, mirrored by the chip groups in the sidebar.
+let opponent = "computer";   // "human" | "computer"
+let humanColor = "w";        // the side the human plays
+let currentLevel = "detective";
+
+// Engine plumbing.
+let worker = null;
+let searchId = 0;
+let lastEvalCp = null;       // last engine evaluation, White's perspective
+
+const SAVE_KEY = "grettisson-chess-v1";
+
+// The engine always plays the colour the human is not.
+function engineColor() {
+  return humanColor === "w" ? "b" : "w";
+}
 
 // ----------------------------------------------------------------
-// 2. BOARD DISPLAY
+// 2. PERSISTENCE — the game and settings survive a refresh
+// ----------------------------------------------------------------
+
+function saveGame() {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      san: game.history(),
+      opponent,
+      side: humanColor,
+      level: currentLevel,
+      flipped: boardIsFlipped
+    }));
+  } catch {
+    // Storage may be unavailable (private mode); the game still works.
+  }
+}
+
+function loadGame() {
+  let save;
+  try {
+    save = JSON.parse(localStorage.getItem(SAVE_KEY));
+  } catch {
+    return false;
+  }
+  if (!save || !Array.isArray(save.san)) return false;
+
+  // Replay the saved moves into a probe position; any illegal SAN
+  // means the save is corrupt, so start fresh.
+  const probe = new Chess();
+  try {
+    for (const san of save.san) probe.move(san);
+  } catch {
+    return false;
+  }
+
+  game.reset();
+  for (const san of save.san) game.move(san);
+
+  opponent = save.opponent === "human" ? "human" : "computer";
+  humanColor = save.side === "b" ? "b" : "w";
+
+  const validLevels = [...levelChips.querySelectorAll(".chip")].map(chip => chip.dataset.level);
+  currentLevel = validLevels.includes(save.level) ? save.level : "detective";
+
+  boardIsFlipped = humanColor === "b" ? true : !!save.flipped;
+  return true;
+}
+
+// ----------------------------------------------------------------
+// 3. BOARD DISPLAY
 // ----------------------------------------------------------------
 
 function getDisplaySquares() {
@@ -67,6 +137,21 @@ function getDisplaySquares() {
   return [...ranks].flatMap(rank => [...files].map(file => file + rank));
 }
 
+// Find the square of the king that is currently in check (for the pulse).
+function findCheckSquare(position) {
+  if (!game.isCheck()) return null;
+  const kingColor = game.turn();
+  for (let rank = 0; rank < 8; rank++) {
+    for (let file = 0; file < 8; file++) {
+      const piece = position[rank][file];
+      if (piece && piece.type === "k" && piece.color === kingColor) {
+        return String.fromCharCode(97 + file) + (8 - rank);
+      }
+    }
+  }
+  return null;
+}
+
 function renderBoard() {
   boardElement.innerHTML = "";
 
@@ -74,6 +159,7 @@ function renderBoard() {
   const verboseHistory = game.history({ verbose: true });
   const lastMove = verboseHistory.length ? verboseHistory[verboseHistory.length - 1] : null;
   const lastMoveSquares = lastMove ? [lastMove.from, lastMove.to] : [];
+  const checkSquare = findCheckSquare(position);
 
   for (const squareName of getDisplaySquares()) {
     const fileIndex = squareName.charCodeAt(0) - 97;
@@ -97,6 +183,7 @@ function renderBoard() {
 
     if (selectedSquare === squareName) squareButton.classList.add("selected");
     if (lastMoveSquares.includes(squareName)) squareButton.classList.add("last-move");
+    if (squareName === checkSquare) squareButton.classList.add("check");
 
     if (piece) {
       const pieceElement = document.createElement("span");
@@ -136,15 +223,15 @@ function renderBoard() {
 
   renderGameStatus();
   renderMoveHistory();
+  renderEvalBar();
+  renderCaptured();
 
   undoButton.disabled = game.history().length === 0 || engineIsThinking;
-  opponentSelect.disabled = engineIsThinking;
-  difficultySelect.disabled = engineIsThinking || opponentSelect.value !== "computer";
   clearButton.disabled = engineIsThinking;
 }
 
 // ----------------------------------------------------------------
-// 3. STATUS AND MOVE HISTORY
+// 4. STATUS, HISTORY, EVALUATION BAR AND CAPTURED PIECES
 // ----------------------------------------------------------------
 
 function renderGameStatus() {
@@ -156,25 +243,21 @@ function renderGameStatus() {
     turnElement.textContent = "Game over";
     return;
   }
-
   if (game.isStalemate()) {
     statusElement.textContent = "Draw — stalemate";
     turnElement.textContent = "Game over";
     return;
   }
-
   if (game.isInsufficientMaterial()) {
     statusElement.textContent = "Draw — insufficient material";
     turnElement.textContent = "Game over";
     return;
   }
-
   if (game.isThreefoldRepetition()) {
     statusElement.textContent = "Draw — threefold repetition";
     turnElement.textContent = "Game over";
     return;
   }
-
   if (game.isDraw()) {
     statusElement.textContent = "Draw";
     turnElement.textContent = "Game over";
@@ -189,14 +272,12 @@ function renderGameStatus() {
 
 function renderMoveHistory() {
   const moves = game.history();
-
   if (moves.length === 0) {
     historyElement.innerHTML = '<p class="empty-history">No moves yet.</p>';
     return;
   }
 
   historyElement.innerHTML = "";
-
   for (let index = 0; index < moves.length; index += 2) {
     const moveNumber = document.createElement("span");
     moveNumber.className = "move-number";
@@ -215,17 +296,61 @@ function renderMoveHistory() {
 
     historyElement.append(moveNumber, whiteMove, blackMove);
   }
-
   historyElement.scrollTop = historyElement.scrollHeight;
 }
 
+function renderEvalBar() {
+  if (opponent !== "computer" || lastEvalCp === null) {
+    evalFillElement.style.height = "50%";
+    evalLabelElement.textContent = "—";
+    return;
+  }
+  const pawns = Math.max(-8, Math.min(8, lastEvalCp / 100));
+  const whitePercent = 50 + (pawns / 8) * 50;
+  evalFillElement.style.height = `${whitePercent}%`;
+  const sign = lastEvalCp > 0 ? "+" : "";
+  evalLabelElement.textContent = `${sign}${(lastEvalCp / 100).toFixed(1)}`;
+}
+
+function renderCaptured() {
+  const verbose = game.history({ verbose: true });
+  const byWhite = [];  // black pieces White has captured
+  const byBlack = [];  // white pieces Black has captured
+  let material = 0;    // positive = White is ahead
+
+  for (const move of verbose) {
+    if (!move.captured) continue;
+    if (move.color === "w") {
+      byWhite.push(move.captured);
+      material += MATERIAL[move.captured];
+    } else {
+      byBlack.push(move.captured);
+      material -= MATERIAL[move.captured];
+    }
+  }
+
+  const byValue = (a, b) => MATERIAL[b] - MATERIAL[a];
+  byWhite.sort(byValue);
+  byBlack.sort(byValue);
+
+  capturedByWhiteElement.innerHTML = byWhite
+    .map(type => `<span class="captured-piece black">${PIECE_SYMBOLS["b" + type]}</span>`)
+    .join("");
+  capturedByBlackElement.innerHTML = byBlack
+    .map(type => `<span class="captured-piece white">${PIECE_SYMBOLS["w" + type]}</span>`)
+    .join("");
+
+  advantageWhiteElement.textContent = material > 0 ? `+${material}` : "";
+  advantageBlackElement.textContent = material < 0 ? `+${-material}` : "";
+}
+
 // ----------------------------------------------------------------
-// 4. PLAYER INPUT
+// 5. PLAYER INPUT
 // ----------------------------------------------------------------
 
 function isHumanTurn() {
-  // In computer mode, only White is controlled by the human.
-  return opponentSelect.value === "human" || game.turn() === HUMAN_COLOR;
+  // In computer mode, only the human's colour is controlled by the human.
+  return opponent === "human" || game.turn() === humanColor;
 }
 
 function handleSquareClick(squareName) {
@@ -251,6 +376,8 @@ function handleSquareClick(squareName) {
     game.move({ from: selectedSquare, to: squareName });
     clearPieceSelection();
     renderBoard();
+    saveGame();
+    checkGameOver();
     maybeStartEngineTurn();
     return;
   }
@@ -273,23 +400,23 @@ function clearPieceSelection() {
 }
 
 // ----------------------------------------------------------------
-// 5. PAWN PROMOTION
+// 6. PAWN PROMOTION
 // ----------------------------------------------------------------
 
 document.querySelectorAll("[data-promotion]").forEach(button => {
   button.addEventListener("click", () => {
     if (!pendingPromotion) return;
-
     // The button stores one of the promotion piece letters: q, r, b or n.
     game.move({
       from: pendingPromotion.from,
       to: pendingPromotion.to,
       promotion: button.dataset.promotion
     });
-
     closePromotionDialog();
     clearPieceSelection();
     renderBoard();
+    saveGame();
+    checkGameOver();
     maybeStartEngineTurn();
   });
 });
@@ -300,354 +427,217 @@ function closePromotionDialog() {
 }
 
 // ----------------------------------------------------------------
-// 6. STARTER CHESS ENGINE: EVALUATION
+// 7. SIDEBAR CHIPS (opponent / side / level)
 // ----------------------------------------------------------------
 
-// Basic piece values in centipawns (100 = roughly one pawn).
-const PIECE_VALUES = {
-  p: 100,
-  n: 320,
-  b: 335,
-  r: 500,
-  q: 900,
-  k: 20000
-};
-
-// Convert a file/rank coordinate to distance from the board centre.
-// This rewards pieces that occupy useful central squares.
-function centreBonus(file, rank) {
-  const fileDistance = Math.abs(3.5 - file);
-  const rankDistance = Math.abs(3.5 - rank);
-  return 7 - (fileDistance + rankDistance) * 2;
-}
-
-/**
- * Evaluate a position from White's perspective.
- * Positive score favours White; negative score favours Black.
- *
- * This is intentionally understandable rather than sophisticated.
- * It evaluates material, central activity, pawn advancement and bishop pair.
- */
-function evaluatePosition(chess) {
-  const board = chess.board();
-  let score = 0;
-  let whiteBishops = 0;
-  let blackBishops = 0;
-
-  for (let rank = 0; rank < 8; rank++) {
-    for (let file = 0; file < 8; file++) {
-      const piece = board[rank][file];
-      if (!piece) continue;
-
-      const sign = piece.color === "w" ? 1 : -1;
-      const type = piece.type;
-      const material = PIECE_VALUES[type];
-
-      // Material is the foundation: a queen is worth more than a pawn.
-      score += sign * material;
-
-      if (type === "b") {
-        if (piece.color === "w") whiteBishops++;
-        else blackBishops++;
-      }
-
-      // Knights and bishops generally benefit from central squares.
-      if (type === "n" || type === "b") {
-        score += sign * centreBonus(file, rank) * (type === "n" ? 2 : 1);
-      }
-
-      // Encourage pawns to advance, but do not overvalue them.
-      if (type === "p") {
-        const advancement = piece.color === "w" ? 6 - rank : rank - 1;
-        score += sign * advancement * 7;
-        score += sign * centreBonus(file, rank) * 1.5;
-      }
-
-      // Small centralization bonus for the king in the endgame.
-      if (type === "k") {
-        const nonKingPieces = board.flat().filter(p => p && p.type !== "k").length;
-        if (nonKingPieces <= 8) {
-          score += sign * centreBonus(file, rank) * 3;
-        }
-      }
-    }
-  }
-
-  // A pair of bishops is a useful long-term advantage.
-  if (whiteBishops >= 2) score += 28;
-  if (blackBishops >= 2) score -= 28;
-
-  return score;
-}
-
-// ----------------------------------------------------------------
-// 7. STARTER CHESS ENGINE: MINIMAX + ALPHA-BETA PRUNING
-// ----------------------------------------------------------------
-
-/**
- * Convert evaluation to the perspective of the side whose turn it is.
- * This lets the search use negamax: each side tries to maximize its score.
- */
-function evaluateForSideToMove(chess) {
-  const whiteScore = evaluatePosition(chess);
-  return chess.turn() === "w" ? whiteScore : -whiteScore;
-}
-
-/**
- * Order promising moves first.
- * Captures and promotions are searched early, helping alpha-beta prune more.
- */
-function orderMoves(moves) {
-  const value = { p: 100, n: 320, b: 335, r: 500, q: 900, k: 20000 };
-
-  return moves.sort((a, b) => {
-    const scoreMove = move => {
-      let score = 0;
-      if (move.captured) {
-        // Prefer winning a valuable piece with a less valuable attacker.
-        score += 1000 + value[move.captured] - value[move.piece] / 10;
-      }
-      if (move.promotion) score += 800 + value[move.promotion];
-      if (move.san.includes("+")) score += 40;
-      return score;
-    };
-
-    return scoreMove(b) - scoreMove(a);
+function setChipState(container, attribute, value) {
+  container.querySelectorAll(".chip").forEach(chip => {
+    chip.setAttribute("aria-pressed", String(chip.dataset[attribute] === value));
   });
 }
 
-/**
- * Negamax search.
- *
- * depth: how many half-moves ahead to examine.
- * alpha: best score the current search path can guarantee.
- * beta: opponent's cutoff threshold.
- * ply: number of plies from the root, used to prefer quicker mates.
- */
-function negamax(chess, depth, alpha, beta, ply = 0) {
-  // Terminal positions must be checked before the depth cutoff.
-  if (chess.isCheckmate()) return -100000 + ply;
-  if (chess.isDraw()) return 0;
+opponentChips.addEventListener("click", (event) => {
+  const chip = event.target.closest(".chip");
+  if (!chip || engineIsThinking) return;
+  opponent = chip.dataset.opponent;
+  setChipState(opponentChips, "opponent", opponent);
+  resetGame();
+});
 
-  // At depth zero, return the static evaluation.
-  if (depth === 0) return evaluateForSideToMove(chess);
+sideChips.addEventListener("click", (event) => {
+  const chip = event.target.closest(".chip");
+  if (!chip || engineIsThinking) return;
+  humanColor = chip.dataset.side;
+  setChipState(sideChips, "side", humanColor);
+  boardIsFlipped = humanColor === "b";
+  resetGame();
+});
 
-  let bestScore = -Infinity;
-  const moves = orderMoves(chess.moves({ verbose: true }));
+levelChips.addEventListener("click", (event) => {
+  const chip = event.target.closest(".chip");
+  if (!chip || engineIsThinking) return;
+  currentLevel = chip.dataset.level;
+  setChipState(levelChips, "level", currentLevel);
+  engineStatusElement.textContent = `${chip.textContent.trim()} selected`;
+  saveGame();
+});
 
-  for (const move of moves) {
-    // Play the candidate move on the search position.
-    chess.move(move);
+// ----------------------------------------------------------------
+// 8. GAME CONTROLS
+// ----------------------------------------------------------------
 
-    // Negate the opponent's score because their perspective is reversed.
-    const score = -negamax(chess, depth - 1, -beta, -alpha, ply + 1);
+// Undo one full turn in computer mode (human move + engine reply).
+undoButton.addEventListener("click", () => {
+  if (engineIsThinking) return;
+  searchId++; // cancel any in-flight search
 
-    // Restore the position before examining the next candidate.
-    chess.undo();
+  const history = game.history({ verbose: true });
+  const lastMove = history[history.length - 1];
 
-    if (score > bestScore) bestScore = score;
-    if (score > alpha) alpha = score;
-
-    // Alpha-beta cutoff: remaining moves cannot improve this line.
-    if (alpha >= beta) break;
+  if (opponent === "computer" && lastMove &&
+      lastMove.color === engineColor() && history.length >= 2) {
+    game.undo(); // remove the engine's reply
+    game.undo(); // remove the human move that prompted it
+  } else if (history.length > 0) {
+    game.undo();
   }
 
-  return bestScore;
-}
+  closePromotionDialog();
+  clearPieceSelection();
+  lastEvalCp = null;
+  overlayDismissed = false;
+  engineStatusElement.textContent = "Ready";
+  renderBoard();
+  saveGame();
+  maybeStartEngineTurn();
+});
 
-/**
- * Choose the engine's move.
- * The game itself is not changed during search; a temporary Chess instance
- * is created from the current FEN and used to explore possible continuations.
- */
-function findBestEngineMove() {
-  const difficulty = difficultySelect.value;
+newGameButton.addEventListener("click", () => resetGame());
 
-  // Each level increases the number of half-moves searched.
-  const searchDepth = {
-    beginner: 1,
-    club: 2,
-    strong: 3
-  }[difficulty] || 2;
+flipButton.addEventListener("click", () => {
+  boardIsFlipped = !boardIsFlipped;
+  renderBoard();
+  saveGame();
+});
 
-  const searchPosition = new Chess(game.fen());
-  const legalMoves = orderMoves(searchPosition.moves({ verbose: true }));
+clearButton.addEventListener("click", () => {
+  clearPieceSelection();
+  renderBoard();
+});
 
-  if (legalMoves.length === 0) return null;
-
-  let bestScore = -Infinity;
-  let bestMoves = [];
-
-  for (const move of legalMoves) {
-    searchPosition.move(move);
-
-    // Search from the opponent's point of view, then reverse the score.
-    const score = -negamax(
-      searchPosition,
-      searchDepth - 1,
-      -Infinity,
-      Infinity,
-      1
-    );
-
-    searchPosition.undo();
-
-    if (score > bestScore) {
-      bestScore = score;
-      bestMoves = [move];
-    } else if (score === bestScore) {
-      bestMoves.push(move);
-    }
-  }
-
-  // Beginner mode chooses randomly among equally scored moves.
-  // This makes the lowest level less predictable and less rigid.
-  const chosenIndex = difficulty === "beginner"
-    ? Math.floor(Math.random() * bestMoves.length)
-    : 0;
-
-  return bestMoves[chosenIndex];
+function resetGame() {
+  game.reset();
+  engineIsThinking = false;
+  searchId++; // invalidate any in-flight search
+  closePromotionDialog();
+  clearPieceSelection();
+  lastEvalCp = null;
+  overlayDismissed = false;
+  engineStatusElement.textContent = "Ready";
+  renderBoard();
+  saveGame();
+  maybeStartEngineTurn();
 }
 
 // ----------------------------------------------------------------
-// 8. ENGINE TURN MANAGEMENT
+// 9. ENGINE — Web Worker with a synchronous fallback
 // ----------------------------------------------------------------
 
-/**
- * Run the engine after the human has moved.
- * setTimeout lets the browser paint the "thinking" status before searching.
- */
+function initWorker() {
+  try {
+    worker = new Worker(new URL("./engine-worker.js", import.meta.url), { type: "module" });
+    worker.onmessage = handleWorkerMessage;
+    worker.onerror = () => {
+      // The worker failed to load or crashed; fall back to sync search.
+      worker = null;
+      if (engineIsThinking) {
+        engineIsThinking = false;
+        maybeStartEngineTurn();
+      }
+    };
+  } catch {
+    worker = null;
+  }
+}
+
+function handleWorkerMessage(event) {
+  const { type, id } = event.data;
+  if (id !== searchId) return; // stale result from an older search
+
+  if (type === "progress") {
+    engineStatusElement.textContent =
+      `Thinking… depth ${event.data.depth}/${event.data.maxDepth} · ${event.data.nodes.toLocaleString()} nodes`;
+    return;
+  }
+
+  if (type === "result") {
+    finishEngineTurn(id, event.data.result);
+  }
+}
+
 function maybeStartEngineTurn() {
-  if (opponentSelect.value !== "computer") return;
-  if (game.isGameOver() || game.turn() !== "b") return;
+  if (opponent !== "computer") return;
+  if (game.isGameOver()) return;
+  if (game.turn() !== engineColor()) return;
 
   engineIsThinking = true;
   engineStatusElement.textContent = "Thinking…";
   clearPieceSelection();
   renderBoard();
 
-  // Small delay makes the computer's turn visible instead of instantaneous.
-  window.setTimeout(() => {
-    // A new game or mode change may have happened before this callback runs.
-    if (opponentSelect.value !== "computer" || game.isGameOver() || game.turn() !== "b") {
-      engineIsThinking = false;
-      renderBoard();
-      return;
-    }
+  const id = ++searchId;
 
-    const engineMove = findBestEngineMove();
+  if (worker) {
+    worker.postMessage({ type: "search", id, fen: game.fen(), level: currentLevel });
+  } else {
+    // Synchronous fallback: import the engine and search on the main thread.
+    window.setTimeout(async () => {
+      if (id !== searchId) return;
+      const { search } = await import("./engine.js");
+      if (id !== searchId) return;
+      finishEngineTurn(id, search(game.fen(), currentLevel));
+    }, 60);
+  }
+}
 
-    if (engineMove) {
-      // Apply the engine's selected move to the real game.
-      game.move({
-        from: engineMove.from,
-        to: engineMove.to,
-        promotion: engineMove.promotion
-      });
-    }
+function finishEngineTurn(id, result) {
+  if (id !== searchId) return;
 
+  // A new game, mode change or undo may have happened while searching.
+  if (opponent !== "computer" || game.isGameOver() || game.turn() !== engineColor()) {
     engineIsThinking = false;
-    engineStatusElement.textContent = "Ready";
     renderBoard();
-  }, 120);
+    return;
+  }
+
+  if (result) {
+    game.move({ from: result.from, to: result.to, promotion: result.promotion });
+    lastEvalCp = result.scoreCp;
+  }
+
+  engineIsThinking = false;
+  engineStatusElement.textContent = "Ready";
+  renderBoard();
+  saveGame();
+  checkGameOver();
 }
 
 // ----------------------------------------------------------------
-// 9. GAME CONTROLS AND SETTINGS
+// 10. GAME-OVER OVERLAY
 // ----------------------------------------------------------------
 
-// Undo one full turn in computer mode (human move + engine reply).
-undoButton.addEventListener("click", () => {
-  if (engineIsThinking) return;
-
-  // In computer mode, undo a complete human+engine turn when the engine
-  // has already replied. If the last move was White's (for example, White
-  // delivered checkmate), undo only that one move.
-  const historyBeforeUndo = game.history({ verbose: true });
-  const lastMove = historyBeforeUndo[historyBeforeUndo.length - 1];
-
-  if (
-    opponentSelect.value === "computer" &&
-    lastMove &&
-    lastMove.color === "b"
-  ) {
-    game.undo(); // Remove the computer's reply.
-    game.undo(); // Remove the human move that prompted that reply.
-  } else {
-    game.undo(); // Human-vs-human, or no computer reply has been made.
+function checkGameOver() {
+  if (!game.isGameOver()) {
+    gameoverOverlay.classList.remove("visible");
+    overlayDismissed = false;
+    return;
   }
+  if (overlayDismissed) return;
 
-  closePromotionDialog();
-  clearPieceSelection();
-  engineStatusElement.textContent = "Ready";
-  renderBoard();
+  gameoverResultElement.textContent = statusElement.textContent;
+  gameoverOverlay.classList.add("visible");
+}
+
+rematchButton.addEventListener("click", () => {
+  gameoverOverlay.classList.remove("visible");
+  resetGame();
 });
 
-// Start a new game and return the board to its standard position.
-newGameButton.addEventListener("click", () => {
-  game.reset();
-  engineIsThinking = false;
-  closePromotionDialog();
-  clearPieceSelection();
-  engineStatusElement.textContent = "Ready";
-  renderBoard();
-});
-
-// Flip the view only; this does not alter the actual position.
-flipButton.addEventListener("click", () => {
-  boardIsFlipped = !boardIsFlipped;
-  renderBoard();
-});
-
-// Clear selection highlights.
-clearButton.addEventListener("click", () => {
-  clearPieceSelection();
-  renderBoard();
-});
-
-// Changing opponent resets the game to avoid confusing turn ownership.
-opponentSelect.addEventListener("change", () => {
-  game.reset();
-  engineIsThinking = false;
-  closePromotionDialog();
-  clearPieceSelection();
-  engineStatusElement.textContent = "Ready";
-  renderBoard();
-  maybeStartEngineTurn();
-});
-
-// Difficulty can be changed during a game; it affects the next engine move.
-difficultySelect.addEventListener("change", () => {
-  const labels = {
-    beginner: "Beginner selected",
-    club: "Club level selected",
-    strong: "Strong level selected"
-  };
-  engineStatusElement.textContent = labels[difficultySelect.value] || "Ready";
+reviewButton.addEventListener("click", () => {
+  overlayDismissed = true;
+  gameoverOverlay.classList.remove("visible");
 });
 
 // ----------------------------------------------------------------
-// 10. INITIALIZE
+// 11. INITIALIZE
 // ----------------------------------------------------------------
 
-// Draw the initial position. Computer mode starts with the human as White.
+initWorker();
+loadGame(); // restores a saved game + settings when one exists
+
+setChipState(opponentChips, "opponent", opponent);
+setChipState(sideChips, "side", humanColor);
+setChipState(levelChips, "level", currentLevel);
+
 renderBoard();
-
-// ----------------------------------------------------------------
-// 11. IDEAS FOR FUTURE ENGINE DEVELOPMENT
-// ----------------------------------------------------------------
-/*
- * Possible next steps:
- *
- * 1. Increase search depth with iterative deepening.
- * 2. Add quiescence search so the engine does not stop in the middle
- *    of a capture sequence.
- * 3. Add piece-square tables for more accurate positional evaluation.
- * 4. Add transposition tables to avoid searching the same position twice.
- * 5. Add opening-book support.
- * 6. Move the engine into a Web Worker so deeper searches do not block
- *    the user interface.
- * 7. Eventually connect a Python engine or write a stronger JS engine.
- *
- * Keep move selection separate from the chess rules and board rendering.
- */
+maybeStartEngineTurn();

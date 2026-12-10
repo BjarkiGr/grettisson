@@ -1,0 +1,170 @@
+/* Fibonacci Generator — styled to match the grettisson.is homepage theme
+   (midnight ink background, warm gold + berry accents). */
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: radial-gradient(1100px 520px at 50% -120px, #241d3e 0%, #12101c 60%) fixed;
+  color: #f5f1e8;
+  font-family: 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px 16px 64px;
+}
+
+.back-link {
+  align-self: flex-start;
+  width: 100%;
+  max-width: 720px;
+  color: #a89fc2;
+  text-decoration: none;
+  font-size: 14px;
+  margin-bottom: 24px;
+}
+
+.back-link:hover,
+.back-link:focus-visible {
+  color: #f2c14e;
+}
+
+.page {
+  width: 100%;
+  max-width: 720px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.card {
+  background: rgba(32, 27, 49, 0.85);
+  border: 1px solid #383052;
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  padding: 28px;
+}
+
+.card h1 {
+  margin: 0 0 8px;
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -1px;
+  background: linear-gradient(120deg, #f2c14e, #e8638c);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.card h2 {
+  margin: 0 0 16px;
+  font-size: 22px;
+  letter-spacing: -0.2px;
+}
+
+.subtitle {
+  margin: 0;
+  color: #a89fc2;
+  font-size: 16px;
+}
+
+/* --- Calculator --- */
+
+.calc-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 22px 0 6px;
+}
+
+.calc-form label {
+  font-weight: 600;
+  color: #a89fc2;
+}
+
+#fibNumber {
+  flex: 1;
+  min-width: 140px;
+  padding: 10px 14px;
+  font-size: 16px;
+  font-family: 'Roboto Mono', monospace;
+  color: #f5f1e8;
+  background: #181425;
+  border: 1px solid #383052;
+  border-radius: 10px;
+}
+
+#fibNumber:focus-visible {
+  outline: 3px solid #f2c14e;
+  outline-offset: 2px;
+}
+
+#calculateButton {
+  padding: 10px 24px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #181425;
+  background: linear-gradient(120deg, #f2c14e, #e8638c);
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+#calculateButton:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(232, 99, 140, 0.35);
+}
+
+#calculateButton:focus-visible {
+  outline: 3px solid #f2c14e;
+  outline-offset: 3px;
+}
+
+.result {
+  margin: 12px 0 4px;
+  font-size: 19px;
+  font-weight: 700;
+  font-family: 'Roboto Mono', monospace;
+  word-break: break-all;
+}
+
+.result--error {
+  color: #e8638c;
+  font-family: inherit;
+}
+
+.sequence {
+  margin: 0;
+  color: #a89fc2;
+  font-size: 14.5px;
+  font-family: 'Roboto Mono', monospace;
+  line-height: 1.6;
+  word-break: break-all;
+}
+
+/* --- Educational text --- */
+
+.card-text p {
+  margin: 0 0 14px;
+  line-height: 1.6;
+  color: #d8d2e8;
+}
+
+.card-text p:last-child {
+  margin-bottom: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #calculateButton {
+    transition: none;
+  }
+
+  #calculateButton:hover {
+    transform: none;
+  }
+}

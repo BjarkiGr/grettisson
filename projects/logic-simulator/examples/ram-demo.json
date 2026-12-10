@@ -1,0 +1,145 @@
+{
+  "version": 1,
+  "name": "RAM Demo",
+  "components": [
+    {
+      "id": "cmxgjh6gt_p",
+      "type": "INPUT",
+      "x": 60,
+      "y": 120,
+      "props": {
+        "width": 4,
+        "value": 5
+      },
+      "state": {}
+    },
+    {
+      "id": "cmxgjh6gt_q",
+      "type": "INPUT",
+      "x": 60,
+      "y": 220,
+      "props": {
+        "width": 8,
+        "value": 42
+      },
+      "state": {}
+    },
+    {
+      "id": "cmxgjh6gt_r",
+      "type": "CLOCK",
+      "x": 60,
+      "y": 40,
+      "props": {
+        "period": 4
+      },
+      "state": {}
+    },
+    {
+      "id": "cmxgjh6gt_s",
+      "type": "SWITCH",
+      "x": 60,
+      "y": 320,
+      "props": {
+        "value": 1
+      },
+      "state": {}
+    },
+    {
+      "id": "cmxgjh6gt_t",
+      "type": "HIGH",
+      "x": 60,
+      "y": 400,
+      "props": {},
+      "state": {}
+    },
+    {
+      "id": "cmxgjh6gt_u",
+      "type": "RAM",
+      "x": 280,
+      "y": 200,
+      "props": {
+        "width": 8,
+        "addrWidth": 4
+      },
+      "state": {}
+    },
+    {
+      "id": "cmxgjh6gt_v",
+      "type": "OUTPUT",
+      "x": 490,
+      "y": 200,
+      "props": {
+        "width": 8
+      },
+      "state": {}
+    }
+  ],
+  "wires": [
+    {
+      "id": "wmxgjh6gt_n",
+      "from": {
+        "comp": "cmxgjh6gt_q",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjh6gt_u",
+        "pin": 0
+      }
+    },
+    {
+      "id": "wmxgjh6gt_o",
+      "from": {
+        "comp": "cmxgjh6gt_p",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjh6gt_u",
+        "pin": 1
+      }
+    },
+    {
+      "id": "wmxgjh6gt_p",
+      "from": {
+        "comp": "cmxgjh6gt_s",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjh6gt_u",
+        "pin": 2
+      }
+    },
+    {
+      "id": "wmxgjh6gt_q",
+      "from": {
+        "comp": "cmxgjh6gt_r",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjh6gt_u",
+        "pin": 3
+      }
+    },
+    {
+      "id": "wmxgjh6gt_r",
+      "from": {
+        "comp": "cmxgjh6gt_t",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjh6gt_u",
+        "pin": 4
+      }
+    },
+    {
+      "id": "wmxgjh6gt_s",
+      "from": {
+        "comp": "cmxgjh6gt_u",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjh6gt_v",
+        "pin": 0
+      }
+    }
+  ]
+}

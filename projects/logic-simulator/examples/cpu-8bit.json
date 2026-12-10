@@ -1,0 +1,1129 @@
+{
+  "version": 1,
+  "name": "8-bit CPU",
+  "components": [
+    {
+      "id": "cmxgjumkh_1",
+      "type": "HIGH",
+      "x": 20,
+      "y": 20,
+      "props": {},
+      "state": {}
+    },
+    {
+      "id": "cmxgjumkh_2",
+      "type": "LOW",
+      "x": 20,
+      "y": 90,
+      "props": {},
+      "state": {}
+    },
+    {
+      "id": "cmxgjumkh_3",
+      "type": "INPUT",
+      "x": 20,
+      "y": 160,
+      "props": {
+        "width": 8,
+        "value": 1
+      },
+      "state": {}
+    },
+    {
+      "id": "cmxgjumkh_4",
+      "type": "INPUT",
+      "x": 20,
+      "y": 240,
+      "props": {
+        "width": 3,
+        "value": 0
+      },
+      "state": {}
+    },
+    {
+      "id": "cmxgjumkh_5",
+      "type": "INPUT",
+      "x": 20,
+      "y": 320,
+      "props": {
+        "width": 3,
+        "value": 1
+      },
+      "state": {}
+    },
+    {
+      "id": "cmxgjumkh_6",
+      "type": "CLOCK",
+      "x": 130,
+      "y": 20,
+      "props": {
+        "period": 2
+      },
+      "state": {}
+    },
+    {
+      "id": "cmxgjumkh_7",
+      "type": "NOT",
+      "x": 130,
+      "y": 110,
+      "props": {},
+      "state": {}
+    },
+    {
+      "id": "clkgate",
+      "type": "AND",
+      "x": 240,
+      "y": 60,
+      "props": {},
+      "state": {}
+    },
+    {
+      "id": "cmxgjumkh_8",
+      "type": "COUNTER",
+      "x": 340,
+      "y": 20,
+      "props": {
+        "width": 2
+      },
+      "state": {}
+    },
+    {
+      "id": "cmxgjumkh_9",
+      "type": "SPLIT",
+      "x": 440,
+      "y": 20,
+      "props": {
+        "width": 2
+      },
+      "state": {}
+    },
+    {
+      "id": "cmxgjumkh_a",
+      "type": "DEC2",
+      "x": 520,
+      "y": 20,
+      "props": {},
+      "state": {}
+    },
+    {
+      "id": "pc",
+      "type": "REGISTER",
+      "x": 340,
+      "y": 150,
+      "props": {
+        "width": 8
+      },
+      "state": {}
+    },
+    {
+      "id": "cmxgjumkh_b",
+      "type": "ADDER",
+      "x": 340,
+      "y": 270,
+      "props": {
+        "width": 8
+      },
+      "state": {}
+    },
+    {
+      "id": "cmxgjumkh_c",
+      "type": "MUX2",
+      "x": 520,
+      "y": 210,
+      "props": {
+        "width": 8
+      },
+      "state": {}
+    },
+    {
+      "id": "cmxgjumkh_d",
+      "type": "ROM",
+      "x": 660,
+      "y": 150,
+      "props": {
+        "width": 8,
+        "addrWidth": 8,
+        "data": [
+          2,
+          5,
+          1,
+          64,
+          3,
+          1,
+          5,
+          10,
+          4,
+          2,
+          6,
+          0
+        ]
+      },
+      "state": {}
+    },
+    {
+      "id": "ir",
+      "type": "REGISTER",
+      "x": 660,
+      "y": 20,
+      "props": {
+        "width": 8
+      },
+      "state": {}
+    },
+    {
+      "id": "arg",
+      "type": "REGISTER",
+      "x": 660,
+      "y": 320,
+      "props": {
+        "width": 8
+      },
+      "state": {}
+    },
+    {
+      "id": "cmxgjumkh_e",
+      "type": "SPLIT",
+      "x": 780,
+      "y": 20,
+      "props": {
+        "width": 3
+      },
+      "state": {}
+    },
+    {
+      "id": "cmxgjumkh_f",
+      "type": "DEC3",
+      "x": 860,
+      "y": 20,
+      "props": {},
+      "state": {}
+    },
+    {
+      "id": "acc",
+      "type": "REGISTER",
+      "x": 340,
+      "y": 420,
+      "props": {
+        "width": 8
+      },
+      "state": {}
+    },
+    {
+      "id": "cmxgjumkh_g",
+      "type": "MUX2",
+      "x": 520,
+      "y": 420,
+      "props": {
+        "width": 8
+      },
+      "state": {}
+    },
+    {
+      "id": "cmxgjumkh_h",
+      "type": "ALU",
+      "x": 660,
+      "y": 460,
+      "props": {
+        "width": 8
+      },
+      "state": {}
+    },
+    {
+      "id": "cmxgjumkh_i",
+      "type": "MUX2",
+      "x": 520,
+      "y": 540,
+      "props": {
+        "width": 3
+      },
+      "state": {}
+    },
+    {
+      "id": "ram",
+      "type": "RAM",
+      "x": 860,
+      "y": 420,
+      "props": {
+        "width": 8,
+        "addrWidth": 8
+      },
+      "state": {}
+    },
+    {
+      "id": "cmxgjumki_j",
+      "type": "IS_ZERO",
+      "x": 860,
+      "y": 320,
+      "props": {
+        "width": 8
+      },
+      "state": {}
+    },
+    {
+      "id": "cmxgjumki_k",
+      "type": "AND",
+      "x": 980,
+      "y": 110,
+      "props": {},
+      "state": {}
+    },
+    {
+      "id": "cmxgjumki_l",
+      "type": "OR",
+      "x": 1080,
+      "y": 110,
+      "props": {},
+      "state": {}
+    },
+    {
+      "id": "cmxgjumki_m",
+      "type": "AND",
+      "x": 1180,
+      "y": 110,
+      "props": {},
+      "state": {}
+    },
+    {
+      "id": "cmxgjumki_n",
+      "type": "OR",
+      "x": 980,
+      "y": 210,
+      "props": {},
+      "state": {}
+    },
+    {
+      "id": "cmxgjumki_o",
+      "type": "OR",
+      "x": 1080,
+      "y": 210,
+      "props": {},
+      "state": {}
+    },
+    {
+      "id": "cmxgjumki_p",
+      "type": "OR",
+      "x": 980,
+      "y": 310,
+      "props": {},
+      "state": {}
+    },
+    {
+      "id": "cmxgjumki_q",
+      "type": "OR",
+      "x": 1080,
+      "y": 310,
+      "props": {},
+      "state": {}
+    },
+    {
+      "id": "cmxgjumki_r",
+      "type": "AND",
+      "x": 1180,
+      "y": 310,
+      "props": {},
+      "state": {}
+    },
+    {
+      "id": "cmxgjumki_s",
+      "type": "AND",
+      "x": 1180,
+      "y": 410,
+      "props": {},
+      "state": {}
+    }
+  ],
+  "wires": [
+    {
+      "id": "wmxgjumkh_1",
+      "from": {
+        "comp": "cmxgjumkh_6",
+        "pin": 0
+      },
+      "to": {
+        "comp": "clkgate",
+        "pin": 0
+      }
+    },
+    {
+      "id": "wmxgjumkh_2",
+      "from": {
+        "comp": "clkgate",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjumkh_8",
+        "pin": 0
+      }
+    },
+    {
+      "id": "wmxgjumkh_3",
+      "from": {
+        "comp": "cmxgjumkh_1",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjumkh_8",
+        "pin": 1
+      }
+    },
+    {
+      "id": "wmxgjumkh_4",
+      "from": {
+        "comp": "cmxgjumkh_8",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjumkh_9",
+        "pin": 0
+      }
+    },
+    {
+      "id": "wmxgjumkh_5",
+      "from": {
+        "comp": "cmxgjumkh_9",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjumkh_a",
+        "pin": 1
+      }
+    },
+    {
+      "id": "wmxgjumkh_6",
+      "from": {
+        "comp": "cmxgjumkh_9",
+        "pin": 1
+      },
+      "to": {
+        "comp": "cmxgjumkh_a",
+        "pin": 2
+      }
+    },
+    {
+      "id": "wmxgjumkh_7",
+      "from": {
+        "comp": "cmxgjumkh_1",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjumkh_a",
+        "pin": 0
+      }
+    },
+    {
+      "id": "wmxgjumkh_8",
+      "from": {
+        "comp": "pc",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjumkh_b",
+        "pin": 0
+      }
+    },
+    {
+      "id": "wmxgjumkh_9",
+      "from": {
+        "comp": "cmxgjumkh_3",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjumkh_b",
+        "pin": 1
+      }
+    },
+    {
+      "id": "wmxgjumkh_a",
+      "from": {
+        "comp": "cmxgjumkh_2",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjumkh_b",
+        "pin": 2
+      }
+    },
+    {
+      "id": "wmxgjumkh_b",
+      "from": {
+        "comp": "cmxgjumkh_b",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjumkh_c",
+        "pin": 0
+      }
+    },
+    {
+      "id": "wmxgjumkh_c",
+      "from": {
+        "comp": "cmxgjumkh_c",
+        "pin": 0
+      },
+      "to": {
+        "comp": "pc",
+        "pin": 0
+      }
+    },
+    {
+      "id": "wmxgjumkh_d",
+      "from": {
+        "comp": "cmxgjumkh_2",
+        "pin": 0
+      },
+      "to": {
+        "comp": "pc",
+        "pin": 3
+      }
+    },
+    {
+      "id": "wmxgjumkh_e",
+      "from": {
+        "comp": "clkgate",
+        "pin": 0
+      },
+      "to": {
+        "comp": "pc",
+        "pin": 1
+      }
+    },
+    {
+      "id": "wmxgjumkh_f",
+      "from": {
+        "comp": "pc",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjumkh_d",
+        "pin": 0
+      }
+    },
+    {
+      "id": "wmxgjumkh_g",
+      "from": {
+        "comp": "cmxgjumkh_1",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjumkh_d",
+        "pin": 1
+      }
+    },
+    {
+      "id": "wmxgjumkh_h",
+      "from": {
+        "comp": "cmxgjumkh_d",
+        "pin": 0
+      },
+      "to": {
+        "comp": "ir",
+        "pin": 0
+      }
+    },
+    {
+      "id": "wmxgjumkh_i",
+      "from": {
+        "comp": "cmxgjumkh_d",
+        "pin": 0
+      },
+      "to": {
+        "comp": "arg",
+        "pin": 0
+      }
+    },
+    {
+      "id": "wmxgjumkh_j",
+      "from": {
+        "comp": "cmxgjumkh_2",
+        "pin": 0
+      },
+      "to": {
+        "comp": "ir",
+        "pin": 3
+      }
+    },
+    {
+      "id": "wmxgjumkh_k",
+      "from": {
+        "comp": "cmxgjumkh_2",
+        "pin": 0
+      },
+      "to": {
+        "comp": "arg",
+        "pin": 3
+      }
+    },
+    {
+      "id": "wmxgjumkh_l",
+      "from": {
+        "comp": "clkgate",
+        "pin": 0
+      },
+      "to": {
+        "comp": "ir",
+        "pin": 1
+      }
+    },
+    {
+      "id": "wmxgjumkh_m",
+      "from": {
+        "comp": "clkgate",
+        "pin": 0
+      },
+      "to": {
+        "comp": "arg",
+        "pin": 1
+      }
+    },
+    {
+      "id": "wmxgjumkh_n",
+      "from": {
+        "comp": "arg",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjumkh_c",
+        "pin": 1
+      }
+    },
+    {
+      "id": "wmxgjumkh_o",
+      "from": {
+        "comp": "ir",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjumkh_e",
+        "pin": 0
+      }
+    },
+    {
+      "id": "wmxgjumkh_p",
+      "from": {
+        "comp": "cmxgjumkh_e",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjumkh_f",
+        "pin": 1
+      }
+    },
+    {
+      "id": "wmxgjumkh_q",
+      "from": {
+        "comp": "cmxgjumkh_e",
+        "pin": 1
+      },
+      "to": {
+        "comp": "cmxgjumkh_f",
+        "pin": 2
+      }
+    },
+    {
+      "id": "wmxgjumkh_r",
+      "from": {
+        "comp": "cmxgjumkh_e",
+        "pin": 2
+      },
+      "to": {
+        "comp": "cmxgjumkh_f",
+        "pin": 3
+      }
+    },
+    {
+      "id": "wmxgjumkh_s",
+      "from": {
+        "comp": "cmxgjumkh_1",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjumkh_f",
+        "pin": 0
+      }
+    },
+    {
+      "id": "wmxgjumkh_t",
+      "from": {
+        "comp": "acc",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjumkh_h",
+        "pin": 0
+      }
+    },
+    {
+      "id": "wmxgjumki_u",
+      "from": {
+        "comp": "arg",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjumkh_h",
+        "pin": 1
+      }
+    },
+    {
+      "id": "wmxgjumki_v",
+      "from": {
+        "comp": "cmxgjumkh_i",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjumkh_h",
+        "pin": 2
+      }
+    },
+    {
+      "id": "wmxgjumki_w",
+      "from": {
+        "comp": "cmxgjumkh_h",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjumkh_g",
+        "pin": 0
+      }
+    },
+    {
+      "id": "wmxgjumki_x",
+      "from": {
+        "comp": "cmxgjumkh_g",
+        "pin": 0
+      },
+      "to": {
+        "comp": "acc",
+        "pin": 0
+      }
+    },
+    {
+      "id": "wmxgjumki_y",
+      "from": {
+        "comp": "cmxgjumkh_2",
+        "pin": 0
+      },
+      "to": {
+        "comp": "acc",
+        "pin": 3
+      }
+    },
+    {
+      "id": "wmxgjumki_z",
+      "from": {
+        "comp": "clkgate",
+        "pin": 0
+      },
+      "to": {
+        "comp": "acc",
+        "pin": 1
+      }
+    },
+    {
+      "id": "wmxgjumki_10",
+      "from": {
+        "comp": "cmxgjumkh_4",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjumkh_i",
+        "pin": 0
+      }
+    },
+    {
+      "id": "wmxgjumki_11",
+      "from": {
+        "comp": "cmxgjumkh_5",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjumkh_i",
+        "pin": 1
+      }
+    },
+    {
+      "id": "wmxgjumki_12",
+      "from": {
+        "comp": "acc",
+        "pin": 0
+      },
+      "to": {
+        "comp": "ram",
+        "pin": 0
+      }
+    },
+    {
+      "id": "wmxgjumki_13",
+      "from": {
+        "comp": "arg",
+        "pin": 0
+      },
+      "to": {
+        "comp": "ram",
+        "pin": 1
+      }
+    },
+    {
+      "id": "wmxgjumki_14",
+      "from": {
+        "comp": "cmxgjumkh_1",
+        "pin": 0
+      },
+      "to": {
+        "comp": "ram",
+        "pin": 4
+      }
+    },
+    {
+      "id": "wmxgjumki_15",
+      "from": {
+        "comp": "clkgate",
+        "pin": 0
+      },
+      "to": {
+        "comp": "ram",
+        "pin": 3
+      }
+    },
+    {
+      "id": "wmxgjumki_16",
+      "from": {
+        "comp": "ram",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjumkh_g",
+        "pin": 1
+      }
+    },
+    {
+      "id": "wmxgjumki_17",
+      "from": {
+        "comp": "acc",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjumki_j",
+        "pin": 0
+      }
+    },
+    {
+      "id": "wmxgjumki_18",
+      "from": {
+        "comp": "cmxgjumkh_f",
+        "pin": 5
+      },
+      "to": {
+        "comp": "cmxgjumki_k",
+        "pin": 0
+      }
+    },
+    {
+      "id": "wmxgjumki_19",
+      "from": {
+        "comp": "cmxgjumki_j",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjumki_k",
+        "pin": 1
+      }
+    },
+    {
+      "id": "wmxgjumki_1a",
+      "from": {
+        "comp": "cmxgjumkh_f",
+        "pin": 4
+      },
+      "to": {
+        "comp": "cmxgjumki_l",
+        "pin": 0
+      }
+    },
+    {
+      "id": "wmxgjumki_1b",
+      "from": {
+        "comp": "cmxgjumki_k",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjumki_l",
+        "pin": 1
+      }
+    },
+    {
+      "id": "wmxgjumki_1c",
+      "from": {
+        "comp": "cmxgjumkh_a",
+        "pin": 2
+      },
+      "to": {
+        "comp": "cmxgjumki_m",
+        "pin": 0
+      }
+    },
+    {
+      "id": "wmxgjumki_1d",
+      "from": {
+        "comp": "cmxgjumki_l",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjumki_m",
+        "pin": 1
+      }
+    },
+    {
+      "id": "wmxgjumki_1e",
+      "from": {
+        "comp": "cmxgjumki_m",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjumkh_c",
+        "pin": 2
+      }
+    },
+    {
+      "id": "wmxgjumki_1f",
+      "from": {
+        "comp": "cmxgjumkh_a",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjumki_n",
+        "pin": 0
+      }
+    },
+    {
+      "id": "wmxgjumki_1g",
+      "from": {
+        "comp": "cmxgjumkh_a",
+        "pin": 1
+      },
+      "to": {
+        "comp": "cmxgjumki_n",
+        "pin": 1
+      }
+    },
+    {
+      "id": "wmxgjumki_1h",
+      "from": {
+        "comp": "cmxgjumki_n",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjumki_o",
+        "pin": 0
+      }
+    },
+    {
+      "id": "wmxgjumki_1i",
+      "from": {
+        "comp": "cmxgjumki_m",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjumki_o",
+        "pin": 1
+      }
+    },
+    {
+      "id": "wmxgjumki_1j",
+      "from": {
+        "comp": "cmxgjumki_o",
+        "pin": 0
+      },
+      "to": {
+        "comp": "pc",
+        "pin": 2
+      }
+    },
+    {
+      "id": "wmxgjumki_1k",
+      "from": {
+        "comp": "cmxgjumkh_f",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjumki_p",
+        "pin": 0
+      }
+    },
+    {
+      "id": "wmxgjumki_1l",
+      "from": {
+        "comp": "cmxgjumkh_f",
+        "pin": 2
+      },
+      "to": {
+        "comp": "cmxgjumki_p",
+        "pin": 1
+      }
+    },
+    {
+      "id": "wmxgjumki_1m",
+      "from": {
+        "comp": "cmxgjumki_p",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjumki_q",
+        "pin": 0
+      }
+    },
+    {
+      "id": "wmxgjumki_1n",
+      "from": {
+        "comp": "cmxgjumkh_f",
+        "pin": 3
+      },
+      "to": {
+        "comp": "cmxgjumki_q",
+        "pin": 1
+      }
+    },
+    {
+      "id": "wmxgjumki_1o",
+      "from": {
+        "comp": "cmxgjumkh_a",
+        "pin": 2
+      },
+      "to": {
+        "comp": "cmxgjumki_r",
+        "pin": 0
+      }
+    },
+    {
+      "id": "wmxgjumki_1p",
+      "from": {
+        "comp": "cmxgjumki_q",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjumki_r",
+        "pin": 1
+      }
+    },
+    {
+      "id": "wmxgjumki_1q",
+      "from": {
+        "comp": "cmxgjumki_r",
+        "pin": 0
+      },
+      "to": {
+        "comp": "acc",
+        "pin": 2
+      }
+    },
+    {
+      "id": "wmxgjumki_1r",
+      "from": {
+        "comp": "cmxgjumkh_f",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjumkh_g",
+        "pin": 2
+      }
+    },
+    {
+      "id": "wmxgjumki_1s",
+      "from": {
+        "comp": "cmxgjumkh_f",
+        "pin": 3
+      },
+      "to": {
+        "comp": "cmxgjumkh_i",
+        "pin": 2
+      }
+    },
+    {
+      "id": "wmxgjumki_1t",
+      "from": {
+        "comp": "cmxgjumkh_a",
+        "pin": 2
+      },
+      "to": {
+        "comp": "cmxgjumki_s",
+        "pin": 0
+      }
+    },
+    {
+      "id": "wmxgjumki_1u",
+      "from": {
+        "comp": "cmxgjumkh_f",
+        "pin": 1
+      },
+      "to": {
+        "comp": "cmxgjumki_s",
+        "pin": 1
+      }
+    },
+    {
+      "id": "wmxgjumki_1v",
+      "from": {
+        "comp": "cmxgjumki_s",
+        "pin": 0
+      },
+      "to": {
+        "comp": "ram",
+        "pin": 2
+      }
+    },
+    {
+      "id": "wmxgjumki_1w",
+      "from": {
+        "comp": "cmxgjumkh_a",
+        "pin": 0
+      },
+      "to": {
+        "comp": "ir",
+        "pin": 2
+      }
+    },
+    {
+      "id": "wmxgjumki_1x",
+      "from": {
+        "comp": "cmxgjumkh_a",
+        "pin": 1
+      },
+      "to": {
+        "comp": "arg",
+        "pin": 2
+      }
+    },
+    {
+      "id": "wmxgjumki_1y",
+      "from": {
+        "comp": "cmxgjumkh_a",
+        "pin": 2
+      },
+      "to": {
+        "comp": "cmxgjumkh_8",
+        "pin": 2
+      }
+    },
+    {
+      "id": "wmxgjumki_1z",
+      "from": {
+        "comp": "cmxgjumkh_f",
+        "pin": 6
+      },
+      "to": {
+        "comp": "cmxgjumkh_7",
+        "pin": 0
+      }
+    },
+    {
+      "id": "wmxgjumki_20",
+      "from": {
+        "comp": "cmxgjumkh_7",
+        "pin": 0
+      },
+      "to": {
+        "comp": "clkgate",
+        "pin": 1
+      }
+    }
+  ]
+}

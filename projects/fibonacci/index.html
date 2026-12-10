@@ -1,45 +1,59 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <head>
-    <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimal-ui" />
-    <link rel="stylesheet" href="../../styles/stylesheet.css">
-    <link href='https://fonts.googleapis.com/css?family=Roboto Mono' rel='stylesheet'>
-    <title>Fibonacci</title>
-    <script type="text/javascript" async
-  src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.7/MathJax.js?config=TeX-MML-AM_CHTML">
-</script>
-
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fibonacci Generator — Grettisson</title>
+  <meta name="description" content="Calculate the n-th number in the Fibonacci sequence exactly, with a short introduction to the mathematics behind it.">
+  <meta name="theme-color" content="#12101c">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔢</text></svg>">
+  <link rel="stylesheet" href="/projects/fibonacci/style.css">
+  <link href="https://fonts.googleapis.com/css?family=Roboto Mono" rel="stylesheet">
+  <script type="text/javascript" async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.7/MathJax.js?config=TeX-MML-AM_CHTML"></script>
 </head>
 <body>
-  <div class="main">
-    <div class="main-item">
-      <h1>Fibonacci generator</h1>
-      <h3>Generates the n-th number in the fibonacci sequence</h3>
-      <input id="fibNumber">
-      <button id="calculateButton">Calculate</button>
-      <h4 id="calculatedFib"></h4>
-      <h4 id="displayNumbers"></h4>
-      <script src="fibonacci.js"></script>
-    </div>
+  <a class="back-link" href="/">← grettisson.is</a>
 
-    <div class="main-item">
-      <h2>Understanding the Fibonacci Sequence:</h2>
-      <div class="main-item-text">
-      The Fibonacci sequence is a series of numbers in which each number is the sum of the two preceding ones, usually starting with 0 and 1. In mathematical terms, it is defined by the recurrence relation:
-      <br>
-      <br>
-      \[ F(n) = F(n-1) + F(n-2) \]
-      <br>
-      <br>
-      The sequence begins with 0 and 1, and each subsequent number is the sum of the two preceding ones. So, it goes: 0, 1, 1, 2, 3, 5, 8, 13, 21, and so on. The sequence was introduced to the West by the Italian mathematician Leonardo Fibonacci in his book Liber Abaci, published in 1202, though the sequence had been previously described in Indian mathematics.
-      <br>
-      <br>
-      The Fibonacci sequence has fascinating applications and connections in various fields, including mathematics, nature, and art. It appears in the branching of trees, the arrangement of leaves on stems, the spiral arrangement of seeds in a sunflower, and even in the proportions of the Parthenon in Athens.
-    </div>
-    </div>
-  </div>
+  <main class="page">
+    <section class="card">
+      <h1>Fibonacci generator</h1>
+      <p class="subtitle">Generates the n-th number in the Fibonacci sequence</p>
+
+      <form id="fibForm" class="calc-form" novalidate>
+        <label for="fibNumber">n</label>
+        <input id="fibNumber" name="fibNumber" type="number" min="0" max="10000" step="1" inputmode="numeric" placeholder="e.g. 50" autocomplete="off">
+        <button id="calculateButton" type="submit">Calculate</button>
+      </form>
+
+      <p id="calculatedFib" class="result" aria-live="polite"></p>
+      <p id="displayNumbers" class="sequence" aria-live="polite"></p>
+    </section>
+
+    <section class="card">
+      <h2>Understanding the Fibonacci Sequence</h2>
+      <div class="card-text">
+        <p>
+          The Fibonacci sequence is a series of numbers in which each number is the sum of the two
+          preceding ones, usually starting with 0 and 1. In mathematical terms, it is defined by the
+          recurrence relation:
+        </p>
+        \[ F(n) = F(n-1) + F(n-2) \]
+        <p>
+          The sequence begins with 0 and 1, and each subsequent number is the sum of the two preceding
+          ones. So, it goes: 0, 1, 1, 2, 3, 5, 8, 13, 21, and so on. The sequence was introduced to the
+          West by the Italian mathematician Leonardo Fibonacci in his book Liber Abaci, published in
+          1202, though the sequence had been previously described in Indian mathematics.
+        </p>
+        <p>
+          The Fibonacci sequence has fascinating applications and connections in various fields,
+          including mathematics, nature, and art. It appears in the branching of trees, the arrangement
+          of leaves on stems, the spiral arrangement of seeds in a sunflower, and even in the
+          proportions of the Parthenon in Athens.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <script src="/projects/fibonacci/fibonacci.js"></script>
 </body>
 </html>

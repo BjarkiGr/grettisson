@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Logic Simulator — Grettisson</title>
+  <meta name="description" content="A browser-based digital logic simulator — build circuits from individual gates, and eventually a whole CPU.">
+  <meta name="theme-color" content="#07080c">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230e1119'/><circle cx='16' cy='16' r='7' fill='%23ffb02e'/></svg>">
+  <link rel="stylesheet" href="/styles/stylesheet.css">
+  <link rel="stylesheet" href="/projects/logic-simulator/styles/main.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
+  <script type="module" src="/projects/logic-simulator/src/main.js"></script>
+</head>
+<body>
+  <div class="app">
+    <header class="app-header">
+      <div class="brand">
+        <h1>Logic Simulator</h1>
+        <p class="tagline">Build circuits from gates — the road to a CPU</p>
+      </div>
+      <nav class="app-toolbar" id="toolbar" aria-label="Toolbar"></nav>
+      <a class="home-link" href="/">grettisson.is</a>
+    </header>
+
+    <div class="app-body">
+      <aside class="sidebar sidebar-left" aria-label="Component library">
+        <h2 class="panel-title">Components</h2>
+        <div id="library" class="library"></div>
+      </aside>
+
+      <main class="workspace" aria-label="Circuit workspace">
+        <canvas id="workspace-canvas"></canvas>
+      </main>
+
+      <aside class="sidebar sidebar-right" aria-label="Component properties">
+        <h2 class="panel-title">Properties</h2>
+        <div id="properties" class="properties"></div>
+      </aside>
+    </div>
+
+    <footer class="statusbar" id="statusbar" aria-label="Simulation status"></footer>
+  </div>
+
+  <noscript>
+    <div class="noscript-note">The Logic Simulator needs JavaScript (it runs entirely in your browser).</div>
+  </noscript>
+</body>
+</html>

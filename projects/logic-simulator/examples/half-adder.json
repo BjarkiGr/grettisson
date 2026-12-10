@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "name": "Half Adder",
+  "components": [
+    { "id": "sw-a", "type": "SWITCH", "x": 60, "y": 80, "props": { "value": 0 }, "state": {} },
+    { "id": "sw-b", "type": "SWITCH", "x": 60, "y": 200, "props": { "value": 0 }, "state": {} },
+    { "id": "xor", "type": "XOR", "x": 260, "y": 80, "props": {}, "state": {} },
+    { "id": "and", "type": "AND", "x": 260, "y": 200, "props": {}, "state": {} },
+    { "id": "led-sum", "type": "LED", "x": 460, "y": 80, "props": {}, "state": {} },
+    { "id": "led-carry", "type": "LED", "x": 460, "y": 200, "props": {}, "state": {} }
+  ],
+  "wires": [
+    { "id": "w1", "from": { "comp": "sw-a", "pin": 0 }, "to": { "comp": "xor", "pin": 0 } },
+    { "id": "w2", "from": { "comp": "sw-b", "pin": 0 }, "to": { "comp": "xor", "pin": 1 } },
+    { "id": "w3", "from": { "comp": "sw-a", "pin": 0 }, "to": { "comp": "and", "pin": 0 } },
+    { "id": "w4", "from": { "comp": "sw-b", "pin": 0 }, "to": { "comp": "and", "pin": 1 } },
+    { "id": "w5", "from": { "comp": "xor", "pin": 0 }, "to": { "comp": "led-sum", "pin": 0 } },
+    { "id": "w6", "from": { "comp": "and", "pin": 0 }, "to": { "comp": "led-carry", "pin": 0 } }
+  ]
+}

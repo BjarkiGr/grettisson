@@ -1,0 +1,357 @@
+{
+  "version": 1,
+  "name": "4-bit Adder",
+  "components": [
+    {
+      "id": "cmxgjh6go_1",
+      "type": "SWITCH",
+      "x": 60,
+      "y": 120,
+      "props": {
+        "value": 1
+      },
+      "state": {}
+    },
+    {
+      "id": "cmxgjh6go_2",
+      "type": "SWITCH",
+      "x": 60,
+      "y": 380,
+      "props": {
+        "value": 1
+      },
+      "state": {}
+    },
+    {
+      "id": "cmxgjh6go_3",
+      "type": "LED",
+      "x": 255,
+      "y": 110,
+      "props": {},
+      "state": {}
+    },
+    {
+      "id": "cmxgjh6go_4",
+      "type": "SWITCH",
+      "x": 60,
+      "y": 180,
+      "props": {
+        "value": 0
+      },
+      "state": {}
+    },
+    {
+      "id": "cmxgjh6go_5",
+      "type": "SWITCH",
+      "x": 60,
+      "y": 440,
+      "props": {
+        "value": 1
+      },
+      "state": {}
+    },
+    {
+      "id": "cmxgjh6go_6",
+      "type": "LED",
+      "x": 405,
+      "y": 110,
+      "props": {},
+      "state": {}
+    },
+    {
+      "id": "cmxgjh6go_7",
+      "type": "SWITCH",
+      "x": 60,
+      "y": 240,
+      "props": {
+        "value": 1
+      },
+      "state": {}
+    },
+    {
+      "id": "cmxgjh6go_8",
+      "type": "SWITCH",
+      "x": 60,
+      "y": 500,
+      "props": {
+        "value": 0
+      },
+      "state": {}
+    },
+    {
+      "id": "cmxgjh6go_9",
+      "type": "LED",
+      "x": 555,
+      "y": 110,
+      "props": {},
+      "state": {}
+    },
+    {
+      "id": "cmxgjh6go_a",
+      "type": "SWITCH",
+      "x": 60,
+      "y": 300,
+      "props": {
+        "value": 0
+      },
+      "state": {}
+    },
+    {
+      "id": "cmxgjh6go_b",
+      "type": "SWITCH",
+      "x": 60,
+      "y": 560,
+      "props": {
+        "value": 0
+      },
+      "state": {}
+    },
+    {
+      "id": "cmxgjh6go_c",
+      "type": "LED",
+      "x": 705,
+      "y": 110,
+      "props": {},
+      "state": {}
+    },
+    {
+      "id": "cmxgjh6go_d",
+      "type": "SWITCH",
+      "x": 60,
+      "y": 40,
+      "props": {
+        "value": 0
+      },
+      "state": {}
+    },
+    {
+      "id": "cmxgjh6go_e",
+      "type": "LED",
+      "x": 850,
+      "y": 240,
+      "props": {},
+      "state": {}
+    },
+    {
+      "id": "cmxgjh6go_f",
+      "type": "FULL_ADDER",
+      "x": 240,
+      "y": 240,
+      "props": {},
+      "state": {}
+    },
+    {
+      "id": "cmxgjh6go_g",
+      "type": "FULL_ADDER",
+      "x": 390,
+      "y": 240,
+      "props": {},
+      "state": {}
+    },
+    {
+      "id": "cmxgjh6go_h",
+      "type": "FULL_ADDER",
+      "x": 540,
+      "y": 240,
+      "props": {},
+      "state": {}
+    },
+    {
+      "id": "cmxgjh6go_i",
+      "type": "FULL_ADDER",
+      "x": 690,
+      "y": 240,
+      "props": {},
+      "state": {}
+    }
+  ],
+  "wires": [
+    {
+      "id": "wmxgjh6go_1",
+      "from": {
+        "comp": "cmxgjh6go_1",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjh6go_f",
+        "pin": 0
+      }
+    },
+    {
+      "id": "wmxgjh6go_2",
+      "from": {
+        "comp": "cmxgjh6go_2",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjh6go_f",
+        "pin": 1
+      }
+    },
+    {
+      "id": "wmxgjh6go_3",
+      "from": {
+        "comp": "cmxgjh6go_f",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjh6go_3",
+        "pin": 0
+      }
+    },
+    {
+      "id": "wmxgjh6go_4",
+      "from": {
+        "comp": "cmxgjh6go_f",
+        "pin": 1
+      },
+      "to": {
+        "comp": "cmxgjh6go_g",
+        "pin": 2
+      }
+    },
+    {
+      "id": "wmxgjh6gp_5",
+      "from": {
+        "comp": "cmxgjh6go_4",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjh6go_g",
+        "pin": 0
+      }
+    },
+    {
+      "id": "wmxgjh6gp_6",
+      "from": {
+        "comp": "cmxgjh6go_5",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjh6go_g",
+        "pin": 1
+      }
+    },
+    {
+      "id": "wmxgjh6gp_7",
+      "from": {
+        "comp": "cmxgjh6go_g",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjh6go_6",
+        "pin": 0
+      }
+    },
+    {
+      "id": "wmxgjh6gp_8",
+      "from": {
+        "comp": "cmxgjh6go_g",
+        "pin": 1
+      },
+      "to": {
+        "comp": "cmxgjh6go_h",
+        "pin": 2
+      }
+    },
+    {
+      "id": "wmxgjh6gp_9",
+      "from": {
+        "comp": "cmxgjh6go_7",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjh6go_h",
+        "pin": 0
+      }
+    },
+    {
+      "id": "wmxgjh6gp_a",
+      "from": {
+        "comp": "cmxgjh6go_8",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjh6go_h",
+        "pin": 1
+      }
+    },
+    {
+      "id": "wmxgjh6gp_b",
+      "from": {
+        "comp": "cmxgjh6go_h",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjh6go_9",
+        "pin": 0
+      }
+    },
+    {
+      "id": "wmxgjh6gp_c",
+      "from": {
+        "comp": "cmxgjh6go_h",
+        "pin": 1
+      },
+      "to": {
+        "comp": "cmxgjh6go_i",
+        "pin": 2
+      }
+    },
+    {
+      "id": "wmxgjh6gp_d",
+      "from": {
+        "comp": "cmxgjh6go_a",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjh6go_i",
+        "pin": 0
+      }
+    },
+    {
+      "id": "wmxgjh6gp_e",
+      "from": {
+        "comp": "cmxgjh6go_b",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjh6go_i",
+        "pin": 1
+      }
+    },
+    {
+      "id": "wmxgjh6gp_f",
+      "from": {
+        "comp": "cmxgjh6go_i",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjh6go_c",
+        "pin": 0
+      }
+    },
+    {
+      "id": "wmxgjh6gp_g",
+      "from": {
+        "comp": "cmxgjh6go_d",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjh6go_f",
+        "pin": 2
+      }
+    },
+    {
+      "id": "wmxgjh6gp_h",
+      "from": {
+        "comp": "cmxgjh6go_i",
+        "pin": 1
+      },
+      "to": {
+        "comp": "cmxgjh6go_e",
+        "pin": 0
+      }
+    }
+  ]
+}

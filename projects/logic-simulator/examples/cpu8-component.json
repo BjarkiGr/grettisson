@@ -1,0 +1,155 @@
+{
+  "version": 1,
+  "name": "8-bit CPU (component)",
+  "components": [
+    {
+      "id": "cmxgko3pt_1",
+      "type": "CPU8",
+      "x": 320,
+      "y": 200,
+      "props": {
+        "program": [
+          2,
+          5,
+          1,
+          64,
+          3,
+          1,
+          5,
+          10,
+          4,
+          2,
+          6,
+          0
+        ]
+      },
+      "state": {}
+    },
+    {
+      "id": "cmxgko3pt_2",
+      "type": "CLOCK",
+      "x": 100,
+      "y": 150,
+      "props": {
+        "period": 2
+      },
+      "state": {}
+    },
+    {
+      "id": "cmxgko3pt_3",
+      "type": "SWITCH",
+      "x": 100,
+      "y": 280,
+      "props": {
+        "value": 0
+      },
+      "state": {}
+    },
+    {
+      "id": "cmxgko3pt_4",
+      "type": "OUTPUT",
+      "x": 600,
+      "y": 140,
+      "props": {
+        "width": 8
+      },
+      "state": {}
+    },
+    {
+      "id": "cmxgko3pt_5",
+      "type": "OUTPUT",
+      "x": 600,
+      "y": 240,
+      "props": {
+        "width": 8
+      },
+      "state": {}
+    },
+    {
+      "id": "cmxgko3pt_6",
+      "type": "OUTPUT",
+      "x": 600,
+      "y": 340,
+      "props": {
+        "width": 8
+      },
+      "state": {}
+    },
+    {
+      "id": "cmxgko3pt_7",
+      "type": "LED",
+      "x": 600,
+      "y": 440,
+      "props": {},
+      "state": {}
+    }
+  ],
+  "wires": [
+    {
+      "id": "wmxgko3pt_1",
+      "from": {
+        "comp": "cmxgko3pt_2",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgko3pt_1",
+        "pin": 0
+      }
+    },
+    {
+      "id": "wmxgko3pt_2",
+      "from": {
+        "comp": "cmxgko3pt_3",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgko3pt_1",
+        "pin": 1
+      }
+    },
+    {
+      "id": "wmxgko3pt_3",
+      "from": {
+        "comp": "cmxgko3pt_1",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgko3pt_4",
+        "pin": 0
+      }
+    },
+    {
+      "id": "wmxgko3pt_4",
+      "from": {
+        "comp": "cmxgko3pt_1",
+        "pin": 1
+      },
+      "to": {
+        "comp": "cmxgko3pt_5",
+        "pin": 0
+      }
+    },
+    {
+      "id": "wmxgko3pt_5",
+      "from": {
+        "comp": "cmxgko3pt_1",
+        "pin": 2
+      },
+      "to": {
+        "comp": "cmxgko3pt_6",
+        "pin": 0
+      }
+    },
+    {
+      "id": "wmxgko3pt_6",
+      "from": {
+        "comp": "cmxgko3pt_1",
+        "pin": 5
+      },
+      "to": {
+        "comp": "cmxgko3pt_7",
+        "pin": 0
+      }
+    }
+  ]
+}

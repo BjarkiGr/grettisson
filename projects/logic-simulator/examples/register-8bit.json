@@ -1,0 +1,124 @@
+{
+  "version": 1,
+  "name": "8-bit Register",
+  "components": [
+    {
+      "id": "cmxgjh6gs_j",
+      "type": "INPUT",
+      "x": 60,
+      "y": 220,
+      "props": {
+        "width": 8,
+        "value": 165
+      },
+      "state": {}
+    },
+    {
+      "id": "cmxgjh6gs_k",
+      "type": "REGISTER",
+      "x": 260,
+      "y": 220,
+      "props": {
+        "width": 8
+      },
+      "state": {}
+    },
+    {
+      "id": "cmxgjh6gs_l",
+      "type": "OUTPUT",
+      "x": 470,
+      "y": 220,
+      "props": {
+        "width": 8
+      },
+      "state": {}
+    },
+    {
+      "id": "cmxgjh6gs_m",
+      "type": "CLOCK",
+      "x": 60,
+      "y": 80,
+      "props": {
+        "period": 4
+      },
+      "state": {}
+    },
+    {
+      "id": "cmxgjh6gs_n",
+      "type": "SWITCH",
+      "x": 60,
+      "y": 340,
+      "props": {
+        "value": 1
+      },
+      "state": {}
+    },
+    {
+      "id": "cmxgjh6gs_o",
+      "type": "SWITCH",
+      "x": 60,
+      "y": 420,
+      "props": {
+        "value": 0
+      },
+      "state": {}
+    }
+  ],
+  "wires": [
+    {
+      "id": "wmxgjh6gs_i",
+      "from": {
+        "comp": "cmxgjh6gs_j",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjh6gs_k",
+        "pin": 0
+      }
+    },
+    {
+      "id": "wmxgjh6gs_j",
+      "from": {
+        "comp": "cmxgjh6gs_m",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjh6gs_k",
+        "pin": 1
+      }
+    },
+    {
+      "id": "wmxgjh6gs_k",
+      "from": {
+        "comp": "cmxgjh6gs_n",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjh6gs_k",
+        "pin": 2
+      }
+    },
+    {
+      "id": "wmxgjh6gs_l",
+      "from": {
+        "comp": "cmxgjh6gs_o",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjh6gs_k",
+        "pin": 3
+      }
+    },
+    {
+      "id": "wmxgjh6gs_m",
+      "from": {
+        "comp": "cmxgjh6gs_k",
+        "pin": 0
+      },
+      "to": {
+        "comp": "cmxgjh6gs_l",
+        "pin": 0
+      }
+    }
+  ]
+}

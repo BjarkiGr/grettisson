@@ -1,15 +1,17 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- Document metadata: browser title, character encoding and responsive layout. -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Chess — Player vs Computer</title>
-
-  <!-- Keep styling in its own file so the HTML stays focused on structure. -->
+  <title>Chess — Grettisson</title>
+  <meta name="description" content="Play chess against the GOTHAM engine — five difficulty levels, or pass-and-play locally.">
+  <meta name="theme-color" content="#07080c">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>♞</text></svg>">
+  <link rel="stylesheet" href="/styles/stylesheet.css">
   <link rel="stylesheet" href="/projects/chessbot/style.css">
-
-  <!-- Load the game script after the HTML has been parsed. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
   <script type="module" src="/projects/chessbot/script.js"></script>
 </head>
 <body>
@@ -17,50 +19,77 @@
     <header class="page-header">
       <div>
         <h1>Chess</h1>
-        <p class="subtitle">Play locally against a simple chess engine</p>
+        <p class="subtitle">Play against the GOTHAM engine — or a friend, locally</p>
       </div>
     </header>
 
     <div class="game-layout">
-      <!-- The JavaScript creates all 64 interactive squares inside this element. -->
       <section class="board-area" aria-label="Chess board">
-        <div id="board" class="board"></div>
+        <div class="board-wrap">
+          <div class="eval-bar" title="Engine evaluation — White's advantage">
+            <div class="eval-fill" id="eval-fill"></div>
+            <span class="eval-label" id="eval-label">—</span>
+          </div>
+          <div id="board" class="board"></div>
+        </div>
+        <div class="captured-panel">
+          <div class="captured-row">
+            <span class="captured-label">White</span>
+            <span class="captured-pieces" id="captured-by-white"></span>
+            <span class="captured-advantage" id="advantage-white"></span>
+          </div>
+          <div class="captured-row">
+            <span class="captured-label">Black</span>
+            <span class="captured-pieces" id="captured-by-black"></span>
+            <span class="captured-advantage" id="advantage-black"></span>
+          </div>
+        </div>
       </section>
 
-      <!-- Game information and controls are kept separate from the board. -->
       <aside class="sidebar">
         <section class="panel">
           <h2 class="panel-heading">Game status</h2>
           <p id="status" class="status" aria-live="polite">Starting game…</p>
           <p id="turn" class="turn">White to move</p>
+        </section>
 
-          <!-- Choose whether the second player is a person or the built-in engine. -->
-          <label class="setting-label" for="opponent-select">Opponent</label>
-          <select id="opponent-select" class="setting-select">
-            <option value="human">Human (two players)</option>
-            <option value="computer" selected>Computer</option>
-          </select>
+        <section class="panel">
+          <h2 class="panel-heading">Opponent</h2>
+          <div class="chip-row" id="opponent-chips" role="group" aria-label="Opponent">
+            <button class="chip" type="button" data-opponent="human" aria-pressed="false">Human</button>
+            <button class="chip" type="button" data-opponent="computer" aria-pressed="true">Computer</button>
+          </div>
 
-          <!-- Engine strength controls search depth and move selection quality. -->
-          <label class="setting-label" for="difficulty-select">Engine difficulty</label>
-          <select id="difficulty-select" class="setting-select">
-            <option value="beginner">Beginner — Level 1</option>
-            <option value="club" selected>Club — Level 2</option>
-            <option value="strong">Strong — Level 3</option>
-          </select>
+          <h2 class="panel-heading">Play as</h2>
+          <div class="chip-row" id="side-chips" role="group" aria-label="Your side">
+            <button class="chip" type="button" data-side="w" aria-pressed="true">White</button>
+            <button class="chip" type="button" data-side="b" aria-pressed="false">Black</button>
+          </div>
 
-          <div class="button-grid">
-            <button id="undo-button" class="control-button" type="button">Undo turn</button>
-            <button id="new-game-button" class="control-button" type="button">New game</button>
-            <button id="flip-button" class="control-button" type="button">Flip board</button>
-            <button id="clear-button" class="control-button" type="button">Clear selection</button>
+          <h2 class="panel-heading">Engine level</h2>
+          <div class="chip-row" id="level-chips" role="group" aria-label="Engine difficulty">
+            <button class="chip" type="button" data-level="rookie" aria-pressed="false">Rookie</button>
+            <button class="chip" type="button" data-level="watch" aria-pressed="false">Night Watch</button>
+            <button class="chip" type="button" data-level="detective" aria-pressed="true">Detective</button>
+            <button class="chip" type="button" data-level="vigilante" aria-pressed="false">Vigilante</button>
+            <button class="chip" type="button" data-level="darkknight" aria-pressed="false">Dark Knight 🦇</button>
           </div>
         </section>
 
         <section class="panel">
           <h2 class="panel-heading">Engine</h2>
           <p id="engine-status" class="engine-status">Ready</p>
-          <p class="engine-note">This is a starter engine using minimax search with alpha-beta pruning. It is not Stockfish-strength.</p>
+          <p class="engine-note">Minimax with alpha-beta, piece-square tables, quiescence search and a transposition table — thinking in a Web Worker so the board never freezes. Not Stockfish-strength.</p>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel-heading">Controls</h2>
+          <div class="button-grid">
+            <button id="undo-button" class="control-button" type="button">Undo turn</button>
+            <button id="new-game-button" class="control-button" type="button">New game</button>
+            <button id="flip-button" class="control-button" type="button">Flip board</button>
+            <button id="clear-button" class="control-button" type="button">Clear selection</button>
+          </div>
         </section>
 
         <section class="panel">
@@ -72,8 +101,8 @@
 
         <section class="panel help-panel">
           <h2 class="panel-heading">How to play</h2>
-          <p>Select a piece, then select a highlighted destination. You play White; the computer plays Black.</p>
-          <p>Switch to Human for local two-player games. The engine searches legal moves and evaluates material and piece placement.</p>
+          <p>Select a piece, then select a highlighted destination. You play White by default; the engine plays Black.</p>
+          <p>Switch to Human for local two-player games, or pick Black to let the engine open. The eval bar shows the engine's assessment after each move.</p>
         </section>
       </aside>
     </div>
@@ -90,6 +119,19 @@
         <button type="button" data-promotion="r" aria-label="Promote to rook">♜<span>Rook</span></button>
         <button type="button" data-promotion="b" aria-label="Promote to bishop">♝<span>Bishop</span></button>
         <button type="button" data-promotion="n" aria-label="Promote to knight">♞<span>Knight</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game-over overlay -->
+  <div id="gameover-overlay" class="gameover-overlay" role="dialog"
+       aria-modal="true" aria-labelledby="gameover-heading">
+    <div class="gameover-panel">
+      <h2 id="gameover-heading">Game over</h2>
+      <p id="gameover-result" class="gameover-result">—</p>
+      <div class="gameover-actions">
+        <button id="rematch-button" class="control-button primary" type="button">Rematch</button>
+        <button id="review-button" class="control-button" type="button">Review board</button>
       </div>
     </div>
   </div>

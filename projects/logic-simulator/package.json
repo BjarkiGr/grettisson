@@ -1,0 +1,7 @@
+{
+  "name": "logic-simulator",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Browser-based digital logic simulator - build circuits, and eventually a CPU, from individual gates."
+}
