@@ -1,17 +1,24 @@
 import * as THREE from 'three';
+import { buildArchitecture } from '../arch/model';
+import { createPathways, type PathwaySystem } from '../arch/pathways';
+import type { CpuArchitecture } from '../arch/types';
 import { COLORS, DIE } from '../theme';
-import { buildRegions, type RegionSpec } from './layout';
 import { createCircuits, type CircuitSystem } from './circuits';
+import { buildRegions, type RegionSpec } from './layout';
 import { metalPadMaterial, siliconMaterial } from './materials';
 
 export interface DieSystem {
   group: THREE.Group;
   regions: RegionSpec[];
   regionMeshes: Map<string, THREE.Mesh>;
+  componentMeshes: Map<string, THREE.Mesh>;
+  arch: CpuArchitecture;
   circuits: CircuitSystem;
+  pathways: PathwaySystem;
   setOutline: (amount: number) => void;
   setRegionAlive: (id: string, amount: number) => void;
   setAllRegionsAlive: (amount: number) => void;
+  setSelection: (nodeId: string | null, hoveredId: string | null) => void;
   dispose: () => void;
 }
 
@@ -42,14 +49,17 @@ function roundedBox(
   return new THREE.Mesh(geo, material);
 }
 
-/** Photorealistic-feeling silicon die with architectural tiles and circuits. */
+/** Photorealistic-feeling silicon die with named architectural components. */
 export function createDie(): DieSystem {
   const group = new THREE.Group();
   group.name = 'die';
 
   const regions = buildRegions();
+  const arch = buildArchitecture();
   const regionMeshes = new Map<string, THREE.Mesh>();
+  const componentMeshes = new Map<string, THREE.Mesh>();
   const materials: THREE.Material[] = [];
+  const selectionMats = new Map<string, THREE.MeshPhysicalMaterial>();
 
   const substrateMat = siliconMaterial(COLORS.silicon, { metalness: 0.78, roughness: 0.34, clearcoat: 0.48 });
   materials.push(substrateMat);
@@ -99,7 +109,8 @@ export function createDie(): DieSystem {
   const coreMat = siliconMaterial(COLORS.raised, { metalness: 0.8, roughness: 0.26, clearcoat: 0.6 });
   const cacheMat = siliconMaterial(0x1c1f25, { metalness: 0.74, roughness: 0.32, clearcoat: 0.45 });
   const uncoreMat = siliconMaterial(0x1a1d22, { metalness: 0.86, roughness: 0.24, clearcoat: 0.55 });
-  materials.push(coreMat, cacheMat, uncoreMat);
+  const detailMatBase = siliconMaterial(0x262a31, { metalness: 0.84, roughness: 0.22, clearcoat: 0.5 });
+  materials.push(coreMat, cacheMat, uncoreMat, detailMatBase);
 
   for (const region of regions) {
     const baseMat =
@@ -108,37 +119,52 @@ export function createDie(): DieSystem {
       uncoreMat;
     const mat = baseMat.clone();
     materials.push(mat);
+    selectionMats.set(region.id, mat);
     const mesh = roundedBox(region.w, region.height, region.d, 0.08, mat);
     mesh.position.set(region.x, DIE.substrateHeight + region.height / 2, region.z);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     mesh.name = region.id;
     mesh.userData.region = region;
+    mesh.userData.archNodeId = region.id;
     mat.emissive = new THREE.Color(0x000000);
     mat.emissiveIntensity = 0;
     regionMeshes.set(region.id, mesh);
+    componentMeshes.set(region.id, mesh);
     group.add(mesh);
+  }
 
-    if (region.kind === 'core') {
-      const detailMat = siliconMaterial(0x262a31, { metalness: 0.84, roughness: 0.22, clearcoat: 0.5 });
-      materials.push(detailMat);
-      const blocks = [
-        { x: -0.7, z: -0.7, w: 1.1, d: 1.1 },
-        { x: 0.75, z: -0.55, w: 1.0, d: 0.85 },
-        { x: -0.55, z: 0.75, w: 0.95, d: 1.0 },
-        { x: 0.7, z: 0.7, w: 1.05, d: 0.95 }
-      ];
-      for (const b of blocks) {
-        const block = roundedBox(b.w, region.height * 0.45, b.d, 0.04, detailMat);
-        block.position.set(
-          region.x + b.x,
-          DIE.substrateHeight + region.height + region.height * 0.2,
-          region.z + b.z
-        );
-        block.castShadow = true;
-        group.add(block);
-      }
+  // Named per-core / uncore component blocks from the architecture model
+  for (const node of arch.nodes.values()) {
+    if (node.role === 'core') continue; // region mesh already represents the core tile
+    if (!node.parentId && node.role !== 'frontend') {
+      // Region-level nodes (L3, mem, io, fabric) already have region meshes —
+      // skip duplicate solids; selection uses the region mesh id.
+      if (['slice', 'controller', 'fabric', 'io'].includes(node.role)) continue;
     }
+    if (!node.parentId) continue;
+
+    const region = regions.find((r) => r.id === node.regionId);
+    if (!region) continue;
+
+    const mat = detailMatBase.clone();
+    materials.push(mat);
+    selectionMats.set(node.id, mat);
+    mat.emissive = new THREE.Color(0x000000);
+    mat.emissiveIntensity = 0;
+
+    const mesh = roundedBox(node.local.w, node.local.h, node.local.d, 0.035, mat);
+    mesh.position.set(
+      region.x + node.local.x,
+      DIE.substrateHeight + region.height + node.local.h / 2 + 0.01,
+      region.z + node.local.z
+    );
+    mesh.castShadow = true;
+    mesh.name = node.id;
+    mesh.userData.archNodeId = node.id;
+    mesh.userData.region = region;
+    componentMeshes.set(node.id, mesh);
+    group.add(mesh);
   }
 
   const edgesGeo = new THREE.EdgesGeometry(substrate.geometry, 20);
@@ -177,11 +203,33 @@ export function createDie(): DieSystem {
   const circuits = createCircuits(regions);
   group.add(circuits.group);
 
+  const pathways = createPathways(arch);
+  group.add(pathways.group);
+
+  function applySelectStyle(id: string, mode: 'idle' | 'hover' | 'selected'): void {
+    const mat = selectionMats.get(id);
+    if (!mat) return;
+    if (mode === 'selected') {
+      mat.emissive.setHex(0xd8dde8);
+      mat.emissiveIntensity = 0.12;
+      mat.envMapIntensity = 1.35;
+    } else if (mode === 'hover') {
+      mat.emissive.setHex(0xa8b0bc);
+      mat.emissiveIntensity = 0.06;
+      mat.envMapIntensity = 1.2;
+    } else {
+      mat.emissiveIntensity = Math.min(mat.emissiveIntensity, 0.04);
+    }
+  }
+
   return {
     group,
     regions,
     regionMeshes,
+    componentMeshes,
+    arch,
     circuits,
+    pathways,
     setOutline(amount: number) {
       const a = THREE.MathUtils.clamp(amount, 0, 1);
       outlineMat.opacity = a * 0.9;
@@ -194,6 +242,8 @@ export function createDie(): DieSystem {
       if (!mesh) return;
       const mat = mesh.material as THREE.MeshPhysicalMaterial;
       const a = THREE.MathUtils.clamp(amount, 0, 1);
+      // Don't clobber a strong selection highlight
+      if (mat.emissiveIntensity > 0.08) return;
       mat.emissive.setHex(0xb8c0cc);
       mat.emissiveIntensity = a * 0.035;
       mat.roughness = THREE.MathUtils.lerp(0.42, 0.26, a);
@@ -201,6 +251,22 @@ export function createDie(): DieSystem {
     },
     setAllRegionsAlive(amount: number) {
       for (const id of regionMeshes.keys()) this.setRegionAlive(id, amount);
+    },
+    setSelection(nodeId, hoveredId) {
+      for (const id of selectionMats.keys()) {
+        applySelectStyle(id, 'idle');
+      }
+      if (hoveredId && hoveredId !== nodeId) applySelectStyle(hoveredId, 'hover');
+      if (nodeId) {
+        applySelectStyle(nodeId, 'selected');
+        const node = arch.nodes.get(nodeId);
+        if (node?.parentId) applySelectStyle(node.parentId, 'hover');
+        else if (node?.role === 'core') {
+          for (const childId of arch.byRegion.get(node.regionId) ?? []) {
+            if (childId !== nodeId) applySelectStyle(childId, 'hover');
+          }
+        }
+      }
     },
     dispose() {
       group.traverse((obj) => {
@@ -210,6 +276,7 @@ export function createDie(): DieSystem {
       });
       for (const m of materials) m.dispose();
       circuits.dispose();
+      pathways.dispose();
     }
   };
 }

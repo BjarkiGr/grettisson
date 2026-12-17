@@ -1,11 +1,14 @@
 import * as THREE from 'three';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
+import { getNode } from './arch/model';
 import { createDie } from './cpu/die';
+import { createSelection } from './interaction/selection';
 import { createIntro } from './intro/cinematic';
 import { createCameraRig } from './scene/camera';
 import { createEnvMap, createLights } from './scene/lights';
 import { COLORS } from './theme';
 import { bindChrome } from './ui/chrome';
+import { bindInspector } from './ui/inspector';
 
 const canvas = document.getElementById('viewport') as HTMLCanvasElement | null;
 const veil = document.getElementById('intro-veil');
@@ -16,6 +19,7 @@ if (!canvas || !veil) {
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const chrome = bindChrome();
+const inspector = bindInspector();
 
 RectAreaLightUniformsLib.init();
 
@@ -57,7 +61,6 @@ ground.position.y = -0.05;
 ground.receiveShadow = true;
 scene.add(ground);
 
-// Soft radial contact shadow (no hard elliptical edge)
 const shadowCanvas = document.createElement('canvas');
 shadowCanvas.width = 256;
 shadowCanvas.height = 256;
@@ -91,18 +94,64 @@ const rig = createCameraRig(canvas, window.innerWidth, window.innerHeight);
 
 const intro = createIntro({ die, rig, veil, reducedMotion });
 
+const selection = createSelection({
+  camera: rig.camera,
+  canvas,
+  root: die.group,
+  arch: die.arch,
+  onChange(state) {
+    die.setSelection(state.nodeId, state.hoveredId);
+    die.pathways.setHighlight(state.nodeId ? selection.relatedLinkIds() : null);
+    inspector.show(state.nodeId ? getNode(die.arch, state.nodeId) ?? null : null);
+  }
+});
+
+let pointerDown: { x: number; y: number } | null = null;
+let selectionEnabled = false;
+
 chrome.show();
 chrome.setSkipVisible(true);
 chrome.onSkip(() => intro.skip());
 chrome.onReset(() => {
   die.group.rotation.y = 0;
+  selection.select(null);
   rig.reset();
 });
 
 intro.onComplete(() => {
+  selectionEnabled = true;
   chrome.setSkipVisible(false);
   chrome.setHintVisible(true);
-  window.setTimeout(() => chrome.setHintVisible(false), 4500);
+  const hint = document.getElementById('hint');
+  if (hint) hint.textContent = 'click a block to inspect · drag to orbit · R resets';
+  window.setTimeout(() => chrome.setHintVisible(false), 5500);
+});
+
+canvas.addEventListener('pointerdown', (event) => {
+  canvas.focus();
+  pointerDown = { x: event.clientX, y: event.clientY };
+});
+
+canvas.addEventListener('pointermove', (event) => {
+  if (!selectionEnabled || intro.active) return;
+  const id = selection.pick(event.clientX, event.clientY);
+  selection.hover(id);
+  canvas.style.cursor = id ? 'pointer' : '';
+});
+
+canvas.addEventListener('pointerup', (event) => {
+  if (!selectionEnabled || intro.active || !pointerDown) return;
+  const dx = event.clientX - pointerDown.x;
+  const dy = event.clientY - pointerDown.y;
+  pointerDown = null;
+  if (dx * dx + dy * dy > 36) return; // treat as orbit drag
+  const id = selection.pick(event.clientX, event.clientY);
+  selection.select(id);
+});
+
+canvas.addEventListener('pointerleave', () => {
+  selection.hover(null);
+  canvas.style.cursor = '';
 });
 
 window.addEventListener('keydown', (event) => {
@@ -114,10 +163,23 @@ window.addEventListener('keydown', (event) => {
     return;
   }
 
+  if (event.code === 'Escape' && selection.state.nodeId) {
+    event.preventDefault();
+    selection.select(null);
+    return;
+  }
+
   if (event.code === 'KeyR' && !event.metaKey && !event.ctrlKey) {
     event.preventDefault();
     die.group.rotation.y = 0;
+    selection.select(null);
     rig.reset();
+  }
+
+  // Number keys 1–4 select cores
+  if (!intro.active && event.code >= 'Digit1' && event.code <= 'Digit4') {
+    const idx = Number(event.code.slice(5)) - 1;
+    selection.select(`core-${idx}`);
   }
 });
 
@@ -142,7 +204,9 @@ function frame(): void {
   intro.update(dt);
 
   if (!intro.active) {
-    die.group.rotation.y = Math.sin(idleTime * 0.08) * 0.028;
+    if (!selection.state.nodeId) {
+      die.group.rotation.y = Math.sin(idleTime * 0.08) * 0.028;
+    }
     die.circuits.setPulsePhase(idleTime);
     const breath = 0.88 + Math.sin(idleTime * 0.65) * 0.12;
     die.setAllRegionsAlive(breath);
@@ -156,6 +220,4 @@ function frame(): void {
 }
 
 requestAnimationFrame(frame);
-
-canvas.addEventListener('pointerdown', () => canvas.focus());
 canvas.tabIndex = 0;
