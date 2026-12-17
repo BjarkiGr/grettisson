@@ -4,87 +4,67 @@ Interactive 3D CPU architecture experience for grettisson.is.
 
 **Tagline:** Don't just show people what a CPU looks like. Let them watch one think.
 
-Phase 1 ships the visual foundation: a photorealistic-feeling silicon die,
-fine circuit pathways, a short skippable cinematic intro, and smooth camera
-controls. Simulation, workloads, and educational modes come in later phases.
-
 ## Status
 
-Phase 1 — visual foundation (work in progress on the site registry).
+Phase 2 — CPU architecture model (work in progress on the site registry).
+
+### Phase 1 — visual foundation
 
 - Dark studio environment (`#08090B`)
-- Floating silicon die with 4 core tiles, L3/cache bands, memory controllers,
-  I/O complexes, and on-die fabric
-- Procedural bright-white circuit pathways (thousands of fine segments)
-- Cinematic intro: near-black → outline → approach → illuminate → awaken
-- Orbit / zoom / pan camera with damping; reset view
-- Minimal chrome only (skip + reset)
+- Floating silicon die, fine white circuits, skippable cinematic intro
+- Orbit / zoom / pan + reset view
+
+### Phase 2 — architecture
+
+- Coherent **4-core** out-of-order model with named components per core
+  (L1I/L1D, frontend, decode, rename, scheduler, ROB, ALUs, AGUs, FPU, TLBs, branch)
+- Shared **L3 ring**, on-die **fabric**, memory controllers, I/O complexes
+- Pathway **graph** (typed data / control / coherency links with latency hints)
+- Structured interconnect ribbons (sim-addressable, separate from decorative fill)
+- **Click to select** regions and components; related pathways highlight
+- Minimal inspector readout (not a dashboard) — Esc clears, `1`–`4` select cores
 
 ## Stack
 
-TypeScript, Three.js, Vite. Production assets are built into this folder so
-the static grettisson.is site can serve `/projects/the-cpu/` with no server
-build step.
+TypeScript, Three.js, Vite. Simulation data lives under `source/arch/` with no
+Three.js imports so the engine can stay render-independent. Production assets
+are built into this folder for static hosting at `/projects/the-cpu/`.
 
 ## Running locally
-
-Install once from this directory:
 
 ```bash
 cd projects/the-cpu
 npm install
+npm run dev          # hot reload
+npm run build        # typecheck + write index.html / assets/
+npm test             # architecture smoke checks
 ```
 
-### Development (hot reload)
+From the repository root after a build:
 
 ```bash
-npm run dev
-```
-
-Open the URL Vite prints (default `http://127.0.0.1:5173/projects/the-cpu/`).
-
-### Production build
-
-```bash
-npm run build
-```
-
-This typechecks and writes `index.html` + `assets/` into this directory.
-
-### From the repository root (static server)
-
-After a build, any static server works — same pattern as the other projects:
-
-```bash
-# from repository root
 npx serve .
-# then open /projects/the-cpu/
+# open /projects/the-cpu/
 ```
-
-Or VS Code **Live Server** on port 5501 →
-`http://127.0.0.1:5501/projects/the-cpu/`.
 
 ## Controls
 
 | Action | How |
 | --- | --- |
-| Orbit | drag |
-| Zoom | scroll / pinch |
-| Pan | shift-drag |
-| Skip intro | **Skip** button, `Esc`, `Space`, or `Enter` |
+| Orbit / zoom / pan | drag / scroll / shift-drag |
+| Skip intro | **Skip**, `Esc`, `Space`, or `Enter` |
 | Reset camera | **Reset view** or `R` |
+| Inspect a block | click |
+| Clear selection | `Esc` or click empty space |
+| Select a core | `1`–`4` |
 
-## Phase 1 limits
+## Limits
 
-Honest notes about what this is not yet:
+- No cycle-accurate simulation yet (Phase 3)
+- Pathway highlight is structural, not driven by live signals (Phase 4)
+- Inspector is a single readout, not full instruction tracking (Phase 5)
 
-- No instruction simulation, caches, or register state
-- Region glow and signal pulses are decorative idle motion, not sim-driven
-- Circuit traces are procedural geometry, not a netlist
-- Mobile is graceful but desktop-first; extreme zoom LOD is later
+## Next (Phase 3)
 
-## Next (Phase 2)
-
-Coherent 4-core architectural model: named components inside each core,
-pathway graph between cores / L3 / memory controllers, and selectable
-regions that the later simulation engine can drive.
+Simulation engine: fetch → decode → execute → memory → writeback, registers and
+caches, with the renderer reading sim state rather than inventing motion.

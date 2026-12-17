@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@400;500&display=swap" rel="stylesheet">
-  <script type="module" crossorigin src="/projects/the-cpu/assets/index-BNqMkZRh.js"></script>
-  <link rel="stylesheet" crossorigin href="/projects/the-cpu/assets/index-B92x-w9K.css">
+  <script type="module" crossorigin src="/projects/the-cpu/assets/index-D6XVKLZG.js"></script>
+  <link rel="stylesheet" crossorigin href="/projects/the-cpu/assets/index-jjjTGqi3.css">
 </head>
 <body>
   <div id="app">
@@ -28,6 +28,13 @@
         <button type="button" id="btn-skip" class="ghost" hidden title="Skip intro (Esc / Space)">Skip</button>
       </div>
     </header>
+
+    <aside id="inspector" class="inspector" hidden aria-live="polite">
+      <p class="inspector-role" id="inspector-role"></p>
+      <h2 id="inspector-title"></h2>
+      <p id="inspector-body"></p>
+      <p class="inspector-hint">Esc clears · 1–4 select cores</p>
+    </aside>
 
     <div id="intro-veil" class="intro-veil" aria-hidden="true"></div>
     <p id="hint" class="hint">drag to orbit · scroll to zoom · shift-drag to pan</p>
