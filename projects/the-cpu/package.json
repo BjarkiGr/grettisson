@@ -1,0 +1,22 @@
+{
+  "name": "the-cpu",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Interactive 3D CPU architecture experience — Phase 1 visual foundation.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && rm -rf assets && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/three": "^0.187.0",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5"
+  }
+}
