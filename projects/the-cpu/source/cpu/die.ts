@@ -3,6 +3,8 @@ import { buildArchitecture } from '../arch/model';
 import { createPathways, type PathwaySystem } from '../arch/pathways';
 import type { CpuArchitecture } from '../arch/types';
 import { COLORS, DIE } from '../theme';
+import type { SimSignal } from '../sim';
+import { createSignalViz, type SignalViz } from '../viz/signals';
 import { createCircuits, type CircuitSystem } from './circuits';
 import { buildRegions, type RegionSpec } from './layout';
 import { metalPadMaterial, siliconMaterial } from './materials';
@@ -15,12 +17,14 @@ export interface DieSystem {
   arch: CpuArchitecture;
   circuits: CircuitSystem;
   pathways: PathwaySystem;
+  signals: SignalViz;
   setOutline: (amount: number) => void;
   setRegionAlive: (id: string, amount: number) => void;
   setAllRegionsAlive: (amount: number) => void;
   setSelection: (nodeId: string | null, hoveredId: string | null) => void;
   /** Drive emissive activity from simulation nodeActivity map. */
   applySimActivity: (nodeActivity: Record<string, number>) => void;
+  applySignals: (signals: SimSignal[]) => void;
   dispose: () => void;
 }
 
@@ -208,6 +212,9 @@ export function createDie(): DieSystem {
   const pathways = createPathways(arch);
   group.add(pathways.group);
 
+  const signals = createSignalViz(arch);
+  group.add(signals.group);
+
   function applySelectStyle(id: string, mode: 'idle' | 'hover' | 'selected'): void {
     const mat = selectionMats.get(id);
     if (!mat) return;
@@ -232,6 +239,7 @@ export function createDie(): DieSystem {
     arch,
     circuits,
     pathways,
+    signals,
     setOutline(amount: number) {
       const a = THREE.MathUtils.clamp(amount, 0, 1);
       outlineMat.opacity = a * 0.9;
@@ -279,6 +287,9 @@ export function createDie(): DieSystem {
         mat.envMapIntensity = THREE.MathUtils.lerp(0.75, 1.25, a);
       }
     },
+    applySignals(list: SimSignal[]) {
+      signals.update(list);
+    },
     dispose() {
       group.traverse((obj) => {
         if (obj instanceof THREE.Mesh || obj instanceof THREE.LineSegments || obj instanceof THREE.InstancedMesh) {
@@ -288,6 +299,7 @@ export function createDie(): DieSystem {
       for (const m of materials) m.dispose();
       circuits.dispose();
       pathways.dispose();
+      signals.dispose();
     }
   };
 }

@@ -6,16 +6,15 @@ Interactive 3D CPU architecture experience for grettisson.is.
 
 ## Status
 
-Phase 3 — simulation engine (site registry still `wip`).
+Phase 4 — electrical signal flow (site registry still `wip`).
 
 ### Shipped
 
 1. **Visual foundation** — dark studio die, circuits, cinematic intro, camera
 2. **Architecture** — 4-core OoO component graph, pathways, click-to-inspect
-3. **Simulation** — fetch → decode → execute → memory → writeback on 4 cores,
-   register files, L1I/L1D + shared L3 + DRAM, play/pause/step/speed;
-   die emissive activity and pathway highlights driven by real sim snapshots
-   (`source/sim/` has **no** Three.js imports)
+3. **Simulation** — fetch → writeback on 4 cores, registers, L1/L3/DRAM, controls
+4. **Electrical viz** — typed pulses (data blue / control amber / coherency silver)
+   travel along architecture links from `SimSnapshot.signals`
 
 ## Stack
 
@@ -51,10 +50,10 @@ From repo root after build: `npx serve .` → `/projects/the-cpu/`.
 
 - ISA is a tiny teaching RISC, not x86/ARM
 - Pipeline is simplified in-order stages with branch flush (not full OoO issue)
-- Electrical pulses still coarse (Phase 4 refines typed signal flow)
+- Pulses follow link polylines; not a full SPICE-level netlist
 - No instruction-follow camera yet (Phase 5)
 
-## Next (Phase 4)
+## Next (Phase 5)
 
-Electrical visualization: fine pathway pulses typed by data/control/coherency,
-driven directly from `SimSnapshot.signals`.
+Interaction: richer inspect, route highlight, core select, instruction tracking
+with optional camera follow.
