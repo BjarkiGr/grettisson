@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import { buildArchitecture } from '../arch/model';
 import { createPathways, type PathwaySystem } from '../arch/pathways';
 import type { CpuArchitecture } from '../arch/types';
-import { COLORS, DIE } from '../theme';
+import type { VizMode } from '../modes/viz-mode';
 import type { SimSignal } from '../sim';
+import { COLORS, DIE } from '../theme';
 import { createSignalViz, type SignalViz } from '../viz/signals';
 import { createCircuits, type CircuitSystem } from './circuits';
 import { buildRegions, type RegionSpec } from './layout';
@@ -18,6 +19,7 @@ export interface DieSystem {
   circuits: CircuitSystem;
   pathways: PathwaySystem;
   signals: SignalViz;
+  vizMode: VizMode;
   setOutline: (amount: number) => void;
   setRegionAlive: (id: string, amount: number) => void;
   setAllRegionsAlive: (amount: number) => void;
@@ -25,6 +27,7 @@ export interface DieSystem {
   /** Drive emissive activity from simulation nodeActivity map. */
   applySimActivity: (nodeActivity: Record<string, number>) => void;
   applySignals: (signals: SimSignal[]) => void;
+  setVizMode: (mode: VizMode) => void;
   dispose: () => void;
 }
 
@@ -231,6 +234,65 @@ export function createDie(): DieSystem {
     }
   }
 
+  const restPositions = new Map<string, THREE.Vector3>();
+  const baseColors = new Map<string, number>();
+  for (const [id, mesh] of componentMeshes) {
+    restPositions.set(id, mesh.position.clone());
+    const mat = mesh.material as THREE.MeshPhysicalMaterial;
+    baseColors.set(id, mat.color.getHex());
+  }
+  restPositions.set('substrate', substrate.position.clone());
+
+  let vizMode: VizMode = 'die';
+  let lastActivity: Record<string, number> = {};
+
+  function heatColor(a: number): number {
+    // cool slate → amber → near-white (restrained, not neon)
+    if (a < 0.33) return 0x3a4a5c;
+    if (a < 0.66) return 0xb8895a;
+    return 0xe8dcc8;
+  }
+
+  function applyExploded(amount: number): void {
+    for (const region of regions) {
+      const mesh = regionMeshes.get(region.id);
+      const rest = restPositions.get(region.id);
+      if (!mesh || !rest) continue;
+      let lift = 0;
+      if (region.kind === 'core') lift = 1.15;
+      else if (region.kind === 'cache') lift = 0.55;
+      else if (region.kind === 'fabric') lift = 1.6;
+      else lift = 0.25;
+      mesh.position.y = rest.y + lift * amount;
+    }
+    for (const [id, mesh] of componentMeshes) {
+      if (regionMeshes.has(id)) continue;
+      const rest = restPositions.get(id);
+      const node = arch.nodes.get(id);
+      if (!rest || !node) continue;
+      const parentLift = node.regionId.startsWith('core-') ? 1.15 : 0.55;
+      mesh.position.y = rest.y + parentLift * amount;
+    }
+    circuits.group.position.y = 0.35 * amount;
+    pathways.group.position.y = 0.55 * amount;
+    signals.group.position.y = 0.65 * amount;
+  }
+
+  function applyModePresentation(): void {
+    const signalEmphasis = vizMode === 'signals';
+    pathways.setVisible(true);
+    circuits.group.visible = vizMode !== 'signals';
+    // dim silicon in signal mode
+    for (const mat of selectionMats.values()) {
+      mat.opacity = signalEmphasis ? 0.35 : 1;
+      mat.transparent = signalEmphasis;
+      mat.metalness = signalEmphasis ? 0.4 : mat.metalness;
+    }
+    substrateMat.opacity = signalEmphasis ? 0.4 : 1;
+    substrateMat.transparent = signalEmphasis;
+    applyExploded(vizMode === 'exploded' ? 1 : 0);
+  }
+
   return {
     group,
     regions,
@@ -240,6 +302,9 @@ export function createDie(): DieSystem {
     circuits,
     pathways,
     signals,
+    get vizMode() {
+      return vizMode;
+    },
     setOutline(amount: number) {
       const a = THREE.MathUtils.clamp(amount, 0, 1);
       outlineMat.opacity = a * 0.9;
@@ -279,16 +344,35 @@ export function createDie(): DieSystem {
       }
     },
     applySimActivity(nodeActivity: Record<string, number>) {
+      lastActivity = nodeActivity;
       for (const [id, mat] of selectionMats) {
-        if (mat.emissiveIntensity > 0.08) continue; // selection wins
+        if (mat.emissiveIntensity > 0.08 && vizMode !== 'thermal') continue;
         const a = THREE.MathUtils.clamp(nodeActivity[id] ?? 0, 0, 1);
+        if (vizMode === 'thermal') {
+          mat.emissive.setHex(heatColor(a));
+          mat.emissiveIntensity = 0.08 + a * 0.55;
+          mat.color.setHex(heatColor(Math.max(0.15, a * 0.85)));
+          mat.envMapIntensity = 0.35;
+          continue;
+        }
         mat.emissive.setHex(a > 0.55 ? COLORS.dataPulse : 0xb8c0cc);
-        mat.emissiveIntensity = a * 0.11;
+        mat.emissiveIntensity = a * (vizMode === 'signals' ? 0.05 : 0.11);
         mat.envMapIntensity = THREE.MathUtils.lerp(0.75, 1.25, a);
       }
     },
     applySignals(list: SimSignal[]) {
       signals.update(list);
+    },
+    setVizMode(mode: VizMode) {
+      vizMode = mode;
+      if (mode !== 'thermal') {
+        for (const [id, mat] of selectionMats) {
+          const base = baseColors.get(id);
+          if (base !== undefined) mat.color.setHex(base);
+        }
+      }
+      applyModePresentation();
+      this.applySimActivity(lastActivity);
     },
     dispose() {
       group.traverse((obj) => {

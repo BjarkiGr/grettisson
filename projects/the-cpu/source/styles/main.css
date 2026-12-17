@@ -434,6 +434,24 @@ body {
   justify-content: flex-end;
 }
 
+.viz-modes {
+  position: absolute;
+  left: 50%;
+  bottom: 1.35rem;
+  transform: translateX(-50%);
+  z-index: 2;
+  display: flex;
+  gap: 0.35rem;
+  padding: 0.45rem;
+  border: 1px solid var(--hairline);
+  background: rgba(8, 9, 11, 0.55);
+  backdrop-filter: blur(14px);
+}
+
+.viz-modes[hidden] {
+  display: none;
+}
+
 .noscript {
   position: fixed;
   inset: 0;
