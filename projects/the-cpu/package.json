@@ -9,7 +9,7 @@
     "build": "tsc --noEmit && rm -rf assets && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "node test/arch-smoke.mjs"
+    "test": "node test/arch-smoke.mjs && node test/sim-smoke.mjs && node test/sim-engine.mjs"
   },
   "dependencies": {
     "three": "^0.187.0"

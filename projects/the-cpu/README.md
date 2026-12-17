@@ -6,46 +6,32 @@ Interactive 3D CPU architecture experience for grettisson.is.
 
 ## Status
 
-Phase 2 — CPU architecture model (work in progress on the site registry).
+Phase 3 — simulation engine (site registry still `wip`).
 
-### Phase 1 — visual foundation
+### Shipped
 
-- Dark studio environment (`#08090B`)
-- Floating silicon die, fine white circuits, skippable cinematic intro
-- Orbit / zoom / pan + reset view
-
-### Phase 2 — architecture
-
-- Coherent **4-core** out-of-order model with named components per core
-  (L1I/L1D, frontend, decode, rename, scheduler, ROB, ALUs, AGUs, FPU, TLBs, branch)
-- Shared **L3 ring**, on-die **fabric**, memory controllers, I/O complexes
-- Pathway **graph** (typed data / control / coherency links with latency hints)
-- Structured interconnect ribbons (sim-addressable, separate from decorative fill)
-- **Click to select** regions and components; related pathways highlight
-- Minimal inspector readout (not a dashboard) — Esc clears, `1`–`4` select cores
+1. **Visual foundation** — dark studio die, circuits, cinematic intro, camera
+2. **Architecture** — 4-core OoO component graph, pathways, click-to-inspect
+3. **Simulation** — fetch → decode → execute → memory → writeback on 4 cores,
+   register files, L1I/L1D + shared L3 + DRAM, play/pause/step/speed;
+   die emissive activity and pathway highlights driven by real sim snapshots
+   (`source/sim/` has **no** Three.js imports)
 
 ## Stack
 
-TypeScript, Three.js, Vite. Simulation data lives under `source/arch/` with no
-Three.js imports so the engine can stay render-independent. Production assets
-are built into this folder for static hosting at `/projects/the-cpu/`.
+TypeScript, Three.js, Vite. Sim and arch stay render-independent.
 
 ## Running locally
 
 ```bash
 cd projects/the-cpu
 npm install
-npm run dev          # hot reload
-npm run build        # typecheck + write index.html / assets/
-npm test             # architecture smoke checks
+npm run dev
+npm run build
+npm test
 ```
 
-From the repository root after a build:
-
-```bash
-npx serve .
-# open /projects/the-cpu/
-```
+From repo root after build: `npx serve .` → `/projects/the-cpu/`.
 
 ## Controls
 
@@ -53,18 +39,22 @@ npx serve .
 | --- | --- |
 | Orbit / zoom / pan | drag / scroll / shift-drag |
 | Skip intro | **Skip**, `Esc`, `Space`, or `Enter` |
+| Pause / play sim | **Pause**/Play or `Space` (after intro) |
+| Step one cycle | **Step** or `.` |
+| Reset simulation | **Reset sim** |
+| Speed | speed select |
+| Inspect | click a block |
+| Select core | `1`–`4` |
 | Reset camera | **Reset view** or `R` |
-| Inspect a block | click |
-| Clear selection | `Esc` or click empty space |
-| Select a core | `1`–`4` |
 
 ## Limits
 
-- No cycle-accurate simulation yet (Phase 3)
-- Pathway highlight is structural, not driven by live signals (Phase 4)
-- Inspector is a single readout, not full instruction tracking (Phase 5)
+- ISA is a tiny teaching RISC, not x86/ARM
+- Pipeline is simplified in-order stages with branch flush (not full OoO issue)
+- Electrical pulses still coarse (Phase 4 refines typed signal flow)
+- No instruction-follow camera yet (Phase 5)
 
-## Next (Phase 3)
+## Next (Phase 4)
 
-Simulation engine: fetch → decode → execute → memory → writeback, registers and
-caches, with the renderer reading sim state rather than inventing motion.
+Electrical visualization: fine pathway pulses typed by data/control/coherency,
+driven directly from `SimSnapshot.signals`.
