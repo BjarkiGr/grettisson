@@ -13,6 +13,7 @@ import { bindChrome } from './ui/chrome';
 import { bindEducation } from './ui/education';
 import { bindInspector } from './ui/inspector';
 import { bindSimControls } from './ui/sim-controls';
+import { bindStats } from './ui/stats';
 import { bindTracker } from './ui/tracker';
 import { bindVizModes } from './ui/viz-modes';
 
@@ -31,6 +32,7 @@ const education = bindEducation();
 const vizModes = bindVizModes('die');
 const sim = new Simulator(4);
 const simUi = bindSimControls(sim);
+const statsUi = bindStats();
 let savedSpeed: 0.25 | 1 | 4 | 16 | 64 | null = null;
 
 RectAreaLightUniformsLib.init();
@@ -219,6 +221,8 @@ intro.onComplete(() => {
   if (hint) hint.textContent = 'viz modes below · L learn · F follow · Space pauses';
   window.setTimeout(() => chrome.setHintVisible(false), 5500);
   document.getElementById('sim-bar')?.classList.add('visible');
+  const statsBar = document.getElementById('stats-bar');
+  if (statsBar) statsBar.hidden = false;
 });
 
 canvas.addEventListener('pointerdown', (event) => {
@@ -358,8 +362,9 @@ function frame(): void {
     uiAccum += dt;
     if (uiAccum > 0.15) {
       uiAccum = 0;
-      const retired = snap.cores.reduce((n, c) => n + c.retired, 0);
+      const retired = snap.stats.retired;
       simUi.sync(snap.controls, snap.cycle, retired);
+      statsUi.sync(snap);
     }
 
     if (!selection.state.nodeId && !follow.enabled) {

@@ -19,6 +19,19 @@ export interface SimSignal {
   coreId: number;
 }
 
+export interface SimStats {
+  retired: number;
+  /** Approximate retired ops per cycle across all cores. */
+  ipc: number;
+  l1iHits: number;
+  l1iMisses: number;
+  l1dHits: number;
+  l1dMisses: number;
+  l3Hits: number;
+  l3Misses: number;
+  workloadId: string;
+}
+
 export interface SimSnapshot {
   cycle: number;
   controls: SimControls;
@@ -29,6 +42,8 @@ export interface SimSnapshot {
   signals: SimSignal[];
   l3: { hits: number; misses: number };
   dramWrites: number;
+  stats: SimStats;
+  workloadId: string;
 }
 
 /**
@@ -44,6 +59,7 @@ export class Simulator {
   private signals: SimSignal[] = [];
   private dramWrites = 0;
   private accum = 0;
+  workloadId = 'demo';
 
   constructor(coreCount = 4) {
     this.arch = buildArchitecture();
@@ -51,6 +67,11 @@ export class Simulator {
     this.cores = Array.from({ length: coreCount }, (_, i) => new CorePipeline(i, this.mem));
     this.program = defaultWorkload();
     this.reset();
+  }
+
+  loadWorkload(id: string, program: Instruction[]): void {
+    this.workloadId = id;
+    this.reset(program);
   }
 
   reset(program?: Instruction[]): void {
@@ -62,7 +83,6 @@ export class Simulator {
     // Stagger cores slightly so the die doesn't blink in lockstep
     for (const core of this.cores) {
       core.reset(this.program);
-      // Offset PC start via NOP padding by ticking idle — instead shift issue by id
       for (let i = 0; i < core.id * 3; i++) core.tick();
     }
     this.cycle = 0;
@@ -183,6 +203,18 @@ export class Simulator {
     nodeActivity['io-w'] = 0.05;
     nodeActivity['io-e'] = 0.05;
 
+    const retired = cores.reduce((n, c) => n + c.retired, 0);
+    let l1iHits = 0;
+    let l1iMisses = 0;
+    let l1dHits = 0;
+    let l1dMisses = 0;
+    for (let i = 0; i < this.mem.l1i.length; i++) {
+      l1iHits += this.mem.l1i[i].stats.hits;
+      l1iMisses += this.mem.l1i[i].stats.misses;
+      l1dHits += this.mem.l1d[i].stats.hits;
+      l1dMisses += this.mem.l1d[i].stats.misses;
+    }
+
     return {
       cycle: this.cycle,
       controls: { ...this.controls },
@@ -190,7 +222,19 @@ export class Simulator {
       nodeActivity,
       signals: this.signals.map((s) => ({ ...s })),
       l3: { hits: this.mem.l3.stats.hits, misses: this.mem.l3.stats.misses },
-      dramWrites: this.dramWrites
+      dramWrites: this.dramWrites,
+      workloadId: this.workloadId,
+      stats: {
+        retired,
+        ipc: this.cycle > 0 ? retired / this.cycle : 0,
+        l1iHits,
+        l1iMisses,
+        l1dHits,
+        l1dMisses,
+        l3Hits: this.mem.l3.stats.hits,
+        l3Misses: this.mem.l3.stats.misses,
+        workloadId: this.workloadId
+      }
     };
   }
 }

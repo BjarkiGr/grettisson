@@ -6,12 +6,13 @@ Interactive 3D CPU architecture experience for grettisson.is.
 
 ## Status
 
-Phase 7 — advanced visualization modes (site registry still `wip`).
+Phase 8 — workloads and live stats (site registry still `wip`).
 
 ### Shipped
 
-1–6. Visual foundation through educational lessons  
-7. **Viz modes** — Die / Exploded / Thermal / Signals (bottom mode strip)
+1–7. Visual foundation through advanced viz modes  
+8. **Workloads** — idle / compute / memory / branchy / demo presets  
+   **Live stats** — IPC, L1I/L1D/L3 hit rates
 
 ## Stack
 
@@ -50,8 +51,8 @@ From repo root after build: `npx serve .` → `/projects/the-cpu/`.
 - ISA is a tiny teaching RISC, not x86/ARM
 - Pipeline is simplified in-order stages with branch flush (not full OoO issue)
 - Pulses follow link polylines; not a full SPICE-level netlist
-- Workload presets and richer live stats come in Phase 8
+- Core-count scaling and final polish come in Phase 9
 
-## Next (Phase 8)
+## Next (Phase 9)
 
-Workloads + live stats: idle through multicore scenarios; richer counters.
+Polish, mobile LOD, and scale toward denser core counts.
