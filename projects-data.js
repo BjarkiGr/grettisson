@@ -147,5 +147,16 @@ const PROJECTS = [
     status: 'wip',
     tags: ['tool', 'experiment'],
     featured: false
+  },
+  {
+    id: 'hacked',
+    title: "u've been HACK",
+    icon: '🎭',
+    blurb: 'A short diagnostic. It finishes with an official notice.',
+    details: 'Green on black, for a few seconds. Then a very official notice.',
+    url: '/projects/hacked/',
+    status: 'live',
+    tags: ['experiment'],
+    featured: false
   }
 ];

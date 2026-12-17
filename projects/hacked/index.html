@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>u've been HACK — Grettisson</title>
+  <meta name="description" content="A short diagnostic. It finishes with an official notice.">
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎭</text></svg>">
+  <link rel="stylesheet" href="/projects/hacked/style.css">
+</head>
+<body>
+  <div id="stage-tree" class="stage">
+    <pre id="tree"></pre><span class="cursor" aria-hidden="true"></span>
+  </div>
+
+  <div id="stage-mask" class="stage" hidden>
+    <div class="mask-scene">
+      <div class="mask-spin">
+        <pre class="mask" id="mask"></pre>
+      </div>
+    </div>
+    <p id="status" class="status" aria-live="polite"></p>
+  </div>
+
+  <div id="flash" hidden></div>
+
+  <div id="stage-notice" class="stage" hidden>
+    <a class="back-link" href="/">← grettisson.is</a>
+    <img src="/projects/hacked/notice.jpg" alt="official notice: u've been HACK!!">
+    <p class="replay-hint">tap or press R to replay</p>
+  </div>
+
+  <script src="/projects/hacked/hack.js"></script>
+</body>
+</html>
