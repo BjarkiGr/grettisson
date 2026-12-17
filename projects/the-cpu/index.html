@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@400;500&display=swap" rel="stylesheet">
-  <script type="module" crossorigin src="/projects/the-cpu/assets/index-DJch_WL5.js"></script>
-  <link rel="stylesheet" crossorigin href="/projects/the-cpu/assets/index-Cgrl5LhS.css">
+  <script type="module" crossorigin src="/projects/the-cpu/assets/index-CjEi-XlA.js"></script>
+  <link rel="stylesheet" crossorigin href="/projects/the-cpu/assets/index-CVfkaWUy.css">
 </head>
 <body>
   <div id="app">
@@ -24,6 +24,7 @@
         <h1>The CPU</h1>
       </div>
       <div class="actions">
+        <button type="button" id="btn-follow" class="ghost" title="Follow instruction camera (F)" hidden>Follow</button>
         <button type="button" id="btn-reset" class="ghost" title="Reset camera (R)">Reset view</button>
         <button type="button" id="btn-skip" class="ghost" hidden title="Skip intro (Esc / Space)">Skip</button>
       </div>
@@ -33,7 +34,13 @@
       <p class="inspector-role" id="inspector-role"></p>
       <h2 id="inspector-title"></h2>
       <p id="inspector-body"></p>
-      <p class="inspector-hint">Esc clears · 1–4 select cores</p>
+      <p class="inspector-hint">Esc clears · 1–4 cores · F follow</p>
+    </aside>
+
+    <aside id="tracker" class="tracker" hidden aria-live="polite">
+      <h2 id="tracker-title">Pipeline</h2>
+      <p id="tracker-meta" class="tracker-meta"></p>
+      <ul id="tracker-list" class="tracker-list"></ul>
     </aside>
 
     <div id="sim-bar" class="sim-bar" aria-label="Simulation controls">

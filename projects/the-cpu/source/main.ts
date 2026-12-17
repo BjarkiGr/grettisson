@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import { getNode } from './arch/model';
 import { createDie } from './cpu/die';
+import { createFollow } from './interaction/follow';
 import { createSelection } from './interaction/selection';
 import { createIntro } from './intro/cinematic';
 import { createCameraRig } from './scene/camera';
@@ -11,6 +12,7 @@ import { COLORS } from './theme';
 import { bindChrome } from './ui/chrome';
 import { bindInspector } from './ui/inspector';
 import { bindSimControls } from './ui/sim-controls';
+import { bindTracker } from './ui/tracker';
 
 const canvas = document.getElementById('viewport') as HTMLCanvasElement | null;
 const veil = document.getElementById('intro-veil');
@@ -22,6 +24,7 @@ if (!canvas || !veil) {
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const chrome = bindChrome();
 const inspector = bindInspector();
+const tracker = bindTracker();
 const sim = new Simulator(4);
 const simUi = bindSimControls(sim);
 
@@ -95,8 +98,22 @@ const die = createDie();
 scene.add(die.group);
 
 const rig = createCameraRig(canvas, window.innerWidth, window.innerHeight);
+const follow = createFollow({ arch: die.arch, rig });
+const followBtn = document.getElementById('btn-follow') as HTMLButtonElement | null;
 
 const intro = createIntro({ die, rig, veil, reducedMotion });
+
+function coreIndexFromSelection(nodeId: string | null): number | null {
+  if (!nodeId?.startsWith('core-')) return null;
+  const idx = Number(nodeId.split('-')[1]);
+  return Number.isFinite(idx) ? idx : null;
+}
+
+function syncFollowButton(): void {
+  if (!followBtn) return;
+  followBtn.classList.toggle('active', follow.enabled);
+  followBtn.textContent = follow.enabled ? 'Following' : 'Follow';
+}
 
 const selection = createSelection({
   camera: rig.camera,
@@ -108,16 +125,19 @@ const selection = createSelection({
     die.pathways.setHighlight(state.nodeId ? selection.relatedLinkIds() : null);
     const node = state.nodeId ? getNode(die.arch, state.nodeId) ?? null : null;
     inspector.show(node);
-    // Enrich inspector with live sim line when a core component is selected
-    if (node && state.nodeId?.startsWith('core-')) {
-      const coreIdx = Number(state.nodeId.split('-')[1]);
+
+    const coreIdx = coreIndexFromSelection(state.nodeId);
+    if (coreIdx !== null) {
+      follow.setCore(coreIdx);
       const core = sim.snapshot().cores[coreIdx];
-      if (core?.lastRetired) {
+      tracker.show(core, follow.opId);
+      if (node && core?.lastRetired) {
         const body = document.getElementById('inspector-body');
-        if (body) {
-          body.textContent = `${node.description} Last retired: ${core.lastRetired}.`;
-        }
+        if (body) body.textContent = `${node.description} Last retired: ${core.lastRetired}.`;
       }
+    } else if (!follow.enabled) {
+      tracker.clear();
+      follow.setCore(null);
     }
   }
 });
@@ -130,21 +150,37 @@ chrome.show();
 chrome.setSkipVisible(true);
 chrome.onSkip(() => intro.skip());
 chrome.onReset(() => {
+  follow.setEnabled(false);
+  syncFollowButton();
   die.group.rotation.y = 0;
   selection.select(null);
+  tracker.clear();
   rig.reset();
+});
+
+followBtn?.addEventListener('click', () => {
+  const coreIdx = follow.coreId ?? coreIndexFromSelection(selection.state.nodeId) ?? 0;
+  if (!follow.enabled) {
+    selection.select(`core-${coreIdx}`);
+    follow.setCore(coreIdx);
+    follow.setEnabled(true);
+  } else {
+    follow.setEnabled(false);
+    rig.reset();
+  }
+  syncFollowButton();
 });
 
 intro.onComplete(() => {
   selectionEnabled = true;
   simRunning = true;
   chrome.setSkipVisible(false);
+  if (followBtn) followBtn.hidden = false;
   chrome.setHintVisible(true);
   const hint = document.getElementById('hint');
-  if (hint) hint.textContent = 'sim is live · click a block · Space pauses';
+  if (hint) hint.textContent = '1–4 select core · F follow instruction · Space pauses';
   window.setTimeout(() => chrome.setHintVisible(false), 5500);
-  const bar = document.getElementById('sim-bar');
-  bar?.classList.add('visible');
+  document.getElementById('sim-bar')?.classList.add('visible');
 });
 
 canvas.addEventListener('pointerdown', (event) => {
@@ -165,8 +201,7 @@ canvas.addEventListener('pointerup', (event) => {
   const dy = event.clientY - pointerDown.y;
   pointerDown = null;
   if (dx * dx + dy * dy > 36) return;
-  const id = selection.pick(event.clientX, event.clientY);
-  selection.select(id);
+  selection.select(selection.pick(event.clientX, event.clientY));
 });
 
 canvas.addEventListener('pointerleave', () => {
@@ -191,16 +226,32 @@ window.addEventListener('keydown', (event) => {
     return;
   }
 
-  if (event.code === 'Escape' && selection.state.nodeId) {
+  if (!intro.active && event.code === 'KeyF') {
     event.preventDefault();
-    selection.select(null);
+    followBtn?.click();
+    return;
+  }
+
+  if (event.code === 'Escape') {
+    event.preventDefault();
+    if (follow.enabled) {
+      follow.setEnabled(false);
+      syncFollowButton();
+      rig.reset();
+    } else if (selection.state.nodeId) {
+      selection.select(null);
+      tracker.clear();
+    }
     return;
   }
 
   if (event.code === 'KeyR' && !event.metaKey && !event.ctrlKey) {
     event.preventDefault();
+    follow.setEnabled(false);
+    syncFollowButton();
     die.group.rotation.y = 0;
     selection.select(null);
+    tracker.clear();
     rig.reset();
   }
 
@@ -213,6 +264,7 @@ window.addEventListener('keydown', (event) => {
   if (!intro.active && event.code >= 'Digit1' && event.code <= 'Digit4') {
     const idx = Number(event.code.slice(5)) - 1;
     selection.select(`core-${idx}`);
+    follow.setCore(idx);
   }
 });
 
@@ -243,11 +295,19 @@ function frame(): void {
     die.applySimActivity(snap.nodeActivity);
     die.applySignals(snap.signals);
 
-    // Soft pathway glow under traveling pulses; selection still owns highlight
     if (!selection.state.nodeId) {
       const activeLinks = [...new Set(snap.signals.map((s) => s.linkId))];
       die.pathways.setHighlight(activeLinks.length ? activeLinks : null);
     }
+
+    const trackCore = follow.coreId ?? coreIndexFromSelection(selection.state.nodeId);
+    if (trackCore !== null) {
+      const core = snap.cores[trackCore];
+      tracker.show(core, follow.opId);
+      if (follow.enabled) follow.track(core.inFlight, trackCore);
+    }
+
+    follow.update(dt);
 
     uiAccum += dt;
     if (uiAccum > 0.15) {
@@ -256,7 +316,7 @@ function frame(): void {
       simUi.sync(snap.controls, snap.cycle, retired);
     }
 
-    if (!selection.state.nodeId) {
+    if (!selection.state.nodeId && !follow.enabled) {
       die.group.rotation.y = Math.sin(idleTime * 0.08) * 0.028;
     }
     die.circuits.setPulsePhase(idleTime);
@@ -266,7 +326,7 @@ function frame(): void {
     die.setAllRegionsAlive(breath);
   }
 
-  rig.controls.update();
+  if (!follow.enabled) rig.controls.update();
   renderer.render(scene, rig.camera);
   requestAnimationFrame(frame);
 }

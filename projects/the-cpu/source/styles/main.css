@@ -264,6 +264,94 @@ body {
   margin-left: 0.15rem;
 }
 
+.ghost.active {
+  border-color: rgba(126, 182, 255, 0.45);
+  background: rgba(126, 182, 255, 0.1);
+  color: #cfe3ff;
+}
+
+.tracker {
+  position: absolute;
+  left: 1.35rem;
+  top: 4.2rem;
+  z-index: 2;
+  width: min(18.5rem, calc(100vw - 2.5rem));
+  max-height: min(42vh, 22rem);
+  overflow: auto;
+  padding: 0.85rem 1rem 0.95rem;
+  border: 1px solid var(--hairline);
+  background: rgba(8, 9, 11, 0.55);
+  backdrop-filter: blur(14px);
+  pointer-events: none;
+}
+
+.tracker[hidden] {
+  display: none;
+}
+
+.tracker h2 {
+  margin: 0 0 0.25rem;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.tracker-meta {
+  margin: 0 0 0.65rem;
+  color: var(--muted);
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+}
+
+.tracker-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tracker-list li {
+  display: grid;
+  grid-template-columns: 5.2rem 1fr auto;
+  gap: 0.45rem;
+  align-items: baseline;
+  padding: 0.28rem 0;
+  border-top: 1px solid rgba(245, 245, 247, 0.06);
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.tracker-list li.followed {
+  color: var(--text);
+}
+
+.tracker-list li.followed .stage {
+  color: #7eb6ff;
+}
+
+.tracker-list .stage {
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-size: 0.62rem;
+}
+
+.tracker-list .insn {
+  color: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tracker-list .pc {
+  opacity: 0.65;
+  font-variant-numeric: tabular-nums;
+}
+
+.tracker-list .empty {
+  display: block;
+  border: 0;
+  opacity: 0.7;
+}
+
 .noscript {
   position: fixed;
   inset: 0;

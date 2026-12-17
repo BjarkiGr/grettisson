@@ -23,6 +23,7 @@
         <h1>The CPU</h1>
       </div>
       <div class="actions">
+        <button type="button" id="btn-follow" class="ghost" title="Follow instruction camera (F)" hidden>Follow</button>
         <button type="button" id="btn-reset" class="ghost" title="Reset camera (R)">Reset view</button>
         <button type="button" id="btn-skip" class="ghost" hidden title="Skip intro (Esc / Space)">Skip</button>
       </div>
@@ -32,7 +33,13 @@
       <p class="inspector-role" id="inspector-role"></p>
       <h2 id="inspector-title"></h2>
       <p id="inspector-body"></p>
-      <p class="inspector-hint">Esc clears · 1–4 select cores</p>
+      <p class="inspector-hint">Esc clears · 1–4 cores · F follow</p>
+    </aside>
+
+    <aside id="tracker" class="tracker" hidden aria-live="polite">
+      <h2 id="tracker-title">Pipeline</h2>
+      <p id="tracker-meta" class="tracker-meta"></p>
+      <ul id="tracker-list" class="tracker-list"></ul>
     </aside>
 
     <div id="sim-bar" class="sim-bar" aria-label="Simulation controls">
