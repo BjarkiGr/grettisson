@@ -149,6 +149,17 @@ const PROJECTS = [
     featured: false
   },
   {
+    id: 'the-cpu',
+    title: 'The CPU',
+    icon: '🧠',
+    blurb: 'A photorealistic processor you can orbit — watch the silicon come alive.',
+    details: 'Phase 1 visual foundation: dark studio lighting, a floating silicon die with four cores and cache/uncore regions, thousands of fine white circuit pathways, and a short skippable cinematic intro. Real simulation, workloads and educational modes follow in later phases.',
+    url: '/projects/the-cpu/',
+    status: 'wip',
+    tags: ['tool', 'experiment'],
+    featured: false
+  },
+  {
     id: 'logged-in',
     title: "INVESTIGATION: What's Really Inside Your Donut?",
     icon: '🖥️',
