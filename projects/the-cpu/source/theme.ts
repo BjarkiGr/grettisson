@@ -8,6 +8,7 @@ export const COLORS = {
   circuit: 0xf5f5f7,
   dataPulse: 0x7eb6ff,
   controlPulse: 0xd4a574,
+  coherencyPulse: 0xc5c9d2,
   ambientFill: 0x1a1c22
 } as const;
 

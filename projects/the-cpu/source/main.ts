@@ -241,10 +241,11 @@ function frame(): void {
     sim.update(dt);
     const snap = sim.snapshot();
     die.applySimActivity(snap.nodeActivity);
+    die.applySignals(snap.signals);
 
-    // Highlight active pathway links from in-flight ops
+    // Soft pathway glow under traveling pulses; selection still owns highlight
     if (!selection.state.nodeId) {
-      const activeLinks = snap.signals.map((s) => s.linkId);
+      const activeLinks = [...new Set(snap.signals.map((s) => s.linkId))];
       die.pathways.setHighlight(activeLinks.length ? activeLinks : null);
     }
 
