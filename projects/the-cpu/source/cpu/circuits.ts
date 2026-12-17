@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { COLORS, DIE } from '../theme';
-import type { RegionSpec } from './layout';
+import { dieMetrics, getActiveCoreCount, type CoreCount, type RegionSpec } from './layout';
 
 /** Deterministic PRNG so circuit detail is identical every load. */
 function mulberry32(seed: number): () => number {
@@ -90,8 +90,9 @@ function addInterconnect(out: Segment[], regions: RegionSpec[], y: number, rnd: 
     }
   }
 
-  // outer ring along the die margin
-  const half = DIE.width / 2 - DIE.margin * 0.55;
+  // outer ring along the die margin (caller passes die half-extent via fabric region scale)
+  const halfX = Math.max(...regions.map((r) => Math.abs(r.x) + r.w / 2)) + DIE.margin * 0.2;
+  const half = halfX - DIE.margin * 0.15;
   const ringY = y;
   const steps = 48;
   for (let i = 0; i < steps; i++) {
@@ -133,18 +134,29 @@ export interface CircuitSystem {
   dispose: () => void;
 }
 
+export interface CircuitOptions {
+  coreCount?: CoreCount;
+  /** 0–1 density multiplier (mobile LOD). */
+  densityScale?: number;
+}
+
 /**
  * Thousands of fine bright-white circuit pathways as line segments.
  * Geometry is procedural; brightness is animated during the intro / idle.
  */
-export function createCircuits(regions: RegionSpec[]): CircuitSystem {
+export function createCircuits(regions: RegionSpec[], options: CircuitOptions = {}): CircuitSystem {
+  const coreCount = options.coreCount ?? getActiveCoreCount();
+  const metrics = dieMetrics(coreCount);
+  const lod =
+    (options.densityScale ?? 1) *
+    (coreCount <= 4 ? 1 : coreCount <= 8 ? 0.72 : coreCount <= 16 ? 0.48 : 0.32);
   const rnd = mulberry32(0xc0ffee);
   const segs: Segment[] = [];
   const baseY = DIE.substrateHeight + 0.002;
 
   for (const region of regions) {
     const y = DIE.substrateHeight + region.height + 0.003;
-    const density = region.kind === 'core' ? 0.085 : region.kind === 'cache' ? 0.07 : 0.1;
+    const density = (region.kind === 'core' ? 0.085 : region.kind === 'cache' ? 0.07 : 0.1) / lod;
     fillRegionGrid(segs, region, y, rnd, density);
   }
 
@@ -152,9 +164,10 @@ export function createCircuits(regions: RegionSpec[]): CircuitSystem {
 
   // substrate micro-routing between tiles
   const subRnd = mulberry32(0x51c0);
-  for (let i = 0; i < 900; i++) {
-    const x = (subRnd() - 0.5) * (DIE.width - DIE.margin);
-    const z = (subRnd() - 0.5) * (DIE.depth - DIE.margin);
+  const microCount = Math.round(900 * lod);
+  for (let i = 0; i < microCount; i++) {
+    const x = (subRnd() - 0.5) * (metrics.width - DIE.margin);
+    const z = (subRnd() - 0.5) * (metrics.depth - DIE.margin);
     const len = 0.15 + subRnd() * 0.55;
     if (subRnd() > 0.5) {
       pushSeg(segs, x, z, x + len * (subRnd() > 0.5 ? 1 : -1), z, baseY);

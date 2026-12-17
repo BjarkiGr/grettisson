@@ -7,11 +7,14 @@ import type { SimSignal } from '../sim';
 import { COLORS, DIE } from '../theme';
 import { createSignalViz, type SignalViz } from '../viz/signals';
 import { createCircuits, type CircuitSystem } from './circuits';
-import { buildRegions, type RegionSpec } from './layout';
+import { buildRegions, dieMetrics, getActiveCoreCount, type CoreCount, type RegionSpec } from './layout';
 import { metalPadMaterial, siliconMaterial } from './materials';
 
 export interface DieSystem {
   group: THREE.Group;
+  coreCount: CoreCount;
+  dieWidth: number;
+  dieDepth: number;
   regions: RegionSpec[];
   regionMeshes: Map<string, THREE.Mesh>;
   componentMeshes: Map<string, THREE.Mesh>;
@@ -59,20 +62,25 @@ function roundedBox(
 }
 
 /** Photorealistic-feeling silicon die with named architectural components. */
-export function createDie(): DieSystem {
+export function createDie(
+  coreCount: CoreCount = getActiveCoreCount(),
+  options: { densityScale?: number } = {}
+): DieSystem {
   const group = new THREE.Group();
   group.name = 'die';
 
-  const regions = buildRegions();
-  const arch = buildArchitecture();
+  const metrics = dieMetrics(coreCount);
+  const regions = buildRegions(coreCount);
+  const arch = buildArchitecture(coreCount);
   const regionMeshes = new Map<string, THREE.Mesh>();
   const componentMeshes = new Map<string, THREE.Mesh>();
   const materials: THREE.Material[] = [];
   const selectionMats = new Map<string, THREE.MeshPhysicalMaterial>();
+  const showCoreDetail = metrics.coreSize >= 1.8;
 
   const substrateMat = siliconMaterial(COLORS.silicon, { metalness: 0.78, roughness: 0.34, clearcoat: 0.48 });
   materials.push(substrateMat);
-  const substrate = roundedBox(DIE.width, DIE.substrateHeight, DIE.depth, 0.2, substrateMat);
+  const substrate = roundedBox(metrics.width, DIE.substrateHeight, metrics.depth, 0.2, substrateMat);
   substrate.position.y = DIE.substrateHeight / 2;
   substrate.castShadow = true;
   substrate.receiveShadow = true;
@@ -82,7 +90,7 @@ export function createDie(): DieSystem {
   const frameMat = siliconMaterial(COLORS.edge, { metalness: 0.9, roughness: 0.22, clearcoat: 0.65 });
   materials.push(frameMat);
   const frame = new THREE.Mesh(
-    new THREE.BoxGeometry(DIE.width + 0.28, DIE.substrateHeight * 0.5, DIE.depth + 0.28),
+    new THREE.BoxGeometry(metrics.width + 0.28, DIE.substrateHeight * 0.5, metrics.depth + 0.28),
     frameMat
   );
   frame.position.y = DIE.substrateHeight * 0.2;
@@ -95,10 +103,10 @@ export function createDie(): DieSystem {
   const pads = new THREE.InstancedMesh(padGeo, padMat, 180);
   const dummy = new THREE.Object3D();
   let padIndex = 0;
-  const half = DIE.width / 2 + 0.04;
+  const half = metrics.width / 2 + 0.04;
   for (let i = 0; i < 45; i++) {
     const t = (i / 44) * 2 - 1;
-    const x = t * (DIE.width / 2 - 0.35);
+    const x = t * (metrics.width / 2 - 0.35);
     for (const [px, pz, rot] of [
       [x, -half, 0],
       [x, half, 0],
@@ -143,37 +151,39 @@ export function createDie(): DieSystem {
     group.add(mesh);
   }
 
-  // Named per-core / uncore component blocks from the architecture model
-  for (const node of arch.nodes.values()) {
-    if (node.role === 'core') continue; // region mesh already represents the core tile
-    if (!node.parentId && node.role !== 'frontend') {
-      // Region-level nodes (L3, mem, io, fabric) already have region meshes —
-      // skip duplicate solids; selection uses the region mesh id.
-      if (['slice', 'controller', 'fabric', 'io'].includes(node.role)) continue;
+  // Named per-core / uncore component blocks (skipped on dense dies for LOD)
+  if (showCoreDetail) {
+    for (const node of arch.nodes.values()) {
+      if (node.role === 'core') continue; // region mesh already represents the core tile
+      if (!node.parentId && node.role !== 'frontend') {
+        // Region-level nodes (L3, mem, io, fabric) already have region meshes —
+        // skip duplicate solids; selection uses the region mesh id.
+        if (['slice', 'controller', 'fabric', 'io'].includes(node.role)) continue;
+      }
+      if (!node.parentId) continue;
+
+      const region = regions.find((r) => r.id === node.regionId);
+      if (!region) continue;
+
+      const mat = detailMatBase.clone();
+      materials.push(mat);
+      selectionMats.set(node.id, mat);
+      mat.emissive = new THREE.Color(0x000000);
+      mat.emissiveIntensity = 0;
+
+      const mesh = roundedBox(node.local.w, node.local.h, node.local.d, 0.035, mat);
+      mesh.position.set(
+        region.x + node.local.x,
+        DIE.substrateHeight + region.height + node.local.h / 2 + 0.01,
+        region.z + node.local.z
+      );
+      mesh.castShadow = true;
+      mesh.name = node.id;
+      mesh.userData.archNodeId = node.id;
+      mesh.userData.region = region;
+      componentMeshes.set(node.id, mesh);
+      group.add(mesh);
     }
-    if (!node.parentId) continue;
-
-    const region = regions.find((r) => r.id === node.regionId);
-    if (!region) continue;
-
-    const mat = detailMatBase.clone();
-    materials.push(mat);
-    selectionMats.set(node.id, mat);
-    mat.emissive = new THREE.Color(0x000000);
-    mat.emissiveIntensity = 0;
-
-    const mesh = roundedBox(node.local.w, node.local.h, node.local.d, 0.035, mat);
-    mesh.position.set(
-      region.x + node.local.x,
-      DIE.substrateHeight + region.height + node.local.h / 2 + 0.01,
-      region.z + node.local.z
-    );
-    mesh.castShadow = true;
-    mesh.name = node.id;
-    mesh.userData.archNodeId = node.id;
-    mesh.userData.region = region;
-    componentMeshes.set(node.id, mesh);
-    group.add(mesh);
   }
 
   const edgesGeo = new THREE.EdgesGeometry(substrate.geometry, 20);
@@ -209,7 +219,10 @@ export function createDie(): DieSystem {
     regionOutlines.push(ol);
   }
 
-  const circuits = createCircuits(regions);
+  const circuits = createCircuits(regions, {
+    coreCount,
+    densityScale: options.densityScale ?? 1
+  });
   group.add(circuits.group);
 
   const pathways = createPathways(arch);
@@ -295,6 +308,9 @@ export function createDie(): DieSystem {
 
   return {
     group,
+    coreCount,
+    dieWidth: metrics.width,
+    dieDepth: metrics.depth,
     regions,
     regionMeshes,
     componentMeshes,

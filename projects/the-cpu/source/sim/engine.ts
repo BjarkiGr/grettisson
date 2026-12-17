@@ -1,5 +1,6 @@
 import { buildArchitecture } from '../arch/model';
 import type { CpuArchitecture } from '../arch/types';
+import { getActiveCoreCount, type CoreCount } from '../cpu/layout';
 import { CorePipeline, type CoreSnapshot } from './core/pipeline';
 import { defaultWorkload, type Instruction } from './isa';
 import { MemorySystem } from './memory';
@@ -61,8 +62,8 @@ export class Simulator {
   private accum = 0;
   workloadId = 'demo';
 
-  constructor(coreCount = 4) {
-    this.arch = buildArchitecture();
+  constructor(coreCount: CoreCount = getActiveCoreCount()) {
+    this.arch = buildArchitecture(coreCount);
     this.mem = new MemorySystem(coreCount);
     this.cores = Array.from({ length: coreCount }, (_, i) => new CorePipeline(i, this.mem));
     this.program = defaultWorkload();

@@ -1,4 +1,4 @@
-import { buildRegions } from '../cpu/layout';
+import { buildRegions, dieMetrics, getActiveCoreCount, type CoreCount } from '../cpu/layout';
 import type { ArchCore, ArchLink, ArchNode, CpuArchitecture } from './types';
 
 /** Per-core OoO pipeline blocks — relative offsets inside a core tile. */
@@ -39,11 +39,14 @@ function link(
 }
 
 /**
- * Build the coherent 4-core architecture model.
+ * Build a coherent N-core architecture model (4 / 8 / 16).
  * Pure data — no Three.js. Simulation and rendering both import this.
  */
-export function buildArchitecture(): CpuArchitecture {
-  const regions = buildRegions();
+export function buildArchitecture(coreCount: CoreCount = getActiveCoreCount()): CpuArchitecture {
+  const regions = buildRegions(coreCount);
+  const metrics = dieMetrics(coreCount);
+  const scale = metrics.coreSize / 3.35;
+  const detail = metrics.coreSize >= 1.8;
   const nodes = new Map<string, ArchNode>();
   const links: ArchLink[] = [];
   const cores: ArchCore[] = [];
@@ -56,7 +59,6 @@ export function buildArchitecture(): CpuArchitecture {
     byRegion.set(node.regionId, list);
   };
 
-  // Region-level nodes for non-core tiles
   for (const region of regions) {
     if (region.kind === 'core') continue;
     const role =
@@ -78,8 +80,7 @@ export function buildArchitecture(): CpuArchitecture {
     });
   }
 
-  // Four identical OoO cores
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < coreCount; i++) {
     const regionId = `core-${i}`;
     const region = regions.find((r) => r.id === regionId);
     if (!region) continue;
@@ -95,18 +96,26 @@ export function buildArchitecture(): CpuArchitecture {
     });
 
     const componentIds: string[] = [coreNodeId];
-    for (const block of CORE_BLOCKS) {
-      const id = `${regionId}-${block.key}`;
-      pushNode({
-        id,
-        label: block.label,
-        role: block.role,
-        regionId,
-        parentId: coreNodeId,
-        description: block.description,
-        local: { x: block.x, z: block.z, w: block.w, d: block.d, h: block.h }
-      });
-      componentIds.push(id);
+    if (detail) {
+      for (const block of CORE_BLOCKS) {
+        const id = `${regionId}-${block.key}`;
+        pushNode({
+          id,
+          label: block.label,
+          role: block.role,
+          regionId,
+          parentId: coreNodeId,
+          description: block.description,
+          local: {
+            x: block.x * scale,
+            z: block.z * scale,
+            w: block.w * scale,
+            d: block.d * scale,
+            h: block.h
+          }
+        });
+        componentIds.push(id);
+      }
     }
 
     cores.push({
@@ -117,36 +126,40 @@ export function buildArchitecture(): CpuArchitecture {
       componentIds
     });
 
-    // Intra-core pipeline links (ready for sim)
     const p = (key: string) => `${regionId}-${key}`;
-    links.push(
-      link(`${regionId}-fetch`, p('l1i'), p('frontend'), 'data', 1),
-      link(`${regionId}-fe-dec`, p('frontend'), p('decode'), 'data', 1),
-      link(`${regionId}-dec-ren`, p('decode'), p('rename'), 'data', 1),
-      link(`${regionId}-ren-sch`, p('rename'), p('scheduler'), 'data', 1),
-      link(`${regionId}-sch-rob`, p('scheduler'), p('rob'), 'control', 1),
-      link(`${regionId}-sch-alu`, p('scheduler'), p('alu'), 'data', 1),
-      link(`${regionId}-sch-agu`, p('scheduler'), p('agu'), 'data', 1),
-      link(`${regionId}-sch-fpu`, p('scheduler'), p('fpu'), 'data', 1),
-      link(`${regionId}-agu-l1d`, p('agu'), p('l1d'), 'data', 1),
-      link(`${regionId}-alu-rob`, p('alu'), p('rob'), 'data', 1),
-      link(`${regionId}-fpu-rob`, p('fpu'), p('rob'), 'data', 1),
-      link(`${regionId}-l1d-rob`, p('l1d'), p('rob'), 'data', 2),
-      link(`${regionId}-fe-br`, p('frontend'), p('branch'), 'control', 1),
-      link(`${regionId}-br-fe`, p('branch'), p('frontend'), 'control', 1, { bidirectional: false }),
-      link(`${regionId}-tlb-l1i`, p('tlb'), p('l1i'), 'control', 1),
-      link(`${regionId}-tlb-l1d`, p('tlb'), p('l1d'), 'control', 1)
-    );
+    if (detail) {
+      links.push(
+        link(`${regionId}-fetch`, p('l1i'), p('frontend'), 'data', 1),
+        link(`${regionId}-fe-dec`, p('frontend'), p('decode'), 'data', 1),
+        link(`${regionId}-dec-ren`, p('decode'), p('rename'), 'data', 1),
+        link(`${regionId}-ren-sch`, p('rename'), p('scheduler'), 'data', 1),
+        link(`${regionId}-sch-rob`, p('scheduler'), p('rob'), 'control', 1),
+        link(`${regionId}-sch-alu`, p('scheduler'), p('alu'), 'data', 1),
+        link(`${regionId}-sch-agu`, p('scheduler'), p('agu'), 'data', 1),
+        link(`${regionId}-sch-fpu`, p('scheduler'), p('fpu'), 'data', 1),
+        link(`${regionId}-agu-l1d`, p('agu'), p('l1d'), 'data', 1),
+        link(`${regionId}-alu-rob`, p('alu'), p('rob'), 'data', 1),
+        link(`${regionId}-fpu-rob`, p('fpu'), p('rob'), 'data', 1),
+        link(`${regionId}-l1d-rob`, p('l1d'), p('rob'), 'data', 2),
+        link(`${regionId}-fe-br`, p('frontend'), p('branch'), 'control', 1),
+        link(`${regionId}-br-fe`, p('branch'), p('frontend'), 'control', 1, { bidirectional: false }),
+        link(`${regionId}-tlb-l1i`, p('tlb'), p('l1i'), 'control', 1),
+        link(`${regionId}-tlb-l1d`, p('tlb'), p('l1d'), 'control', 1)
+      );
+    }
 
-    // Core ↔ nearest L3 slice + fabric
+    const col = i % metrics.cols;
+    const row = Math.floor(i / metrics.cols);
     const l3Neighbors = [
-      i === 0 || i === 1 ? 'l3-n' : 'l3-s',
-      i === 0 || i === 2 ? 'l3-w' : 'l3-e'
+      row < metrics.rows / 2 ? 'l3-n' : 'l3-s',
+      col < metrics.cols / 2 ? 'l3-w' : 'l3-e'
     ];
     for (const l3 of l3Neighbors) {
+      const from = detail ? p('l1d') : regionId;
+      const fromI = detail ? p('l1i') : regionId;
       links.push(
-        link(`${regionId}-${l3}-d`, p('l1d'), l3, 'data', 8, { bidirectional: true, label: 'L2/L3 fill' }),
-        link(`${regionId}-${l3}-i`, p('l1i'), l3, 'data', 8, { bidirectional: true, label: 'I-cache fill' })
+        link(`${regionId}-${l3}-d`, from, l3, 'data', 8, { bidirectional: true, label: 'L2/L3 fill' }),
+        link(`${regionId}-${l3}-i`, fromI, l3, 'data', 8, { bidirectional: true, label: 'I-cache fill' })
       );
     }
     links.push(

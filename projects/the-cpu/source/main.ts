@@ -2,13 +2,20 @@ import * as THREE from 'three';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import { getNode } from './arch/model';
 import { createDie } from './cpu/die';
+import {
+  CORE_COUNT_OPTIONS,
+  dieMetrics,
+  parseCoreCount,
+  setActiveCoreCount,
+  type CoreCount
+} from './cpu/layout';
 import { createFollow } from './interaction/follow';
 import { createSelection } from './interaction/selection';
 import { createIntro } from './intro/cinematic';
 import { createCameraRig } from './scene/camera';
 import { createEnvMap, createLights } from './scene/lights';
 import { Simulator } from './sim';
-import { COLORS } from './theme';
+import { COLORS, DIE } from './theme';
 import { bindChrome } from './ui/chrome';
 import { bindEducation } from './ui/education';
 import { bindInspector } from './ui/inspector';
@@ -24,37 +31,67 @@ if (!canvas || !veil) {
   throw new Error('The CPU viewport failed to mount.');
 }
 
+const params = new URLSearchParams(window.location.search);
+const coreCount: CoreCount = parseCoreCount(params.get('cores'));
+setActiveCoreCount(coreCount);
+const metrics = dieMetrics(coreCount);
+const frameScale = Math.max(metrics.width, metrics.depth) / DIE.width;
+
+const isCoarse =
+  window.matchMedia('(max-width: 720px)').matches ||
+  window.matchMedia('(pointer: coarse)').matches;
+const maxPixelRatio = isCoarse ? 1.25 : 2;
+
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const chrome = bindChrome();
 const inspector = bindInspector();
 const tracker = bindTracker();
 const education = bindEducation();
 const vizModes = bindVizModes('die');
-const sim = new Simulator(4);
+const sim = new Simulator(coreCount);
 const simUi = bindSimControls(sim);
 const statsUi = bindStats();
 let savedSpeed: 0.25 | 1 | 4 | 16 | 64 | null = null;
+
+const coreSelect = document.getElementById('core-count') as HTMLSelectElement | null;
+if (coreSelect) {
+  coreSelect.innerHTML = '';
+  for (const n of CORE_COUNT_OPTIONS) {
+    const opt = document.createElement('option');
+    opt.value = String(n);
+    opt.textContent = String(n);
+    if (n === coreCount) opt.selected = true;
+    coreSelect.appendChild(opt);
+  }
+  coreSelect.addEventListener('change', () => {
+    const next = parseCoreCount(coreSelect.value);
+    const url = new URL(window.location.href);
+    if (next === 4) url.searchParams.delete('cores');
+    else url.searchParams.set('cores', String(next));
+    window.location.assign(url.toString());
+  });
+}
 
 RectAreaLightUniformsLib.init();
 
 const renderer = new THREE.WebGLRenderer({
   canvas,
-  antialias: true,
+  antialias: !isCoarse,
   alpha: false,
   powerPreference: 'high-performance'
 });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, maxPixelRatio));
 renderer.setSize(window.innerWidth, window.innerHeight, false);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.12;
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = !isCoarse;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.setClearColor(COLORS.background, 1);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(COLORS.background);
-scene.fog = new THREE.FogExp2(COLORS.background, 0.014);
+scene.fog = new THREE.FogExp2(COLORS.background, 0.014 / Math.sqrt(frameScale));
 
 const envMap = createEnvMap(renderer);
 scene.environment = envMap;
@@ -62,7 +99,7 @@ scene.environment = envMap;
 createLights(scene);
 
 const ground = new THREE.Mesh(
-  new THREE.CircleGeometry(28, 64),
+  new THREE.CircleGeometry(28 * frameScale, 64),
   new THREE.MeshStandardMaterial({
     color: 0x050607,
     metalness: 0.55,
@@ -89,7 +126,7 @@ shadowCanvas.height = 256;
 }
 const shadowTex = new THREE.CanvasTexture(shadowCanvas);
 const contact = new THREE.Mesh(
-  new THREE.PlaneGeometry(16, 16),
+  new THREE.PlaneGeometry(16 * frameScale, 16 * frameScale),
   new THREE.MeshBasicMaterial({
     map: shadowTex,
     transparent: true,
@@ -101,11 +138,11 @@ contact.rotation.x = -Math.PI / 2;
 contact.position.y = -0.035;
 scene.add(contact);
 
-const die = createDie();
+const die = createDie(coreCount, { densityScale: isCoarse ? 0.55 : 1 });
 scene.add(die.group);
 vizModes.onChange((mode) => die.setVizMode(mode));
 
-const rig = createCameraRig(canvas, window.innerWidth, window.innerHeight);
+const rig = createCameraRig(canvas, window.innerWidth, window.innerHeight, { frameScale });
 const follow = createFollow({ arch: die.arch, rig });
 const followBtn = document.getElementById('btn-follow') as HTMLButtonElement | null;
 const learnBtn = document.getElementById('btn-learn') as HTMLButtonElement | null;
@@ -218,7 +255,12 @@ intro.onComplete(() => {
   if (vizEl) vizEl.hidden = false;
   chrome.setHintVisible(true);
   const hint = document.getElementById('hint');
-  if (hint) hint.textContent = 'viz modes below · L learn · F follow · Space pauses';
+  if (hint) {
+    hint.textContent =
+      coreCount > 4
+        ? `cores · viz · L learn · F follow · Space pauses`
+        : 'viz modes below · L learn · F follow · Space pauses';
+  }
   window.setTimeout(() => chrome.setHintVisible(false), 5500);
   document.getElementById('sim-bar')?.classList.add('visible');
   const statsBar = document.getElementById('stats-bar');
@@ -311,10 +353,12 @@ window.addEventListener('keydown', (event) => {
     sim.step(1);
   }
 
-  if (!intro.active && event.code >= 'Digit1' && event.code <= 'Digit4') {
+  if (!intro.active && event.code >= 'Digit1' && event.code <= 'Digit9') {
     const idx = Number(event.code.slice(5)) - 1;
-    selection.select(`core-${idx}`);
-    follow.setCore(idx);
+    if (idx < coreCount) {
+      selection.select(`core-${idx}`);
+      follow.setCore(idx);
+    }
   }
 });
 
@@ -324,6 +368,7 @@ function onResize(): void {
   rig.camera.aspect = w / h;
   rig.camera.updateProjectionMatrix();
   renderer.setSize(w, h, false);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, maxPixelRatio));
 }
 
 window.addEventListener('resize', onResize);
