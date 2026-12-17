@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { DieSystem } from '../cpu/die';
+import { DIE } from '../theme';
 import type { CameraRig } from '../scene/camera';
 
 export type IntroPhase =
@@ -58,11 +59,23 @@ export function createIntro(options: {
   // Wall-clock beats so slow GPUs still finish the intro on time.
   let beatStartedAt = performance.now();
 
-  // camera path: distant silhouette → hero product shot
-  const from = { radius: 24, phi: 1.18, theta: -0.2 };
-  const to = { radius: 16.8, phi: 0.98, theta: 0.52 };
+  // camera path: distant silhouette → hero product shot (scaled for denser dies)
+  const frame = Math.max(die.dieWidth, die.dieDepth) / DIE.width;
+  const from = { radius: 24 * frame, phi: 1.18, theta: -0.2 };
+  const to = { radius: 16.8 * frame, phi: 0.98, theta: 0.52 };
 
-  const coreOrder = ['core-0', 'core-1', 'core-2', 'core-3', 'fabric', 'l3-n', 'l3-s', 'l3-w', 'l3-e', 'mem-n', 'mem-s', 'io-w', 'io-e'];
+  const coreOrder = [
+    ...die.arch.cores.slice(0, 8).map((c) => c.id),
+    'fabric',
+    'l3-n',
+    'l3-s',
+    'l3-w',
+    'l3-e',
+    'mem-n',
+    'mem-s',
+    'io-w',
+    'io-e'
+  ];
 
   function finish(): void {
     if (!active && phase === 'done') return;

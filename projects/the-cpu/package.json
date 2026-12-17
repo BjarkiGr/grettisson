@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Interactive 3D CPU architecture experience — Phase 1 visual foundation.",
+  "description": "Interactive 3D CPU architecture experience — live on grettisson.is.",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && rm -rf assets && vite build",

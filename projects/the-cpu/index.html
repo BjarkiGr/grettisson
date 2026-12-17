@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@400;500&display=swap" rel="stylesheet">
-  <script type="module" crossorigin src="/projects/the-cpu/assets/index-LAYrn6_M.js"></script>
-  <link rel="stylesheet" crossorigin href="/projects/the-cpu/assets/index-BHu1bd3L.css">
+  <script type="module" crossorigin src="/projects/the-cpu/assets/index-BRb-A4EY.js"></script>
+  <link rel="stylesheet" crossorigin href="/projects/the-cpu/assets/index-CFzhtZPF.css">
 </head>
 <body>
   <div id="app">
@@ -49,7 +49,7 @@
       <p class="inspector-role" id="inspector-role"></p>
       <h2 id="inspector-title"></h2>
       <p id="inspector-body"></p>
-      <p class="inspector-hint">Esc clears · 1–4 cores · F follow</p>
+      <p class="inspector-hint">Esc clears · 1–9 cores · F follow</p>
     </aside>
 
     <aside id="tracker" class="tracker" hidden aria-live="polite">
@@ -64,6 +64,14 @@
       <button type="button" id="btn-play" class="ghost">Pause</button>
       <button type="button" id="btn-step" class="ghost" title="Step one cycle (.)">Step</button>
       <button type="button" id="btn-sim-reset" class="ghost" title="Reset simulation">Reset sim</button>
+      <label class="sim-speed-label" for="core-count">Cores
+        <select id="core-count" title="Reload with a denser die">
+          <option value="4" selected>4</option>
+          <option value="8">8</option>
+          <option value="16">16</option>
+          <option value="32">32</option>
+        </select>
+      </label>
       <label class="sim-speed-label" for="sim-workload">Workload
         <select id="sim-workload"></select>
       </label>

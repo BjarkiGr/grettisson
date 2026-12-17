@@ -6,13 +6,19 @@ Interactive 3D CPU architecture experience for grettisson.is.
 
 ## Status
 
-Phase 8 — workloads and live stats (site registry still `wip`).
+**Live** — Phase 9 polish and scale complete.
 
 ### Shipped
 
-1–7. Visual foundation through advanced viz modes  
-8. **Workloads** — idle / compute / memory / branchy / demo presets  
-   **Live stats** — IPC, L1I/L1D/L3 hit rates
+1. Visual foundation — studio lighting, silicon die, cinematic intro  
+2. Architecture model — cores, caches, fabric, pathway graph  
+3. Simulation engine — 5-stage pipeline, registers, caches  
+4. Electrical viz — typed data/control/coherency pulses  
+5. Inspect / follow — selection, route highlight, camera follow  
+6. Educational mode — guided lessons  
+7. Advanced viz — die / exploded / thermal / signals  
+8. Workloads + live stats — presets, IPC, hit rates  
+9. **Polish & scale** — 4 / 8 / 16 / 32 cores (`?cores=`), mobile LOD, denser-die framing
 
 ## Stack
 
@@ -30,6 +36,8 @@ npm test
 
 From repo root after build: `npx serve .` → `/projects/the-cpu/`.
 
+Dense dies: `/projects/the-cpu/?cores=16` (also 8 / 32).
+
 ## Controls
 
 | Action | How |
@@ -39,9 +47,10 @@ From repo root after build: `npx serve .` → `/projects/the-cpu/`.
 | Pause / play sim | **Pause**/Play or `Space` (after intro) |
 | Step one cycle | **Step** or `.` |
 | Reset simulation | **Reset sim** |
-| Speed | speed select |
+| Core count | cores select (reloads) |
+| Speed / workload | selects in sim bar |
 | Inspect | click a block |
-| Select core | `1`–`4` |
+| Select core | `1`–`9` (within core count) |
 | Follow instruction | **Follow** or `F` |
 | Lessons | **Learn** or `L` |
 | Reset camera | **Reset view** or `R` |
@@ -51,8 +60,4 @@ From repo root after build: `npx serve .` → `/projects/the-cpu/`.
 - ISA is a tiny teaching RISC, not x86/ARM
 - Pipeline is simplified in-order stages with branch flush (not full OoO issue)
 - Pulses follow link polylines; not a full SPICE-level netlist
-- Core-count scaling and final polish come in Phase 9
-
-## Next (Phase 9)
-
-Polish, mobile LOD, and scale toward denser core counts.
+- Per-core block detail drops on 16+ cores for LOD; 32 is grid-scale tiles

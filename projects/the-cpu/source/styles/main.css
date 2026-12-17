@@ -140,7 +140,7 @@ body {
 .hint {
   position: absolute;
   left: 50%;
-  bottom: 1.35rem;
+  bottom: 5.4rem;
   transform: translateX(-50%);
   margin: 0;
   color: var(--muted);
@@ -214,7 +214,9 @@ body {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 0.45rem;
+  max-width: min(46rem, calc(100vw - 9.5rem));
   padding: 0.55rem 0.65rem;
   border: 1px solid var(--hairline);
   background: rgba(8, 9, 11, 0.55);
@@ -436,9 +438,8 @@ body {
 
 .viz-modes {
   position: absolute;
-  left: 50%;
+  left: 1.35rem;
   bottom: 1.35rem;
-  transform: translateX(-50%);
   z-index: 2;
   display: flex;
   gap: 0.35rem;
@@ -510,9 +511,13 @@ body {
     font-size: 0.95rem;
   }
 
+  .actions {
+    gap: 0.3rem;
+  }
+
   .hint {
     font-size: 0.65rem;
-    bottom: 0.9rem;
+    bottom: 7.5rem;
     white-space: normal;
     text-align: center;
     max-width: 90vw;
@@ -521,6 +526,40 @@ body {
   .ghost {
     padding: 0.5rem 0.7rem;
     font-size: 0.68rem;
+  }
+
+  .sim-bar {
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    max-width: none;
+    gap: 0.35rem;
+    padding: 0.45rem 0.5rem;
+  }
+
+  .sim-speed-label {
+    font-size: 0.6rem;
+  }
+
+  .stats-bar {
+    left: 0.75rem;
+    right: 0.75rem;
+    top: 3.6rem;
+    max-width: none;
+    font-size: 0.62rem;
+  }
+
+  .inspector,
+  .tracker,
+  .edu-panel {
+    width: min(100%, calc(100vw - 1.5rem));
+  }
+
+  .viz-modes {
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: 5.6rem;
+    justify-content: center;
   }
 }
 
