@@ -19,6 +19,8 @@ export interface DieSystem {
   setRegionAlive: (id: string, amount: number) => void;
   setAllRegionsAlive: (amount: number) => void;
   setSelection: (nodeId: string | null, hoveredId: string | null) => void;
+  /** Drive emissive activity from simulation nodeActivity map. */
+  applySimActivity: (nodeActivity: Record<string, number>) => void;
   dispose: () => void;
 }
 
@@ -266,6 +268,15 @@ export function createDie(): DieSystem {
             if (childId !== nodeId) applySelectStyle(childId, 'hover');
           }
         }
+      }
+    },
+    applySimActivity(nodeActivity: Record<string, number>) {
+      for (const [id, mat] of selectionMats) {
+        if (mat.emissiveIntensity > 0.08) continue; // selection wins
+        const a = THREE.MathUtils.clamp(nodeActivity[id] ?? 0, 0, 1);
+        mat.emissive.setHex(a > 0.55 ? COLORS.dataPulse : 0xb8c0cc);
+        mat.emissiveIntensity = a * 0.11;
+        mat.envMapIntensity = THREE.MathUtils.lerp(0.75, 1.25, a);
       }
     },
     dispose() {

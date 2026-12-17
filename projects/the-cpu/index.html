@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@400;500&display=swap" rel="stylesheet">
-  <script type="module" crossorigin src="/projects/the-cpu/assets/index-D6XVKLZG.js"></script>
-  <link rel="stylesheet" crossorigin href="/projects/the-cpu/assets/index-jjjTGqi3.css">
+  <script type="module" crossorigin src="/projects/the-cpu/assets/index-D-u41vj1.js"></script>
+  <link rel="stylesheet" crossorigin href="/projects/the-cpu/assets/index-Cgrl5LhS.css">
 </head>
 <body>
   <div id="app">
@@ -35,6 +35,23 @@
       <p id="inspector-body"></p>
       <p class="inspector-hint">Esc clears · 1–4 select cores</p>
     </aside>
+
+    <div id="sim-bar" class="sim-bar" aria-label="Simulation controls">
+      <button type="button" id="btn-play" class="ghost">Pause</button>
+      <button type="button" id="btn-step" class="ghost" title="Step one cycle (.)">Step</button>
+      <button type="button" id="btn-sim-reset" class="ghost" title="Reset simulation">Reset sim</button>
+      <label class="sim-speed-label" for="sim-speed">Speed
+        <select id="sim-speed">
+          <option value="0.25">0.25×</option>
+          <option value="1">1×</option>
+          <option value="4" selected>4×</option>
+          <option value="16">16×</option>
+          <option value="64">64×</option>
+        </select>
+      </label>
+      <span class="sim-stat">cycle <strong id="sim-cycle">0</strong></span>
+      <span class="sim-stat">retired <strong id="sim-retired">0</strong></span>
+    </div>
 
     <div id="intro-veil" class="intro-veil" aria-hidden="true"></div>
     <p id="hint" class="hint">drag to orbit · scroll to zoom · shift-drag to pan</p>

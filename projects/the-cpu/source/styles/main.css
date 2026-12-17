@@ -206,6 +206,64 @@ body {
   opacity: 0.75;
 }
 
+.sim-bar {
+  position: absolute;
+  right: 1.35rem;
+  bottom: 1.35rem;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--hairline);
+  background: rgba(8, 9, 11, 0.55);
+  backdrop-filter: blur(14px);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(6px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+
+.sim-bar.visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+
+.sim-speed-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--muted);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.sim-speed-label select {
+  appearance: none;
+  border: 1px solid var(--hairline);
+  background: rgba(245, 245, 247, 0.04);
+  color: var(--text);
+  font: 500 0.72rem/1 var(--font-ui);
+  padding: 0.4rem 0.5rem;
+  border-radius: 2px;
+}
+
+.sim-stat {
+  color: var(--muted);
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  margin-left: 0.2rem;
+}
+
+.sim-stat strong {
+  color: var(--text);
+  font-weight: 500;
+  margin-left: 0.15rem;
+}
+
 .noscript {
   position: fixed;
   inset: 0;

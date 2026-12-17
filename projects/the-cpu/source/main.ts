@@ -6,9 +6,11 @@ import { createSelection } from './interaction/selection';
 import { createIntro } from './intro/cinematic';
 import { createCameraRig } from './scene/camera';
 import { createEnvMap, createLights } from './scene/lights';
+import { Simulator } from './sim';
 import { COLORS } from './theme';
 import { bindChrome } from './ui/chrome';
 import { bindInspector } from './ui/inspector';
+import { bindSimControls } from './ui/sim-controls';
 
 const canvas = document.getElementById('viewport') as HTMLCanvasElement | null;
 const veil = document.getElementById('intro-veil');
@@ -20,6 +22,8 @@ if (!canvas || !veil) {
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const chrome = bindChrome();
 const inspector = bindInspector();
+const sim = new Simulator(4);
+const simUi = bindSimControls(sim);
 
 RectAreaLightUniformsLib.init();
 
@@ -102,12 +106,25 @@ const selection = createSelection({
   onChange(state) {
     die.setSelection(state.nodeId, state.hoveredId);
     die.pathways.setHighlight(state.nodeId ? selection.relatedLinkIds() : null);
-    inspector.show(state.nodeId ? getNode(die.arch, state.nodeId) ?? null : null);
+    const node = state.nodeId ? getNode(die.arch, state.nodeId) ?? null : null;
+    inspector.show(node);
+    // Enrich inspector with live sim line when a core component is selected
+    if (node && state.nodeId?.startsWith('core-')) {
+      const coreIdx = Number(state.nodeId.split('-')[1]);
+      const core = sim.snapshot().cores[coreIdx];
+      if (core?.lastRetired) {
+        const body = document.getElementById('inspector-body');
+        if (body) {
+          body.textContent = `${node.description} Last retired: ${core.lastRetired}.`;
+        }
+      }
+    }
   }
 });
 
 let pointerDown: { x: number; y: number } | null = null;
 let selectionEnabled = false;
+let simRunning = false;
 
 chrome.show();
 chrome.setSkipVisible(true);
@@ -120,11 +137,14 @@ chrome.onReset(() => {
 
 intro.onComplete(() => {
   selectionEnabled = true;
+  simRunning = true;
   chrome.setSkipVisible(false);
   chrome.setHintVisible(true);
   const hint = document.getElementById('hint');
-  if (hint) hint.textContent = 'click a block to inspect · drag to orbit · R resets';
+  if (hint) hint.textContent = 'sim is live · click a block · Space pauses';
   window.setTimeout(() => chrome.setHintVisible(false), 5500);
+  const bar = document.getElementById('sim-bar');
+  bar?.classList.add('visible');
 });
 
 canvas.addEventListener('pointerdown', (event) => {
@@ -144,7 +164,7 @@ canvas.addEventListener('pointerup', (event) => {
   const dx = event.clientX - pointerDown.x;
   const dy = event.clientY - pointerDown.y;
   pointerDown = null;
-  if (dx * dx + dy * dy > 36) return; // treat as orbit drag
+  if (dx * dx + dy * dy > 36) return;
   const id = selection.pick(event.clientX, event.clientY);
   selection.select(id);
 });
@@ -155,11 +175,19 @@ canvas.addEventListener('pointerleave', () => {
 });
 
 window.addEventListener('keydown', (event) => {
-  if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
+  if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLSelectElement) {
+    return;
+  }
 
   if (intro.active && (event.code === 'Escape' || event.code === 'Space' || event.code === 'Enter')) {
     event.preventDefault();
     intro.skip();
+    return;
+  }
+
+  if (!intro.active && event.code === 'Space') {
+    event.preventDefault();
+    sim.setPlaying(!sim.controls.playing);
     return;
   }
 
@@ -176,7 +204,12 @@ window.addEventListener('keydown', (event) => {
     rig.reset();
   }
 
-  // Number keys 1–4 select cores
+  if (!intro.active && event.code === 'Period') {
+    event.preventDefault();
+    sim.setPlaying(false);
+    sim.step(1);
+  }
+
   if (!intro.active && event.code >= 'Digit1' && event.code <= 'Digit4') {
     const idx = Number(event.code.slice(5)) - 1;
     selection.select(`core-${idx}`);
@@ -195,6 +228,7 @@ window.addEventListener('resize', onResize);
 
 const timer = new THREE.Timer();
 let idleTime = 0;
+let uiAccum = 0;
 
 function frame(): void {
   timer.update();
@@ -203,15 +237,32 @@ function frame(): void {
 
   intro.update(dt);
 
-  if (!intro.active) {
+  if (!intro.active && simRunning) {
+    sim.update(dt);
+    const snap = sim.snapshot();
+    die.applySimActivity(snap.nodeActivity);
+
+    // Highlight active pathway links from in-flight ops
+    if (!selection.state.nodeId) {
+      const activeLinks = snap.signals.map((s) => s.linkId);
+      die.pathways.setHighlight(activeLinks.length ? activeLinks : null);
+    }
+
+    uiAccum += dt;
+    if (uiAccum > 0.15) {
+      uiAccum = 0;
+      const retired = snap.cores.reduce((n, c) => n + c.retired, 0);
+      simUi.sync(snap.controls, snap.cycle, retired);
+    }
+
     if (!selection.state.nodeId) {
       die.group.rotation.y = Math.sin(idleTime * 0.08) * 0.028;
     }
     die.circuits.setPulsePhase(idleTime);
+  } else if (intro.active) {
+    die.circuits.setPulsePhase(idleTime * 0.4);
     const breath = 0.88 + Math.sin(idleTime * 0.65) * 0.12;
     die.setAllRegionsAlive(breath);
-  } else {
-    die.circuits.setPulsePhase(idleTime * 0.4);
   }
 
   rig.controls.update();
