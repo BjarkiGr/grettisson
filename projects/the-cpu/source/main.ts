@@ -14,6 +14,7 @@ import { bindEducation } from './ui/education';
 import { bindInspector } from './ui/inspector';
 import { bindSimControls } from './ui/sim-controls';
 import { bindTracker } from './ui/tracker';
+import { bindVizModes } from './ui/viz-modes';
 
 const canvas = document.getElementById('viewport') as HTMLCanvasElement | null;
 const veil = document.getElementById('intro-veil');
@@ -27,6 +28,7 @@ const chrome = bindChrome();
 const inspector = bindInspector();
 const tracker = bindTracker();
 const education = bindEducation();
+const vizModes = bindVizModes('die');
 const sim = new Simulator(4);
 const simUi = bindSimControls(sim);
 let savedSpeed: 0.25 | 1 | 4 | 16 | 64 | null = null;
@@ -99,6 +101,7 @@ scene.add(contact);
 
 const die = createDie();
 scene.add(die.group);
+vizModes.onChange((mode) => die.setVizMode(mode));
 
 const rig = createCameraRig(canvas, window.innerWidth, window.innerHeight);
 const follow = createFollow({ arch: die.arch, rig });
@@ -209,9 +212,11 @@ intro.onComplete(() => {
   chrome.setSkipVisible(false);
   if (followBtn) followBtn.hidden = false;
   if (learnBtn) learnBtn.hidden = false;
+  const vizEl = document.getElementById('viz-modes');
+  if (vizEl) vizEl.hidden = false;
   chrome.setHintVisible(true);
   const hint = document.getElementById('hint');
-  if (hint) hint.textContent = 'L learn · F follow · 1–4 cores · Space pauses';
+  if (hint) hint.textContent = 'viz modes below · L learn · F follow · Space pauses';
   window.setTimeout(() => chrome.setHintVisible(false), 5500);
   document.getElementById('sim-bar')?.classList.add('visible');
 });
