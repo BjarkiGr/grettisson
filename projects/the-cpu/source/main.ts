@@ -10,6 +10,7 @@ import { createEnvMap, createLights } from './scene/lights';
 import { Simulator } from './sim';
 import { COLORS } from './theme';
 import { bindChrome } from './ui/chrome';
+import { bindEducation } from './ui/education';
 import { bindInspector } from './ui/inspector';
 import { bindSimControls } from './ui/sim-controls';
 import { bindTracker } from './ui/tracker';
@@ -25,8 +26,10 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matc
 const chrome = bindChrome();
 const inspector = bindInspector();
 const tracker = bindTracker();
+const education = bindEducation();
 const sim = new Simulator(4);
 const simUi = bindSimControls(sim);
+let savedSpeed: 0.25 | 1 | 4 | 16 | 64 | null = null;
 
 RectAreaLightUniformsLib.init();
 
@@ -100,6 +103,7 @@ scene.add(die.group);
 const rig = createCameraRig(canvas, window.innerWidth, window.innerHeight);
 const follow = createFollow({ arch: die.arch, rig });
 const followBtn = document.getElementById('btn-follow') as HTMLButtonElement | null;
+const learnBtn = document.getElementById('btn-learn') as HTMLButtonElement | null;
 
 const intro = createIntro({ die, rig, veil, reducedMotion });
 
@@ -142,6 +146,34 @@ const selection = createSelection({
   }
 });
 
+education.onStep((_lesson, step) => {
+  if (step.focusNodeId) selection.select(step.focusNodeId);
+  if (step.slowMotion) {
+    if (savedSpeed === null) savedSpeed = sim.controls.speed;
+    sim.setSpeed(0.25);
+    sim.setPlaying(true);
+  } else if (savedSpeed !== null) {
+    sim.setSpeed(savedSpeed);
+  }
+});
+
+education.onClose(() => {
+  if (savedSpeed !== null) {
+    sim.setSpeed(savedSpeed);
+    savedSpeed = null;
+  }
+  learnBtn?.classList.remove('active');
+});
+
+learnBtn?.addEventListener('click', () => {
+  if (education.visible()) {
+    education.close();
+    return;
+  }
+  learnBtn.classList.add('active');
+  education.open('journey');
+});
+
 let pointerDown: { x: number; y: number } | null = null;
 let selectionEnabled = false;
 let simRunning = false;
@@ -176,9 +208,10 @@ intro.onComplete(() => {
   simRunning = true;
   chrome.setSkipVisible(false);
   if (followBtn) followBtn.hidden = false;
+  if (learnBtn) learnBtn.hidden = false;
   chrome.setHintVisible(true);
   const hint = document.getElementById('hint');
-  if (hint) hint.textContent = '1–4 select core · F follow instruction · Space pauses';
+  if (hint) hint.textContent = 'L learn · F follow · 1–4 cores · Space pauses';
   window.setTimeout(() => chrome.setHintVisible(false), 5500);
   document.getElementById('sim-bar')?.classList.add('visible');
 });
@@ -232,9 +265,17 @@ window.addEventListener('keydown', (event) => {
     return;
   }
 
+  if (!intro.active && event.code === 'KeyL') {
+    event.preventDefault();
+    learnBtn?.click();
+    return;
+  }
+
   if (event.code === 'Escape') {
     event.preventDefault();
-    if (follow.enabled) {
+    if (education.visible()) {
+      education.close();
+    } else if (follow.enabled) {
       follow.setEnabled(false);
       syncFollowButton();
       rig.reset();

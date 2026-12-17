@@ -352,6 +352,88 @@ body {
   opacity: 0.7;
 }
 
+.edu-panel {
+  position: absolute;
+  right: 1.35rem;
+  top: 4.2rem;
+  z-index: 3;
+  width: min(22rem, calc(100vw - 2.5rem));
+  padding: 1rem 1.1rem 1.05rem;
+  border: 1px solid var(--hairline);
+  background: rgba(8, 9, 11, 0.72);
+  backdrop-filter: blur(16px);
+}
+
+.edu-panel[hidden] {
+  display: none;
+}
+
+.edu-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.edu-top h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 500;
+}
+
+.edu-lessons {
+  display: grid;
+  gap: 0.4rem;
+  margin-bottom: 0.85rem;
+}
+
+.edu-lesson {
+  appearance: none;
+  text-align: left;
+  border: 1px solid var(--hairline);
+  background: rgba(245, 245, 247, 0.03);
+  color: var(--text);
+  padding: 0.55rem 0.65rem;
+  cursor: pointer;
+  border-radius: 2px;
+}
+
+.edu-lesson strong {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 500;
+  margin-bottom: 0.15rem;
+}
+
+.edu-lesson span {
+  color: var(--muted);
+  font-size: 0.68rem;
+  line-height: 1.35;
+}
+
+.edu-step {
+  margin: 0 0 0.35rem;
+  color: var(--muted);
+  font-size: 0.65rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.edu-body {
+  margin: 0 0 0.9rem;
+  color: var(--text);
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+.edu-nav {
+  display: flex;
+  gap: 0.45rem;
+  justify-content: flex-end;
+}
+
 .noscript {
   position: fixed;
   inset: 0;

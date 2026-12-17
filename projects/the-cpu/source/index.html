@@ -23,11 +23,26 @@
         <h1>The CPU</h1>
       </div>
       <div class="actions">
+        <button type="button" id="btn-learn" class="ghost" title="Educational lessons (L)" hidden>Learn</button>
         <button type="button" id="btn-follow" class="ghost" title="Follow instruction camera (F)" hidden>Follow</button>
         <button type="button" id="btn-reset" class="ghost" title="Reset camera (R)">Reset view</button>
         <button type="button" id="btn-skip" class="ghost" hidden title="Skip intro (Esc / Space)">Skip</button>
       </div>
     </header>
+
+    <aside id="edu-panel" class="edu-panel" hidden>
+      <div class="edu-top">
+        <h2 id="edu-title">Lesson</h2>
+        <button type="button" id="edu-close" class="ghost">Close</button>
+      </div>
+      <div id="edu-lessons" class="edu-lessons"></div>
+      <p id="edu-step" class="edu-step"></p>
+      <p id="edu-body" class="edu-body"></p>
+      <div class="edu-nav">
+        <button type="button" id="edu-prev" class="ghost">Back</button>
+        <button type="button" id="edu-next" class="ghost">Next</button>
+      </div>
+    </aside>
 
     <aside id="inspector" class="inspector" hidden aria-live="polite">
       <p class="inspector-role" id="inspector-role"></p>
