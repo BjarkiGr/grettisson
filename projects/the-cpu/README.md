@@ -6,7 +6,7 @@ Interactive 3D CPU architecture experience for grettisson.is.
 
 ## Status
 
-Phase 5 — inspect and track (site registry still `wip`).
+Phase 6 — educational mode (site registry still `wip`).
 
 ### Shipped
 
@@ -14,8 +14,9 @@ Phase 5 — inspect and track (site registry still `wip`).
 2. **Architecture** — 4-core OoO component graph, pathways, click-to-inspect
 3. **Simulation** — fetch → writeback on 4 cores, registers, L1/L3/DRAM, controls
 4. **Electrical viz** — typed pulses along architecture links from sim signals
-5. **Interaction** — pipeline tracker for the selected core, **Follow** camera (`F`)
-   that tracks an in-flight instruction through stages
+5. **Interaction** — pipeline tracker, Follow camera (`F`)
+6. **Education** — Learn panel (`L`) with instruction journey, coherence, and
+   pipeline lessons; steps focus die regions and can slow the sim
 
 ## Stack
 
@@ -46,6 +47,7 @@ From repo root after build: `npx serve .` → `/projects/the-cpu/`.
 | Inspect | click a block |
 | Select core | `1`–`4` |
 | Follow instruction | **Follow** or `F` |
+| Lessons | **Learn** or `L` |
 | Reset camera | **Reset view** or `R` |
 
 ## Limits
@@ -53,8 +55,8 @@ From repo root after build: `npx serve .` → `/projects/the-cpu/`.
 - ISA is a tiny teaching RISC, not x86/ARM
 - Pipeline is simplified in-order stages with branch flush (not full OoO issue)
 - Pulses follow link polylines; not a full SPICE-level netlist
-- Educational lessons not shipped yet (Phase 6)
+- Advanced viz modes (exploded / thermal) come in Phase 7
 
-## Next (Phase 6)
+## Next (Phase 7)
 
-Educational mode: guided instruction journey plus advanced lesson modules.
+Advanced visualizations: exploded layers, thermal view, signal-trace emphasis.
