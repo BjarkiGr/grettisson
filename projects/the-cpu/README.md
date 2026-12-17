@@ -1,12 +1,12 @@
 # The CPU
 
-Interactive 3D CPU architecture experience for grettisson.is.
+Interactive CPU architecture experience for grettisson.is — orthographic floorplan by default, optional cinematic 3D.
 
 **Tagline:** Don't just show people what a CPU looks like. Let them watch one think.
 
 ## Status
 
-**Live** — Phase 9 polish and scale complete.
+**Live** — floorplan redesign (review).
 
 ### Shipped
 
@@ -18,7 +18,8 @@ Interactive 3D CPU architecture experience for grettisson.is.
 6. Educational mode — guided lessons  
 7. Advanced viz — die / exploded / thermal / signals  
 8. Workloads + live stats — presets, IPC, hit rates  
-9. **Polish & scale** — 4 / 8 / 16 / 32 cores (`?cores=`), mobile LOD, denser-die framing
+9. Polish & scale — 4 / 8 / 16 / 32 cores  
+10. **Floorplan redesign** — orthographic top-down architectural plan as default (16-core 4×4), labeled hierarchy, denser routing, sim-tied activity; cinematic 3D kept as secondary view
 
 ## Stack
 
@@ -36,13 +37,17 @@ npm test
 
 From repo root after build: `npx serve .` → `/projects/the-cpu/`.
 
-Dense dies: `/projects/the-cpu/?cores=16` (also 8 / 32).
+- Default: 16-core floorplan  
+- Dense / sparse: `?cores=4|8|16|32`  
+- Cinematic 3D: `?view=cinematic`
 
 ## Controls
 
 | Action | How |
 | --- | --- |
-| Orbit / zoom / pan | drag / scroll / shift-drag |
+| Zoom / pan (floorplan) | scroll / drag |
+| Orbit (3D view) | drag |
+| Switch Floorplan / 3D | view toggle |
 | Skip intro | **Skip**, `Esc`, `Space`, or `Enter` |
 | Pause / play sim | **Pause**/Play or `Space` (after intro) |
 | Step one cycle | **Step** or `.` |
@@ -53,11 +58,11 @@ Dense dies: `/projects/the-cpu/?cores=16` (also 8 / 32).
 | Select core | `1`–`9` (within core count) |
 | Follow instruction | **Follow** or `F` |
 | Lessons | **Learn** or `L` |
-| Reset camera | **Reset view** or `R` |
+| Fit die / reset camera | **Reset view** or `R` |
 
 ## Limits
 
 - ISA is a tiny teaching RISC, not x86/ARM
 - Pipeline is simplified in-order stages with branch flush (not full OoO issue)
 - Pulses follow link polylines; not a full SPICE-level netlist
-- Per-core block detail drops on 16+ cores for LOD; 32 is grid-scale tiles
+- Per-core block detail drops on 32 cores for LOD

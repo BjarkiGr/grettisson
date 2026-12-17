@@ -22,14 +22,15 @@ function gridSide(coreCount) {
   return Math.ceil(Math.sqrt(coreCount));
 }
 
+/** Keep in sync with source/cpu/layout.ts dieMetrics. */
 function dieMetrics(coreCount) {
   const cols = gridSide(coreCount);
   const rows = Math.ceil(coreCount / cols);
   const coreSize =
-    coreCount <= 4 ? 3.35 :
-    coreCount <= 8 ? 2.15 :
-    coreCount <= 16 ? 1.45 :
-    1.05;
+    coreCount <= 4 ? 3.55 :
+    coreCount <= 8 ? 2.85 :
+    coreCount <= 16 ? 2.45 :
+    1.35;
   return { cols, rows, coreSize, detail: coreSize >= DETAIL_THRESHOLD };
 }
 
@@ -136,6 +137,13 @@ for (const coreCount of [4, 8, 16, 32]) {
 
   if ((outgoing.get('fabric') ?? []).length < 4) fail(`${coreCount}-core fabric connectivity`);
   else ok(`${coreCount}-core fabric degree=${outgoing.get('fabric').length}`);
+}
+
+// Floorplan default is 16 cores with per-core detail
+{
+  const m = dieMetrics(16);
+  if (!m.detail || m.cols !== 4) fail('16-core floorplan should be 4×4 with detail');
+  else ok('16-core floorplan 4×4 detail');
 }
 
 if (!process.exitCode) console.log('arch-smoke: all checks passed');

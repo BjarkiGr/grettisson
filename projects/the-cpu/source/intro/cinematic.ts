@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { DieSystem } from '../cpu/die';
-import { DIE } from '../theme';
+import { DIE, type ViewStyle } from '../theme';
 import type { CameraRig } from '../scene/camera';
 
 export type IntroPhase =
@@ -24,12 +24,20 @@ interface Beat {
   duration: number;
 }
 
-const BEATS: Beat[] = [
+const CINEMATIC_BEATS: Beat[] = [
   { phase: 'black', duration: 0.55 },
   { phase: 'outline', duration: 1.1 },
   { phase: 'approach', duration: 2.4 },
   { phase: 'illuminate', duration: 1.8 },
   { phase: 'awaken', duration: 1.6 }
+];
+
+/** Floorplan intro: fade → outline → illuminate → awaken (no orbit). */
+const FLOORPLAN_BEATS: Beat[] = [
+  { phase: 'black', duration: 0.4 },
+  { phase: 'outline', duration: 0.9 },
+  { phase: 'illuminate', duration: 1.2 },
+  { phase: 'awaken', duration: 1.1 }
 ];
 
 function easeInOut(t: number): number {
@@ -41,25 +49,26 @@ function easeOut(t: number): number {
 }
 
 /**
- * Short cinematic: near-black → outline → approach → circuits on →
- * regions alive → hand off to idle. Skippable at any time.
+ * Short intro. Floorplan: top-down fade-in. Cinematic: orbit approach.
+ * Skippable at any time.
  */
 export function createIntro(options: {
   die: DieSystem;
   rig: CameraRig;
   veil: HTMLElement;
   reducedMotion: boolean;
+  viewStyle?: ViewStyle;
 }): IntroController {
   const { die, rig, veil, reducedMotion } = options;
+  const viewStyle = options.viewStyle ?? 'floorplan';
+  const beats = viewStyle === 'floorplan' ? FLOORPLAN_BEATS : CINEMATIC_BEATS;
   let active = true;
   let phase: IntroPhase = 'black';
   let beatIndex = 0;
   let elapsed = 0;
   let completeCbs: Array<() => void> = [];
-  // Wall-clock beats so slow GPUs still finish the intro on time.
   let beatStartedAt = performance.now();
 
-  // camera path: distant silhouette → hero product shot (scaled for denser dies)
   const frame = Math.max(die.dieWidth, die.dieDepth) / DIE.width;
   const from = { radius: 24 * frame, phi: 1.18, theta: -0.2 };
   const to = { radius: 16.8 * frame, phi: 0.98, theta: 0.52 };
@@ -82,18 +91,25 @@ export function createIntro(options: {
     active = false;
     phase = 'done';
     veil.style.opacity = '0';
-    die.setOutline(0.15);
-    die.circuits.setBrightness(0.55);
+    die.setOutline(viewStyle === 'floorplan' ? 0.35 : 0.15);
+    die.circuits.setBrightness(viewStyle === 'floorplan' ? 0.72 : 0.55);
     die.setAllRegionsAlive(1);
-    rig.setFromSpherical(to.radius, to.phi, to.theta);
+    if (viewStyle === 'floorplan') {
+      rig.fitToDie(die.dieWidth, die.dieDepth, 0.9);
+    } else {
+      rig.setFromSpherical(to.radius, to.phi, to.theta);
+    }
     rig.setEnabled(true);
     for (const cb of completeCbs) cb();
     completeCbs = [];
   }
 
   if (reducedMotion) {
-    // jump to the settled hero frame
     queueMicrotask(() => finish());
+  }
+
+  if (viewStyle === 'floorplan') {
+    rig.fitToDie(die.dieWidth, die.dieDepth, 0.9);
   }
 
   return {
@@ -114,7 +130,7 @@ export function createIntro(options: {
     update(_dt: number) {
       if (!active || reducedMotion) return;
 
-      const beat = BEATS[beatIndex];
+      const beat = beats[beatIndex];
       if (!beat) {
         finish();
         return;
@@ -127,18 +143,24 @@ export function createIntro(options: {
 
       switch (beat.phase) {
         case 'black': {
-          veil.style.opacity = String(1 - e * 0.15);
+          veil.style.opacity = String(1 - e * 0.2);
           die.setOutline(0);
           die.circuits.setBrightness(0);
           die.setAllRegionsAlive(0);
-          rig.setFromSpherical(from.radius, from.phi, from.theta);
+          if (viewStyle === 'cinematic') {
+            rig.setFromSpherical(from.radius, from.phi, from.theta);
+          } else {
+            rig.fitToDie(die.dieWidth, die.dieDepth, 0.82 + e * 0.08);
+          }
           break;
         }
         case 'outline': {
-          veil.style.opacity = String(0.85 - e * 0.55);
+          veil.style.opacity = String(0.8 - e * 0.55);
           die.setOutline(easeOut(u));
-          die.circuits.setBrightness(0);
-          rig.setFromSpherical(from.radius, from.phi, from.theta + e * 0.15);
+          die.circuits.setBrightness(e * 0.08);
+          if (viewStyle === 'cinematic') {
+            rig.setFromSpherical(from.radius, from.phi, from.theta + e * 0.15);
+          }
           break;
         }
         case 'approach': {
@@ -153,14 +175,18 @@ export function createIntro(options: {
         }
         case 'illuminate': {
           veil.style.opacity = '0';
-          die.setOutline(0.25 - e * 0.1);
-          die.circuits.setBrightness(0.12 + e * 0.43);
-          rig.setFromSpherical(to.radius, to.phi, to.theta + (1 - e) * 0.04);
+          die.setOutline(0.35 - e * 0.1);
+          die.circuits.setBrightness(0.12 + e * (viewStyle === 'floorplan' ? 0.6 : 0.43));
+          if (viewStyle === 'cinematic') {
+            rig.setFromSpherical(to.radius, to.phi, to.theta + (1 - e) * 0.04);
+          } else {
+            rig.fitToDie(die.dieWidth, die.dieDepth, 0.88 + e * 0.02);
+          }
           break;
         }
         case 'awaken': {
-          die.circuits.setBrightness(0.55);
-          die.setOutline(0.15);
+          die.circuits.setBrightness(viewStyle === 'floorplan' ? 0.72 : 0.55);
+          die.setOutline(viewStyle === 'floorplan' ? 0.35 : 0.15);
           const n = coreOrder.length;
           for (let i = 0; i < n; i++) {
             const local = THREE.MathUtils.clamp((u * n - i) / 1.1, 0, 1);
@@ -174,7 +200,7 @@ export function createIntro(options: {
         beatIndex += 1;
         elapsed = 0;
         beatStartedAt = performance.now();
-        if (beatIndex >= BEATS.length) finish();
+        if (beatIndex >= beats.length) finish();
       }
     }
   };

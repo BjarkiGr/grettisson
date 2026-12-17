@@ -4,6 +4,7 @@ import { getNode } from './arch/model';
 import { createDie } from './cpu/die';
 import {
   CORE_COUNT_OPTIONS,
+  DEFAULT_CORE_COUNT,
   dieMetrics,
   parseCoreCount,
   setActiveCoreCount,
@@ -15,19 +16,21 @@ import { createIntro } from './intro/cinematic';
 import { createCameraRig } from './scene/camera';
 import { createEnvMap, createLights } from './scene/lights';
 import { Simulator } from './sim';
-import { COLORS, DIE } from './theme';
+import { COLORS, DIE, type ViewStyle } from './theme';
 import { bindChrome } from './ui/chrome';
 import { bindEducation } from './ui/education';
 import { bindInspector } from './ui/inspector';
 import { bindSimControls } from './ui/sim-controls';
 import { bindStats } from './ui/stats';
 import { bindTracker } from './ui/tracker';
+import { bindViewStyle } from './ui/view-style';
 import { bindVizModes } from './ui/viz-modes';
 
 const canvas = document.getElementById('viewport') as HTMLCanvasElement | null;
 const veil = document.getElementById('intro-veil');
+const app = document.getElementById('app');
 
-if (!canvas || !veil) {
+if (!canvas || !veil || !app) {
   throw new Error('The CPU viewport failed to mount.');
 }
 
@@ -36,6 +39,9 @@ const coreCount: CoreCount = parseCoreCount(params.get('cores'));
 setActiveCoreCount(coreCount);
 const metrics = dieMetrics(coreCount);
 const frameScale = Math.max(metrics.width, metrics.depth) / DIE.width;
+
+const initialView: ViewStyle =
+  params.get('view') === 'cinematic' || params.get('view') === '3d' ? 'cinematic' : 'floorplan';
 
 const isCoarse =
   window.matchMedia('(max-width: 720px)').matches ||
@@ -48,10 +54,12 @@ const inspector = bindInspector();
 const tracker = bindTracker();
 const education = bindEducation();
 const vizModes = bindVizModes('die');
+const viewStyleUi = bindViewStyle(initialView);
 const sim = new Simulator(coreCount);
 const simUi = bindSimControls(sim);
 const statsUi = bindStats();
 let savedSpeed: 0.25 | 1 | 4 | 16 | 64 | null = null;
+let viewStyle: ViewStyle = initialView;
 
 const coreSelect = document.getElementById('core-count') as HTMLSelectElement | null;
 if (coreSelect) {
@@ -66,7 +74,7 @@ if (coreSelect) {
   coreSelect.addEventListener('change', () => {
     const next = parseCoreCount(coreSelect.value);
     const url = new URL(window.location.href);
-    if (next === 4) url.searchParams.delete('cores');
+    if (next === DEFAULT_CORE_COUNT) url.searchParams.delete('cores');
     else url.searchParams.set('cores', String(next));
     window.location.assign(url.toString());
   });
@@ -84,14 +92,16 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, maxPixelRatio));
 renderer.setSize(window.innerWidth, window.innerHeight, false);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.12;
-renderer.shadowMap.enabled = !isCoarse;
+renderer.toneMappingExposure = viewStyle === 'floorplan' ? 1.05 : 1.12;
+renderer.shadowMap.enabled = !isCoarse && viewStyle === 'cinematic';
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.setClearColor(COLORS.background, 1);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(COLORS.background);
-scene.fog = new THREE.FogExp2(COLORS.background, 0.014 / Math.sqrt(frameScale));
+scene.fog = viewStyle === 'cinematic'
+  ? new THREE.FogExp2(COLORS.background, 0.014 / Math.sqrt(frameScale))
+  : null;
 
 const envMap = createEnvMap(renderer);
 scene.environment = envMap;
@@ -110,6 +120,7 @@ const ground = new THREE.Mesh(
 ground.rotation.x = -Math.PI / 2;
 ground.position.y = -0.05;
 ground.receiveShadow = true;
+ground.visible = viewStyle === 'cinematic';
 scene.add(ground);
 
 const shadowCanvas = document.createElement('canvas');
@@ -136,18 +147,32 @@ const contact = new THREE.Mesh(
 );
 contact.rotation.x = -Math.PI / 2;
 contact.position.y = -0.035;
+contact.visible = viewStyle === 'cinematic';
 scene.add(contact);
 
-const die = createDie(coreCount, { densityScale: isCoarse ? 0.55 : 1 });
+const die = createDie(coreCount, {
+  densityScale: isCoarse ? 0.55 : 1,
+  labelContainer: app,
+  viewStyle
+});
 scene.add(die.group);
 vizModes.onChange((mode) => die.setVizMode(mode));
 
-const rig = createCameraRig(canvas, window.innerWidth, window.innerHeight, { frameScale });
-const follow = createFollow({ arch: die.arch, rig });
+const rig = createCameraRig(canvas, window.innerWidth, window.innerHeight, {
+  frameScale,
+  viewStyle,
+  dieWidth: die.dieWidth,
+  dieDepth: die.dieDepth
+});
+if (viewStyle === 'floorplan') {
+  rig.fitToDie(die.dieWidth, die.dieDepth, 0.9);
+}
+
+const follow = createFollow({ arch: die.arch, rig, viewStyle });
 const followBtn = document.getElementById('btn-follow') as HTMLButtonElement | null;
 const learnBtn = document.getElementById('btn-learn') as HTMLButtonElement | null;
 
-const intro = createIntro({ die, rig, veil, reducedMotion });
+const intro = createIntro({ die, rig, veil, reducedMotion, viewStyle });
 
 function coreIndexFromSelection(nodeId: string | null): number | null {
   if (!nodeId?.startsWith('core-')) return null;
@@ -161,8 +186,43 @@ function syncFollowButton(): void {
   followBtn.textContent = follow.enabled ? 'Following' : 'Follow';
 }
 
+function applyViewStyle(next: ViewStyle): void {
+  viewStyle = next;
+  die.setViewStyle(next);
+  follow.setViewStyle(next);
+  rig.setViewStyle(next);
+  ground.visible = next === 'cinematic';
+  contact.visible = next === 'cinematic';
+  scene.fog = next === 'cinematic'
+    ? new THREE.FogExp2(COLORS.background, 0.014 / Math.sqrt(frameScale))
+    : null;
+  renderer.shadowMap.enabled = !isCoarse && next === 'cinematic';
+  renderer.toneMappingExposure = next === 'floorplan' ? 1.05 : 1.12;
+  die.group.rotation.y = 0;
+  if (next === 'floorplan') {
+    rig.fitToDie(die.dieWidth, die.dieDepth, 0.9);
+  } else {
+    rig.reset();
+  }
+  const hint = document.getElementById('hint');
+  if (hint) {
+    hint.textContent =
+      next === 'floorplan'
+        ? 'scroll to zoom · drag to pan · L learn · F follow · Space pauses'
+        : 'drag to orbit · scroll to zoom · L learn · F follow · Space pauses';
+  }
+  const url = new URL(window.location.href);
+  if (next === 'floorplan') url.searchParams.delete('view');
+  else url.searchParams.set('view', 'cinematic');
+  window.history.replaceState({}, '', url.toString());
+}
+
+viewStyleUi.onChange((style) => {
+  applyViewStyle(style);
+});
+
 const selection = createSelection({
-  camera: rig.camera,
+  getCamera: () => rig.camera,
   canvas,
   root: die.group,
   arch: die.arch,
@@ -229,7 +289,8 @@ chrome.onReset(() => {
   die.group.rotation.y = 0;
   selection.select(null);
   tracker.clear();
-  rig.reset();
+  if (viewStyle === 'floorplan') rig.fitToDie(die.dieWidth, die.dieDepth, 0.9);
+  else rig.reset();
 });
 
 followBtn?.addEventListener('click', () => {
@@ -240,7 +301,8 @@ followBtn?.addEventListener('click', () => {
     follow.setEnabled(true);
   } else {
     follow.setEnabled(false);
-    rig.reset();
+    if (viewStyle === 'floorplan') rig.fitToDie(die.dieWidth, die.dieDepth, 0.9);
+    else rig.reset();
   }
   syncFollowButton();
 });
@@ -253,13 +315,17 @@ intro.onComplete(() => {
   if (learnBtn) learnBtn.hidden = false;
   const vizEl = document.getElementById('viz-modes');
   if (vizEl) vizEl.hidden = false;
+  const viewEl = document.getElementById('view-style');
+  if (viewEl) viewEl.hidden = false;
   chrome.setHintVisible(true);
   const hint = document.getElementById('hint');
   if (hint) {
     hint.textContent =
-      coreCount > 4
-        ? `cores · viz · L learn · F follow · Space pauses`
-        : 'viz modes below · L learn · F follow · Space pauses';
+      viewStyle === 'floorplan'
+        ? `scroll to zoom · drag to pan · ${coreCount} cores · L learn · F follow`
+        : coreCount > 4
+          ? `cores · viz · L learn · F follow · Space pauses`
+          : 'viz modes below · L learn · F follow · Space pauses';
   }
   window.setTimeout(() => chrome.setHintVisible(false), 5500);
   document.getElementById('sim-bar')?.classList.add('visible');
@@ -329,7 +395,8 @@ window.addEventListener('keydown', (event) => {
     } else if (follow.enabled) {
       follow.setEnabled(false);
       syncFollowButton();
-      rig.reset();
+      if (viewStyle === 'floorplan') rig.fitToDie(die.dieWidth, die.dieDepth, 0.9);
+      else rig.reset();
     } else if (selection.state.nodeId) {
       selection.select(null);
       tracker.clear();
@@ -344,7 +411,8 @@ window.addEventListener('keydown', (event) => {
     die.group.rotation.y = 0;
     selection.select(null);
     tracker.clear();
-    rig.reset();
+    if (viewStyle === 'floorplan') rig.fitToDie(die.dieWidth, die.dieDepth, 0.9);
+    else rig.reset();
   }
 
   if (!intro.active && event.code === 'Period') {
@@ -365,10 +433,18 @@ window.addEventListener('keydown', (event) => {
 function onResize(): void {
   const w = window.innerWidth;
   const h = window.innerHeight;
-  rig.camera.aspect = w / h;
-  rig.camera.updateProjectionMatrix();
+  rig.perspective.aspect = w / h;
+  rig.perspective.updateProjectionMatrix();
+  if (viewStyle === 'floorplan') {
+    // Preserve zoom; rebuild frustum around current die
+    const z = rig.orthographic.zoom;
+    rig.fitToDie(die.dieWidth, die.dieDepth, 0.9);
+    rig.orthographic.zoom = z;
+    rig.orthographic.updateProjectionMatrix();
+  }
   renderer.setSize(w, h, false);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, maxPixelRatio));
+  die.labels?.setSize(w, h);
 }
 
 window.addEventListener('resize', onResize);
@@ -390,9 +466,15 @@ function frame(): void {
     die.applySimActivity(snap.nodeActivity);
     die.applySignals(snap.signals);
 
+    // Auto-highlight stays quiet in floorplan — pulses carry the live traffic.
+    // In cinematic, soft-highlight active links when nothing is selected.
     if (!selection.state.nodeId) {
-      const activeLinks = [...new Set(snap.signals.map((s) => s.linkId))];
-      die.pathways.setHighlight(activeLinks.length ? activeLinks : null);
+      if (viewStyle === 'cinematic') {
+        const activeLinks = [...new Set(snap.signals.map((s) => s.linkId))];
+        die.pathways.setHighlight(activeLinks.length ? activeLinks : null);
+      } else {
+        die.pathways.setHighlight(null);
+      }
     }
 
     const trackCore = follow.coreId ?? coreIndexFromSelection(selection.state.nodeId);
@@ -412,7 +494,8 @@ function frame(): void {
       statsUi.sync(snap);
     }
 
-    if (!selection.state.nodeId && !follow.enabled) {
+    // Idle sway only in cinematic mode
+    if (viewStyle === 'cinematic' && !selection.state.nodeId && !follow.enabled) {
       die.group.rotation.y = Math.sin(idleTime * 0.08) * 0.028;
     }
     die.circuits.setPulsePhase(idleTime);
@@ -422,8 +505,13 @@ function frame(): void {
     die.setAllRegionsAlive(breath);
   }
 
+  if (viewStyle === 'floorplan') {
+    die.labels?.setZoom(rig.orthographic.zoom);
+  }
+
   if (!follow.enabled) rig.controls.update();
   renderer.render(scene, rig.camera);
+  die.labels?.render(scene, rig.camera);
   requestAnimationFrame(frame);
 }
 

@@ -4,18 +4,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>The CPU — Grettisson</title>
-  <meta name="description" content="A photorealistic interactive processor — watch a CPU think.">
+  <meta name="description" content="Interactive CPU architecture floorplan — watch a processor think.">
   <meta name="theme-color" content="#08090B">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='4' fill='%2308090B'/><rect x='6' y='6' width='20' height='20' rx='1.5' fill='%2317191D' stroke='%23F5F5F7' stroke-opacity='0.35' stroke-width='0.6'/><rect x='9' y='9' width='5' height='5' rx='0.4' fill='%2222252A'/><rect x='18' y='9' width='5' height='5' rx='0.4' fill='%2222252A'/><rect x='9' y='18' width='5' height='5' rx='0.4' fill='%2222252A'/><rect x='18' y='18' width='5' height='5' rx='0.4' fill='%2222252A'/></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@400;500&display=swap" rel="stylesheet">
-  <script type="module" crossorigin src="/projects/the-cpu/assets/index-BRb-A4EY.js"></script>
-  <link rel="stylesheet" crossorigin href="/projects/the-cpu/assets/index-CFzhtZPF.css">
+  <script type="module" crossorigin src="/projects/the-cpu/assets/index-f3lI5D9f.js"></script>
+  <link rel="stylesheet" crossorigin href="/projects/the-cpu/assets/index-CbLbqe9M.css">
 </head>
 <body>
   <div id="app">
-    <canvas id="viewport" aria-label="CPU silicon die"></canvas>
+    <canvas id="viewport" aria-label="CPU architectural floorplan"></canvas>
 
     <header class="chrome" id="chrome">
       <div class="brand">
@@ -26,7 +26,7 @@
       <div class="actions">
         <button type="button" id="btn-learn" class="ghost" title="Educational lessons (L)" hidden>Learn</button>
         <button type="button" id="btn-follow" class="ghost" title="Follow instruction camera (F)" hidden>Follow</button>
-        <button type="button" id="btn-reset" class="ghost" title="Reset camera (R)">Reset view</button>
+        <button type="button" id="btn-reset" class="ghost" title="Fit die / reset camera (R)">Reset view</button>
         <button type="button" id="btn-skip" class="ghost" hidden title="Skip intro (Esc / Space)">Skip</button>
       </div>
     </header>
@@ -58,6 +58,7 @@
       <ul id="tracker-list" class="tracker-list"></ul>
     </aside>
 
+    <div id="view-style" class="view-style" hidden aria-label="View style"></div>
     <div id="viz-modes" class="viz-modes" hidden aria-label="Visualization modes"></div>
 
     <div id="sim-bar" class="sim-bar" aria-label="Simulation controls">
@@ -66,9 +67,9 @@
       <button type="button" id="btn-sim-reset" class="ghost" title="Reset simulation">Reset sim</button>
       <label class="sim-speed-label" for="core-count">Cores
         <select id="core-count" title="Reload with a denser die">
-          <option value="4" selected>4</option>
+          <option value="4">4</option>
           <option value="8">8</option>
-          <option value="16">16</option>
+          <option value="16" selected>16</option>
           <option value="32">32</option>
         </select>
       </label>
@@ -97,7 +98,7 @@
     </aside>
 
     <div id="intro-veil" class="intro-veil" aria-hidden="true"></div>
-    <p id="hint" class="hint">drag to orbit · scroll to zoom · shift-drag to pan</p>
+    <p id="hint" class="hint">scroll to zoom · drag to pan · click a block to inspect</p>
   </div>
 
   <noscript>

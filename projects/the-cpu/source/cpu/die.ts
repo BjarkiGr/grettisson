@@ -4,9 +4,10 @@ import { createPathways, type PathwaySystem } from '../arch/pathways';
 import type { CpuArchitecture } from '../arch/types';
 import type { VizMode } from '../modes/viz-mode';
 import type { SimSignal } from '../sim';
-import { COLORS, DIE } from '../theme';
+import { COLORS, DIE, type ViewStyle } from '../theme';
 import { createSignalViz, type SignalViz } from '../viz/signals';
 import { createCircuits, type CircuitSystem } from './circuits';
+import { createLabels, type LabelSystem } from './labels';
 import { buildRegions, dieMetrics, getActiveCoreCount, type CoreCount, type RegionSpec } from './layout';
 import { metalPadMaterial, siliconMaterial } from './materials';
 
@@ -22,16 +23,56 @@ export interface DieSystem {
   circuits: CircuitSystem;
   pathways: PathwaySystem;
   signals: SignalViz;
+  labels: LabelSystem | null;
   vizMode: VizMode;
+  viewStyle: ViewStyle;
   setOutline: (amount: number) => void;
   setRegionAlive: (id: string, amount: number) => void;
   setAllRegionsAlive: (amount: number) => void;
   setSelection: (nodeId: string | null, hoveredId: string | null) => void;
-  /** Drive emissive activity from simulation nodeActivity map. */
   applySimActivity: (nodeActivity: Record<string, number>) => void;
   applySignals: (signals: SimSignal[]) => void;
   setVizMode: (mode: VizMode) => void;
+  setViewStyle: (style: ViewStyle) => void;
   dispose: () => void;
+}
+
+function roleFill(role: string): number {
+  switch (role) {
+    case 'l1i':
+    case 'l1d':
+    case 'tlb':
+      return COLORS.fillCache;
+    case 'alu':
+    case 'agu':
+    case 'fpu':
+      return COLORS.fillExec;
+    case 'frontend':
+    case 'decode':
+    case 'branch':
+      return COLORS.fillFrontend;
+    case 'rename':
+    case 'scheduler':
+    case 'rob':
+      return COLORS.fillCore;
+    default:
+      return COLORS.fillCore;
+  }
+}
+
+function regionFill(kind: RegionSpec['kind']): number {
+  switch (kind) {
+    case 'core': return COLORS.fillCore;
+    case 'cache': return COLORS.fillCache;
+    case 'uncore': return COLORS.fillMemory;
+    case 'io': return COLORS.fillIo;
+    case 'fabric': return COLORS.fillFabric;
+    default: return COLORS.fillUncore;
+  }
+}
+
+function flatBox(w: number, h: number, d: number, material: THREE.Material): THREE.Mesh {
+  return new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
 }
 
 function roundedBox(
@@ -61,10 +102,13 @@ function roundedBox(
   return new THREE.Mesh(geo, material);
 }
 
-/** Photorealistic-feeling silicon die with named architectural components. */
 export function createDie(
   coreCount: CoreCount = getActiveCoreCount(),
-  options: { densityScale?: number } = {}
+  options: {
+    densityScale?: number;
+    labelContainer?: HTMLElement;
+    viewStyle?: ViewStyle;
+  } = {}
 ): DieSystem {
   const group = new THREE.Group();
   group.name = 'die';
@@ -74,28 +118,46 @@ export function createDie(
   const arch = buildArchitecture(coreCount);
   const regionMeshes = new Map<string, THREE.Mesh>();
   const componentMeshes = new Map<string, THREE.Mesh>();
+  const cinematicMeshes = new Map<string, THREE.Mesh>();
   const materials: THREE.Material[] = [];
   const selectionMats = new Map<string, THREE.MeshPhysicalMaterial>();
-  const showCoreDetail = metrics.coreSize >= 1.8;
+  const showCoreDetail = metrics.detail;
+  let viewStyle: ViewStyle = options.viewStyle ?? 'floorplan';
 
-  const substrateMat = siliconMaterial(COLORS.silicon, { metalness: 0.78, roughness: 0.34, clearcoat: 0.48 });
+  const substrateMat = siliconMaterial(COLORS.silicon, { metalness: 0.72, roughness: 0.42, clearcoat: 0.35 });
   materials.push(substrateMat);
-  const substrate = roundedBox(metrics.width, DIE.substrateHeight, metrics.depth, 0.2, substrateMat);
-  substrate.position.y = DIE.substrateHeight / 2;
-  substrate.castShadow = true;
-  substrate.receiveShadow = true;
-  substrate.name = 'substrate';
-  group.add(substrate);
 
-  const frameMat = siliconMaterial(COLORS.edge, { metalness: 0.9, roughness: 0.22, clearcoat: 0.65 });
+  const cinematicSubstrate = roundedBox(metrics.width, DIE.substrateHeight, metrics.depth, 0.2, substrateMat);
+  cinematicSubstrate.position.y = DIE.substrateHeight / 2;
+  cinematicSubstrate.castShadow = true;
+  cinematicSubstrate.receiveShadow = true;
+  cinematicSubstrate.name = 'substrate-cinematic';
+
+  const floorSubstrate = flatBox(metrics.width, DIE.floorplanSubstrate, metrics.depth, substrateMat);
+  floorSubstrate.position.y = DIE.floorplanSubstrate / 2;
+  floorSubstrate.receiveShadow = true;
+  floorSubstrate.name = 'substrate-floorplan';
+
+  const substrateGroup = new THREE.Group();
+  substrateGroup.add(cinematicSubstrate, floorSubstrate);
+  group.add(substrateGroup);
+
+  const frameMat = siliconMaterial(COLORS.edge, { metalness: 0.85, roughness: 0.28, clearcoat: 0.5 });
   materials.push(frameMat);
-  const frame = new THREE.Mesh(
+  const cinematicFrame = new THREE.Mesh(
     new THREE.BoxGeometry(metrics.width + 0.28, DIE.substrateHeight * 0.5, metrics.depth + 0.28),
     frameMat
   );
-  frame.position.y = DIE.substrateHeight * 0.2;
-  frame.receiveShadow = true;
-  group.add(frame);
+  cinematicFrame.position.y = DIE.substrateHeight * 0.2;
+  cinematicFrame.name = 'frame-cinematic';
+
+  const floorFrame = new THREE.Mesh(
+    new THREE.BoxGeometry(metrics.width + 0.12, DIE.floorplanSubstrate * 0.85, metrics.depth + 0.12),
+    frameMat
+  );
+  floorFrame.position.y = DIE.floorplanSubstrate * 0.35;
+  floorFrame.name = 'frame-floorplan';
+  group.add(cinematicFrame, floorFrame);
 
   const padMat = metalPadMaterial();
   materials.push(padMat);
@@ -121,43 +183,73 @@ export function createDie(
     }
   }
   pads.instanceMatrix.needsUpdate = true;
+  pads.name = 'pads';
   group.add(pads);
 
-  const coreMat = siliconMaterial(COLORS.raised, { metalness: 0.8, roughness: 0.26, clearcoat: 0.6 });
-  const cacheMat = siliconMaterial(0x1c1f25, { metalness: 0.74, roughness: 0.32, clearcoat: 0.45 });
-  const uncoreMat = siliconMaterial(0x1a1d22, { metalness: 0.86, roughness: 0.24, clearcoat: 0.55 });
-  const detailMatBase = siliconMaterial(0x262a31, { metalness: 0.84, roughness: 0.22, clearcoat: 0.5 });
-  materials.push(coreMat, cacheMat, uncoreMat, detailMatBase);
+  const edgeMat = new THREE.LineBasicMaterial({
+    color: 0x8a909a,
+    transparent: true,
+    opacity: 0.55,
+    depthWrite: false
+  });
+  materials.push(edgeMat);
 
-  for (const region of regions) {
-    const baseMat =
-      region.kind === 'core' ? coreMat :
-      region.kind === 'cache' ? cacheMat :
-      uncoreMat;
-    const mat = baseMat.clone();
-    materials.push(mat);
-    selectionMats.set(region.id, mat);
-    const mesh = roundedBox(region.w, region.height, region.d, 0.08, mat);
-    mesh.position.set(region.x, DIE.substrateHeight + region.height / 2, region.z);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    mesh.name = region.id;
-    mesh.userData.region = region;
-    mesh.userData.archNodeId = region.id;
-    mat.emissive = new THREE.Color(0x000000);
-    mat.emissiveIntensity = 0;
-    regionMeshes.set(region.id, mesh);
-    componentMeshes.set(region.id, mesh);
-    group.add(mesh);
+  function addRegionOutline(mesh: THREE.Mesh, opacity = 0.45): void {
+    const eg = new THREE.EdgesGeometry(mesh.geometry, 12);
+    const ol = new THREE.LineSegments(eg, edgeMat.clone());
+    materials.push(ol.material as THREE.Material);
+    (ol.material as THREE.LineBasicMaterial).opacity = opacity;
+    ol.position.copy(mesh.position);
+    ol.scale.copy(mesh.scale);
+    ol.renderOrder = 4;
+    ol.userData.floorplanOutline = true;
+    group.add(ol);
   }
 
-  // Named per-core / uncore component blocks (skipped on dense dies for LOD)
+  for (const region of regions) {
+    const mat = siliconMaterial(regionFill(region.kind), {
+      metalness: region.kind === 'cache' ? 0.68 : 0.78,
+      roughness: region.kind === 'cache' ? 0.38 : 0.3,
+      clearcoat: 0.4
+    });
+    materials.push(mat);
+    selectionMats.set(region.id, mat);
+
+    const cineH = region.height;
+    const floorH = DIE.floorplanTile * (region.kind === 'core' ? 1.15 : region.kind === 'fabric' ? 0.7 : 1);
+
+    const cineMesh = roundedBox(region.w, cineH, region.d, 0.08, mat);
+    cineMesh.position.set(region.x, DIE.substrateHeight + cineH / 2, region.z);
+    cineMesh.castShadow = true;
+    cineMesh.receiveShadow = true;
+    cineMesh.name = `${region.id}-cine`;
+    cineMesh.userData.region = region;
+    cineMesh.userData.archNodeId = region.id;
+    cineMesh.userData.presentation = 'cinematic';
+
+    const floorMesh = flatBox(region.w, floorH, region.d, mat);
+    floorMesh.position.set(region.x, DIE.floorplanSubstrate + floorH / 2, region.z);
+    floorMesh.receiveShadow = true;
+    floorMesh.name = region.id;
+    floorMesh.userData.region = region;
+    floorMesh.userData.archNodeId = region.id;
+    floorMesh.userData.presentation = 'floorplan';
+
+    mat.emissive = new THREE.Color(0x000000);
+    mat.emissiveIntensity = 0;
+    regionMeshes.set(region.id, floorMesh);
+    componentMeshes.set(region.id, floorMesh);
+    cinematicMeshes.set(region.id, cineMesh);
+    group.add(cineMesh, floorMesh);
+    addRegionOutline(floorMesh, region.kind === 'core' ? 0.65 : 0.4);
+    cineMesh.userData.twinId = region.id;
+  }
+
+  // Named per-core component blocks
   if (showCoreDetail) {
     for (const node of arch.nodes.values()) {
-      if (node.role === 'core') continue; // region mesh already represents the core tile
+      if (node.role === 'core') continue;
       if (!node.parentId && node.role !== 'frontend') {
-        // Region-level nodes (L3, mem, io, fabric) already have region meshes —
-        // skip duplicate solids; selection uses the region mesh id.
         if (['slice', 'controller', 'fabric', 'io'].includes(node.role)) continue;
       }
       if (!node.parentId) continue;
@@ -165,28 +257,44 @@ export function createDie(
       const region = regions.find((r) => r.id === node.regionId);
       if (!region) continue;
 
-      const mat = detailMatBase.clone();
+      const mat = siliconMaterial(roleFill(node.role), { metalness: 0.8, roughness: 0.26, clearcoat: 0.45 });
       materials.push(mat);
       selectionMats.set(node.id, mat);
       mat.emissive = new THREE.Color(0x000000);
       mat.emissiveIntensity = 0;
 
-      const mesh = roundedBox(node.local.w, node.local.h, node.local.d, 0.035, mat);
-      mesh.position.set(
+      const cineMesh = roundedBox(node.local.w, node.local.h, node.local.d, 0.035, mat);
+      cineMesh.position.set(
         region.x + node.local.x,
         DIE.substrateHeight + region.height + node.local.h / 2 + 0.01,
         region.z + node.local.z
       );
-      mesh.castShadow = true;
-      mesh.name = node.id;
-      mesh.userData.archNodeId = node.id;
-      mesh.userData.region = region;
-      componentMeshes.set(node.id, mesh);
-      group.add(mesh);
+      cineMesh.castShadow = true;
+      cineMesh.name = `${node.id}-cine`;
+      cineMesh.userData.archNodeId = node.id;
+      cineMesh.userData.region = region;
+      cineMesh.userData.presentation = 'cinematic';
+
+      const floorH = DIE.floorplanTile * 0.85;
+      const floorMesh = flatBox(node.local.w * 0.96, floorH, node.local.d * 0.96, mat);
+      floorMesh.position.set(
+        region.x + node.local.x,
+        DIE.floorplanSubstrate + DIE.floorplanTile + floorH / 2 + 0.002,
+        region.z + node.local.z
+      );
+      floorMesh.name = node.id;
+      floorMesh.userData.archNodeId = node.id;
+      floorMesh.userData.region = region;
+      floorMesh.userData.presentation = 'floorplan';
+
+      componentMeshes.set(node.id, floorMesh);
+      cinematicMeshes.set(node.id, cineMesh);
+      group.add(cineMesh, floorMesh);
+      addRegionOutline(floorMesh, 0.35);
     }
   }
 
-  const edgesGeo = new THREE.EdgesGeometry(substrate.geometry, 20);
+  const edgesGeo = new THREE.EdgesGeometry(cinematicSubstrate.geometry, 20);
   const outlineMat = new THREE.LineBasicMaterial({
     color: COLORS.circuit,
     transparent: true,
@@ -195,33 +303,24 @@ export function createDie(
   });
   materials.push(outlineMat);
   const outline = new THREE.LineSegments(edgesGeo, outlineMat);
-  outline.position.copy(substrate.position);
+  outline.position.copy(cinematicSubstrate.position);
   outline.scale.set(1.001, 1.05, 1.001);
   outline.name = 'outline';
   outline.renderOrder = 4;
   group.add(outline);
 
-  const regionOutlines: THREE.LineSegments[] = [];
-  for (const mesh of regionMeshes.values()) {
-    const eg = new THREE.EdgesGeometry(mesh.geometry, 15);
-    const om = new THREE.LineBasicMaterial({
-      color: 0xc8ccd4,
-      transparent: true,
-      opacity: 0,
-      depthWrite: false
-    });
-    materials.push(om);
-    const ol = new THREE.LineSegments(eg, om);
-    ol.position.copy(mesh.position);
-    ol.scale.copy(mesh.scale);
-    ol.renderOrder = 4;
-    group.add(ol);
-    regionOutlines.push(ol);
-  }
+  const floorOutlineGeo = new THREE.EdgesGeometry(floorSubstrate.geometry, 15);
+  const floorOutline = new THREE.LineSegments(floorOutlineGeo, outlineMat);
+  floorOutline.position.copy(floorSubstrate.position);
+  floorOutline.scale.set(1.002, 1.2, 1.002);
+  floorOutline.name = 'outline-floor';
+  floorOutline.renderOrder = 4;
+  group.add(floorOutline);
 
   const circuits = createCircuits(regions, {
     coreCount,
-    densityScale: options.densityScale ?? 1
+    densityScale: options.densityScale ?? 1,
+    floorplan: true
   });
   group.add(circuits.group);
 
@@ -231,16 +330,26 @@ export function createDie(
   const signals = createSignalViz(arch);
   group.add(signals.group);
 
+  const labels = options.labelContainer
+    ? createLabels({
+        arch,
+        regions,
+        container: options.labelContainer,
+        showDetail: showCoreDetail
+      })
+    : null;
+  if (labels) group.add(labels.group);
+
   function applySelectStyle(id: string, mode: 'idle' | 'hover' | 'selected'): void {
     const mat = selectionMats.get(id);
     if (!mat) return;
     if (mode === 'selected') {
       mat.emissive.setHex(0xd8dde8);
-      mat.emissiveIntensity = 0.12;
+      mat.emissiveIntensity = viewStyle === 'floorplan' ? 0.22 : 0.12;
       mat.envMapIntensity = 1.35;
     } else if (mode === 'hover') {
       mat.emissive.setHex(0xa8b0bc);
-      mat.emissiveIntensity = 0.06;
+      mat.emissiveIntensity = viewStyle === 'floorplan' ? 0.12 : 0.06;
       mat.envMapIntensity = 1.2;
     } else {
       mat.emissiveIntensity = Math.min(mat.emissiveIntensity, 0.04);
@@ -248,63 +357,96 @@ export function createDie(
   }
 
   const restPositions = new Map<string, THREE.Vector3>();
+  const cineRestPositions = new Map<string, THREE.Vector3>();
   const baseColors = new Map<string, number>();
   for (const [id, mesh] of componentMeshes) {
     restPositions.set(id, mesh.position.clone());
     const mat = mesh.material as THREE.MeshPhysicalMaterial;
     baseColors.set(id, mat.color.getHex());
   }
-  restPositions.set('substrate', substrate.position.clone());
+  for (const [id, mesh] of cinematicMeshes) {
+    cineRestPositions.set(id, mesh.position.clone());
+  }
 
   let vizMode: VizMode = 'die';
   let lastActivity: Record<string, number> = {};
 
   function heatColor(a: number): number {
-    // cool slate → amber → near-white (restrained, not neon)
     if (a < 0.33) return 0x3a4a5c;
     if (a < 0.66) return 0xb8895a;
     return 0xe8dcc8;
   }
 
   function applyExploded(amount: number): void {
+    // Exploded only meaningful in cinematic; floorplan keeps flat
+    const liftAmount = viewStyle === 'floorplan' ? 0 : amount;
     for (const region of regions) {
-      const mesh = regionMeshes.get(region.id);
-      const rest = restPositions.get(region.id);
-      if (!mesh || !rest) continue;
+      const floor = regionMeshes.get(region.id);
+      const cine = cinematicMeshes.get(region.id);
+      const floorRest = restPositions.get(region.id);
+      const cineRest = cineRestPositions.get(region.id);
       let lift = 0;
       if (region.kind === 'core') lift = 1.15;
       else if (region.kind === 'cache') lift = 0.55;
       else if (region.kind === 'fabric') lift = 1.6;
       else lift = 0.25;
-      mesh.position.y = rest.y + lift * amount;
+      if (floor && floorRest) floor.position.y = floorRest.y;
+      if (cine && cineRest) cine.position.y = cineRest.y + lift * liftAmount;
     }
-    for (const [id, mesh] of componentMeshes) {
+    for (const [id, mesh] of cinematicMeshes) {
       if (regionMeshes.has(id)) continue;
-      const rest = restPositions.get(id);
+      const rest = cineRestPositions.get(id);
       const node = arch.nodes.get(id);
       if (!rest || !node) continue;
       const parentLift = node.regionId.startsWith('core-') ? 1.15 : 0.55;
-      mesh.position.y = rest.y + parentLift * amount;
+      mesh.position.y = rest.y + parentLift * liftAmount;
     }
-    circuits.group.position.y = 0.35 * amount;
-    pathways.group.position.y = 0.55 * amount;
-    signals.group.position.y = 0.65 * amount;
+    circuits.group.position.y = 0.35 * liftAmount;
+    pathways.group.position.y = 0.55 * liftAmount;
+    signals.group.position.y = 0.65 * liftAmount;
   }
 
   function applyModePresentation(): void {
     const signalEmphasis = vizMode === 'signals';
     pathways.setVisible(true);
     circuits.group.visible = vizMode !== 'signals';
-    // dim silicon in signal mode
     for (const mat of selectionMats.values()) {
       mat.opacity = signalEmphasis ? 0.35 : 1;
       mat.transparent = signalEmphasis;
-      mat.metalness = signalEmphasis ? 0.4 : mat.metalness;
     }
     substrateMat.opacity = signalEmphasis ? 0.4 : 1;
     substrateMat.transparent = signalEmphasis;
     applyExploded(vizMode === 'exploded' ? 1 : 0);
   }
+
+  function applyViewPresentation(): void {
+    const floor = viewStyle === 'floorplan';
+    group.traverse((obj) => {
+      if (!(obj instanceof THREE.Mesh) && !(obj instanceof THREE.LineSegments) && !(obj instanceof THREE.InstancedMesh)) {
+        return;
+      }
+      const pres = obj.userData.presentation as string | undefined;
+      if (pres === 'floorplan') obj.visible = floor;
+      else if (pres === 'cinematic') obj.visible = !floor;
+      if (obj.name === 'pads') obj.visible = !floor;
+      if (obj.name === 'frame-cinematic') obj.visible = !floor;
+      if (obj.name === 'frame-floorplan') obj.visible = floor;
+      if (obj.name === 'substrate-cinematic') obj.visible = !floor;
+      if (obj.name === 'substrate-floorplan') obj.visible = floor;
+      if (obj.name === 'outline') obj.visible = !floor;
+      if (obj.name === 'outline-floor') obj.visible = floor;
+      if (obj.userData.floorplanOutline) obj.visible = floor;
+    });
+
+    // Floorplan circuit height sits just above flat tiles
+    circuits.setFloorplanHeight(floor);
+    pathways.setFloorplanHeight(floor);
+    signals.setFloorplanHeight(floor);
+    labels?.setViewStyle(viewStyle);
+    applyModePresentation();
+  }
+
+  applyViewPresentation();
 
   return {
     group,
@@ -318,25 +460,25 @@ export function createDie(
     circuits,
     pathways,
     signals,
+    labels,
     get vizMode() {
       return vizMode;
+    },
+    get viewStyle() {
+      return viewStyle;
     },
     setOutline(amount: number) {
       const a = THREE.MathUtils.clamp(amount, 0, 1);
       outlineMat.opacity = a * 0.9;
-      for (const ol of regionOutlines) {
-        (ol.material as THREE.LineBasicMaterial).opacity = a * 0.35;
-      }
     },
     setRegionAlive(id: string, amount: number) {
       const mesh = regionMeshes.get(id);
       if (!mesh) return;
       const mat = mesh.material as THREE.MeshPhysicalMaterial;
       const a = THREE.MathUtils.clamp(amount, 0, 1);
-      // Don't clobber a strong selection highlight
       if (mat.emissiveIntensity > 0.08) return;
       mat.emissive.setHex(0xb8c0cc);
-      mat.emissiveIntensity = a * 0.035;
+      mat.emissiveIntensity = a * (viewStyle === 'floorplan' ? 0.08 : 0.035);
       mat.roughness = THREE.MathUtils.lerp(0.42, 0.26, a);
       mat.envMapIntensity = THREE.MathUtils.lerp(0.7, 1.2, a);
     },
@@ -358,6 +500,7 @@ export function createDie(
           }
         }
       }
+      labels?.setSelection(nodeId);
     },
     applySimActivity(nodeActivity: Record<string, number>) {
       lastActivity = nodeActivity;
@@ -372,9 +515,10 @@ export function createDie(
           continue;
         }
         mat.emissive.setHex(a > 0.55 ? COLORS.dataPulse : 0xb8c0cc);
-        mat.emissiveIntensity = a * (vizMode === 'signals' ? 0.05 : 0.11);
+        mat.emissiveIntensity = a * (vizMode === 'signals' ? 0.05 : viewStyle === 'floorplan' ? 0.18 : 0.11);
         mat.envMapIntensity = THREE.MathUtils.lerp(0.75, 1.25, a);
       }
+      labels?.setActivity(nodeActivity);
     },
     applySignals(list: SimSignal[]) {
       signals.update(list);
@@ -390,6 +534,11 @@ export function createDie(
       applyModePresentation();
       this.applySimActivity(lastActivity);
     },
+    setViewStyle(style: ViewStyle) {
+      viewStyle = style;
+      applyViewPresentation();
+      this.applySimActivity(lastActivity);
+    },
     dispose() {
       group.traverse((obj) => {
         if (obj instanceof THREE.Mesh || obj instanceof THREE.LineSegments || obj instanceof THREE.InstancedMesh) {
@@ -400,6 +549,7 @@ export function createDie(
       circuits.dispose();
       pathways.dispose();
       signals.dispose();
+      labels?.dispose();
     }
   };
 }
