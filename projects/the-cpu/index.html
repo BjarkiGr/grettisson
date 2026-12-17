@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@400;500&display=swap" rel="stylesheet">
-  <script type="module" crossorigin src="/projects/the-cpu/assets/index-CuXygyUH.js"></script>
-  <link rel="stylesheet" crossorigin href="/projects/the-cpu/assets/index-D2MIIALN.css">
+  <script type="module" crossorigin src="/projects/the-cpu/assets/index-LAYrn6_M.js"></script>
+  <link rel="stylesheet" crossorigin href="/projects/the-cpu/assets/index-BHu1bd3L.css">
 </head>
 <body>
   <div id="app">
@@ -64,6 +64,9 @@
       <button type="button" id="btn-play" class="ghost">Pause</button>
       <button type="button" id="btn-step" class="ghost" title="Step one cycle (.)">Step</button>
       <button type="button" id="btn-sim-reset" class="ghost" title="Reset simulation">Reset sim</button>
+      <label class="sim-speed-label" for="sim-workload">Workload
+        <select id="sim-workload"></select>
+      </label>
       <label class="sim-speed-label" for="sim-speed">Speed
         <select id="sim-speed">
           <option value="0.25">0.25×</option>
@@ -76,6 +79,14 @@
       <span class="sim-stat">cycle <strong id="sim-cycle">0</strong></span>
       <span class="sim-stat">retired <strong id="sim-retired">0</strong></span>
     </div>
+
+    <aside id="stats-bar" class="stats-bar" hidden aria-label="Live stats">
+      <span>ipc <strong id="stat-ipc">0.00</strong></span>
+      <span>l1i <strong id="stat-l1i">—</strong></span>
+      <span>l1d <strong id="stat-l1d">—</strong></span>
+      <span>l3 <strong id="stat-l3">—</strong></span>
+      <span class="stats-workload" id="stat-workload">demo</span>
+    </aside>
 
     <div id="intro-veil" class="intro-veil" aria-hidden="true"></div>
     <p id="hint" class="hint">drag to orbit · scroll to zoom · shift-drag to pan</p>
