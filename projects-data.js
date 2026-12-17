@@ -149,14 +149,14 @@ const PROJECTS = [
     featured: false
   },
   {
-    id: 'hacked',
-    title: "u've been HACK",
-    icon: '🎭',
-    blurb: 'A short diagnostic. It finishes with an official notice.',
-    details: 'Green on black, for a few seconds. Then a very official notice.',
-    url: '/projects/hacked/',
+    id: 'logged-in',
+    title: "INVESTIGATION: What's Really Inside Your Donut?",
+    icon: '🖥️',
+    blurb: 'Someone left the screen on.',
+    details: 'The session never ended.',
+    url: '/projects/logged-in/',
     status: 'live',
-    tags: ['experiment'],
+    tags: ['tool'],
     featured: false
   }
 ];
