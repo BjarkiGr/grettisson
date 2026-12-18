@@ -9,24 +9,26 @@ const MAX_PULSES = 96;
 export interface SignalViz {
   group: THREE.Group;
   update: (signals: SimSignal[]) => void;
+  setFloorplanHeight: (floorplan: boolean) => void;
   dispose: () => void;
 }
 
-function nodeWorldPos(arch: CpuArchitecture, nodeId: string): THREE.Vector3 | null {
+function nodeWorldPos(arch: CpuArchitecture, nodeId: string, floorplan: boolean): THREE.Vector3 | null {
   const node = arch.nodes.get(nodeId);
   if (!node) return null;
   const region = buildRegions().find((r) => r.id === node.regionId);
   if (!region) return null;
-  const y = DIE.substrateHeight + region.height + Math.max(node.local.h, 0.04) + 0.03;
+  const base = floorplan ? DIE.floorplanSubstrate + DIE.floorplanTile : DIE.substrateHeight + region.height;
+  const y = base + (floorplan ? 0.06 : Math.max(node.local.h, 0.04) + 0.03);
   if (node.role === 'core') return new THREE.Vector3(region.x, y, region.z);
   return new THREE.Vector3(region.x + node.local.x, y, region.z + node.local.z);
 }
 
-function linkPolyline(arch: CpuArchitecture, linkId: string): THREE.Vector3[] | null {
+function linkPolyline(arch: CpuArchitecture, linkId: string, floorplan: boolean): THREE.Vector3[] | null {
   const link = arch.links.find((l) => l.id === linkId);
   if (!link) return null;
-  const a = nodeWorldPos(arch, link.from);
-  const b = nodeWorldPos(arch, link.to);
+  const a = nodeWorldPos(arch, link.from, floorplan);
+  const b = nodeWorldPos(arch, link.to, floorplan);
   if (!a || !b) return null;
   const elbow = new THREE.Vector3(b.x, a.y, a.z);
   return [a, elbow, b];
@@ -64,7 +66,7 @@ function kindColor(kind: SimSignal['kind']): THREE.Color {
     case 'control':
       return new THREE.Color(COLORS.controlPulse);
     case 'coherency':
-      return new THREE.Color(0xc5c9d2);
+      return new THREE.Color(COLORS.coherencyPulse);
     default:
       return new THREE.Color(COLORS.circuit);
   }
@@ -78,6 +80,7 @@ export function createSignalViz(arch: CpuArchitecture): SignalViz {
   const group = new THREE.Group();
   group.name = 'signal-pulses';
 
+  let floorplan = true;
   const positions = new Float32Array(MAX_PULSES * 6);
   const colors = new Float32Array(MAX_PULSES * 6);
   const geo = new THREE.BufferGeometry();
@@ -101,8 +104,9 @@ export function createSignalViz(arch: CpuArchitecture): SignalViz {
   const polyCache = new Map<string, THREE.Vector3[] | null>();
 
   function poly(linkId: string): THREE.Vector3[] | null {
-    if (!polyCache.has(linkId)) polyCache.set(linkId, linkPolyline(arch, linkId));
-    return polyCache.get(linkId) ?? null;
+    const key = `${linkId}:${floorplan ? 'f' : 'c'}`;
+    if (!polyCache.has(key)) polyCache.set(key, linkPolyline(arch, linkId, floorplan));
+    return polyCache.get(key) ?? null;
   }
 
   return {
@@ -142,7 +146,11 @@ export function createSignalViz(arch: CpuArchitecture): SignalViz {
       geo.setDrawRange(0, n * 2);
       geo.attributes.position.needsUpdate = true;
       geo.attributes.color.needsUpdate = true;
-      mat.opacity = n > 0 ? 0.92 : 0;
+      mat.opacity = n > 0 ? 0.95 : 0;
+    },
+    setFloorplanHeight(useFloor: boolean) {
+      floorplan = useFloor;
+      polyCache.clear();
     },
     dispose() {
       geo.dispose();

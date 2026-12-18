@@ -4,6 +4,9 @@
   --raised: #22252a;
   --text: #f5f5f7;
   --muted: #868b94;
+  --circuit: #dde1e6;
+  --data: #a8d8ff;
+  --control: #ffb020;
   --hairline: rgba(245, 245, 247, 0.12);
   --font-ui: "IBM Plex Sans", "Segoe UI", sans-serif;
   --font-display: "IBM Plex Serif", Georgia, serif;
@@ -162,7 +165,7 @@ body {
 .inspector {
   position: absolute;
   left: 1.35rem;
-  bottom: 1.35rem;
+  top: 4.2rem;
   z-index: 2;
   max-width: min(22rem, calc(100vw - 2.5rem));
   padding: 0.95rem 1.1rem 1.05rem;
@@ -275,10 +278,10 @@ body {
 .tracker {
   position: absolute;
   left: 1.35rem;
-  top: 4.2rem;
+  top: 11.5rem;
   z-index: 2;
   width: min(18.5rem, calc(100vw - 2.5rem));
-  max-height: min(42vh, 22rem);
+  max-height: min(36vh, 18rem);
   overflow: auto;
   padding: 0.85rem 1rem 0.95rem;
   border: 1px solid var(--hairline);
@@ -436,10 +439,9 @@ body {
   justify-content: flex-end;
 }
 
+.view-style,
 .viz-modes {
   position: absolute;
-  left: 1.35rem;
-  bottom: 1.35rem;
   z-index: 2;
   display: flex;
   gap: 0.35rem;
@@ -449,8 +451,122 @@ body {
   backdrop-filter: blur(14px);
 }
 
+.view-style {
+  left: 1.35rem;
+  bottom: 4.55rem;
+}
+
+.viz-modes {
+  left: 1.35rem;
+  bottom: 1.35rem;
+}
+
+.view-style[hidden],
 .viz-modes[hidden] {
   display: none;
+}
+
+.view-style-btn.active {
+  border-color: rgba(168, 216, 255, 0.45);
+  background: rgba(168, 216, 255, 0.1);
+  color: #d7ecff;
+}
+
+/* Floorplan CSS2D labels — 3-level hierarchy */
+.fp-label-layer {
+  overflow: hidden;
+}
+
+.fp-label {
+  color: var(--text);
+  font-family: var(--font-ui);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+  text-shadow: 0 1px 8px rgba(8, 9, 11, 0.95);
+  transition: opacity 0.2s ease, color 0.2s ease;
+}
+
+.fp-label.dim {
+  opacity: 0.28;
+}
+
+.fp-label.live {
+  color: var(--data);
+}
+
+.fp-label.selected {
+  color: var(--text);
+  opacity: 1;
+}
+
+.fp-label-l1 {
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  opacity: 0.78;
+}
+
+.fp-label-l1.fp-kind-core-title {
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  opacity: 0.9;
+}
+
+.fp-label-l1.fp-kind-cache {
+  color: #9eb0c4;
+}
+
+.fp-label-l1.fp-kind-uncore,
+.fp-label-l1.fp-kind-io {
+  color: #b8a898;
+}
+
+.fp-label-l1.fp-kind-fabric {
+  color: var(--circuit);
+  opacity: 0.65;
+}
+
+.fp-label-l2 {
+  font-size: 0.58rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  opacity: 0.88;
+  color: var(--text);
+}
+
+.fp-label-l2.fp-kind-alu,
+.fp-label-l2.fp-kind-agu,
+.fp-label-l2.fp-kind-fpu {
+  color: #c8d0dc;
+}
+
+.fp-label-l2.fp-kind-l1i,
+.fp-label-l2.fp-kind-l1d,
+.fp-label-l2.fp-kind-tlb {
+  color: #8fb4d4;
+}
+
+.fp-label-l2.fp-kind-frontend,
+.fp-label-l2.fp-kind-decode,
+.fp-label-l2.fp-kind-branch {
+  color: #d4c4a8;
+}
+
+.fp-activity {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--data);
+  box-shadow: 0 0 6px rgba(168, 216, 255, 0.55);
+  opacity: 0.2;
+}
+
+.fp-activity.hot {
+  background: var(--control);
+  box-shadow: 0 0 8px rgba(255, 176, 32, 0.55);
 }
 
 .stats-bar {
@@ -555,11 +671,27 @@ body {
     width: min(100%, calc(100vw - 1.5rem));
   }
 
+  .view-style,
   .viz-modes {
     left: 0.75rem;
     right: 0.75rem;
-    bottom: 5.6rem;
     justify-content: center;
+  }
+
+  .view-style {
+    bottom: 8.4rem;
+  }
+
+  .viz-modes {
+    bottom: 5.6rem;
+  }
+
+  .fp-label-l1 {
+    font-size: 0.55rem;
+  }
+
+  .fp-label-l2 {
+    font-size: 0.42rem;
   }
 }
 

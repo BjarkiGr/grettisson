@@ -1,10 +1,11 @@
 import { buildRegions, dieMetrics, getActiveCoreCount, type CoreCount } from '../cpu/layout';
 import type { ArchCore, ArchLink, ArchNode, CpuArchitecture } from './types';
 
-/** Per-core OoO pipeline blocks — relative offsets inside a core tile. */
+/** Per-core OoO pipeline blocks — relative offsets inside a unit-core tile (scale later). */
 const CORE_BLOCKS: Array<{
   key: string;
   label: string;
+  shortLabel: string;
   role: ArchNode['role'];
   description: string;
   x: number;
@@ -13,18 +14,18 @@ const CORE_BLOCKS: Array<{
   d: number;
   h: number;
 }> = [
-  { key: 'l1i', label: 'L1 Instruction', role: 'l1i', description: 'L1 instruction cache — feeds the frontend.', x: -0.95, z: -1.05, w: 1.15, d: 0.85, h: 0.07 },
-  { key: 'frontend', label: 'Frontend', role: 'frontend', description: 'Fetch and branch prediction.', x: -0.95, z: -0.15, w: 1.15, d: 0.7, h: 0.07 },
-  { key: 'decode', label: 'Decode', role: 'decode', description: 'Instruction decode / micro-op generation.', x: -0.95, z: 0.7, w: 1.15, d: 0.7, h: 0.07 },
-  { key: 'rename', label: 'Rename', role: 'rename', description: 'Register renaming and dependency tracking.', x: 0.15, z: -1.05, w: 0.95, d: 0.7, h: 0.07 },
-  { key: 'scheduler', label: 'Scheduler', role: 'scheduler', description: 'Out-of-order issue queues.', x: 0.15, z: -0.25, w: 0.95, d: 0.7, h: 0.07 },
-  { key: 'rob', label: 'ROB', role: 'rob', description: 'Reorder buffer — in-order commit.', x: 0.15, z: 0.6, w: 0.95, d: 0.85, h: 0.07 },
-  { key: 'alu', label: 'Integer ALUs', role: 'alu', description: 'Integer execution ports.', x: 1.15, z: -0.95, w: 0.95, d: 0.85, h: 0.07 },
-  { key: 'agu', label: 'AGUs', role: 'agu', description: 'Address generation for loads and stores.', x: 1.15, z: 0.0, w: 0.95, d: 0.7, h: 0.07 },
-  { key: 'fpu', label: 'FPU / SIMD', role: 'fpu', description: 'Floating-point and vector execution.', x: 1.15, z: 0.85, w: 0.95, d: 0.7, h: 0.07 },
-  { key: 'l1d', label: 'L1 Data', role: 'l1d', description: 'L1 data cache.', x: -0.15, z: 1.15, w: 1.4, d: 0.55, h: 0.07 },
-  { key: 'tlb', label: 'TLBs', role: 'tlb', description: 'Instruction and data translation lookaside buffers.', x: 1.15, z: 1.2, w: 0.95, d: 0.45, h: 0.06 },
-  { key: 'branch', label: 'Branch Unit', role: 'branch', description: 'Branch resolution and mispredict recovery.', x: -1.05, z: 1.2, w: 0.7, d: 0.45, h: 0.06 }
+  { key: 'l1i', label: 'L1 Instruction', shortLabel: 'L1I', role: 'l1i', description: 'L1 instruction cache — feeds the frontend.', x: -0.95, z: -1.05, w: 1.15, d: 0.85, h: 0.07 },
+  { key: 'frontend', label: 'Frontend', shortLabel: 'FE', role: 'frontend', description: 'Fetch and branch prediction.', x: -0.95, z: -0.15, w: 1.15, d: 0.7, h: 0.07 },
+  { key: 'decode', label: 'Decode', shortLabel: 'DEC', role: 'decode', description: 'Instruction decode / micro-op generation.', x: -0.95, z: 0.7, w: 1.15, d: 0.7, h: 0.07 },
+  { key: 'rename', label: 'Rename', shortLabel: 'REN', role: 'rename', description: 'Register renaming and dependency tracking.', x: 0.15, z: -1.05, w: 0.95, d: 0.7, h: 0.07 },
+  { key: 'scheduler', label: 'Scheduler', shortLabel: 'SCH', role: 'scheduler', description: 'Out-of-order issue queues.', x: 0.15, z: -0.25, w: 0.95, d: 0.7, h: 0.07 },
+  { key: 'rob', label: 'ROB', shortLabel: 'ROB', role: 'rob', description: 'Reorder buffer — in-order commit.', x: 0.15, z: 0.6, w: 0.95, d: 0.85, h: 0.07 },
+  { key: 'alu', label: 'Integer ALUs', shortLabel: 'ALU', role: 'alu', description: 'Integer execution ports.', x: 1.15, z: -0.95, w: 0.95, d: 0.85, h: 0.07 },
+  { key: 'agu', label: 'AGUs', shortLabel: 'AGU', role: 'agu', description: 'Address generation for loads and stores.', x: 1.15, z: 0.0, w: 0.95, d: 0.7, h: 0.07 },
+  { key: 'fpu', label: 'FPU / SIMD', shortLabel: 'FPU', role: 'fpu', description: 'Floating-point and vector execution.', x: 1.15, z: 0.85, w: 0.95, d: 0.7, h: 0.07 },
+  { key: 'l1d', label: 'L1 Data', shortLabel: 'L1D', role: 'l1d', description: 'L1 data cache.', x: -0.15, z: 1.15, w: 1.4, d: 0.55, h: 0.07 },
+  { key: 'tlb', label: 'TLBs', shortLabel: 'TLB', role: 'tlb', description: 'Instruction and data translation lookaside buffers.', x: 1.15, z: 1.2, w: 0.95, d: 0.45, h: 0.06 },
+  { key: 'branch', label: 'Branch Unit', shortLabel: 'BR', role: 'branch', description: 'Branch resolution and mispredict recovery.', x: -1.05, z: 1.2, w: 0.7, d: 0.45, h: 0.06 }
 ];
 
 function link(
@@ -39,14 +40,14 @@ function link(
 }
 
 /**
- * Build a coherent N-core architecture model (4 / 8 / 16).
+ * Build a coherent N-core architecture model (4 / 8 / 16 / 32).
  * Pure data — no Three.js. Simulation and rendering both import this.
  */
 export function buildArchitecture(coreCount: CoreCount = getActiveCoreCount()): CpuArchitecture {
   const regions = buildRegions(coreCount);
   const metrics = dieMetrics(coreCount);
   const scale = metrics.coreSize / 3.35;
-  const detail = metrics.coreSize >= 1.8;
+  const detail = metrics.detail;
   const nodes = new Map<string, ArchNode>();
   const links: ArchLink[] = [];
   const cores: ArchCore[] = [];
@@ -167,7 +168,6 @@ export function buildArchitecture(coreCount: CoreCount = getActiveCoreCount()): 
     );
   }
 
-  // L3 ring + memory + IO interconnect
   const ring = ['l3-n', 'l3-e', 'l3-s', 'l3-w'];
   for (let i = 0; i < ring.length; i++) {
     const a = ring[i];
@@ -238,4 +238,18 @@ export function shortestPath(arch: CpuArchitecture, from: string, to: string): s
     }
   }
   return null;
+}
+
+/** Short label for floorplan annotation (3-level hierarchy). */
+export function shortLabelFor(node: ArchNode): string {
+  if (node.role === 'core') return node.label.replace('Core ', 'C');
+  const block = CORE_BLOCKS.find((b) => b.role === node.role && b.label === node.label);
+  if (block) return block.shortLabel;
+  switch (node.role) {
+    case 'slice': return 'L3';
+    case 'controller': return 'MEM';
+    case 'fabric': return 'FAB';
+    case 'io': return 'I/O';
+    default: return node.label.slice(0, 4).toUpperCase();
+  }
 }

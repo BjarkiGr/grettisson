@@ -7,21 +7,21 @@ export interface PathwaySystem {
   group: THREE.Group;
   setHighlight: (linkIds: string[] | null) => void;
   setVisible: (visible: boolean) => void;
+  setFloorplanHeight: (floorplan: boolean) => void;
   dispose: () => void;
 }
 
-function nodeWorldPos(arch: CpuArchitecture, nodeId: string): THREE.Vector3 | null {
+function nodeWorldPos(arch: CpuArchitecture, nodeId: string, floorplan: boolean): THREE.Vector3 | null {
   const node = arch.nodes.get(nodeId);
   if (!node) return null;
   const region = buildRegions().find((r) => r.id === node.regionId);
   if (!region) return null;
-  const y = DIE.substrateHeight + region.height + node.local.h + 0.02;
-  // Core-level node sits at region center; children use local offsets
+  const base = floorplan ? DIE.floorplanSubstrate + DIE.floorplanTile : DIE.substrateHeight + region.height;
+  const y = base + (floorplan ? 0.05 : node.local.h + 0.02);
   if (node.role === 'core' || !node.parentId) {
     if (node.role === 'core') {
       return new THREE.Vector3(region.x, y, region.z);
     }
-    // region-level uncore nodes
     return new THREE.Vector3(region.x + node.local.x, y, region.z + node.local.z);
   }
   return new THREE.Vector3(region.x + node.local.x, y, region.z + node.local.z);
@@ -31,7 +31,7 @@ function kindColor(kind: string): number {
   switch (kind) {
     case 'data': return COLORS.dataPulse;
     case 'control': return COLORS.controlPulse;
-    case 'coherency': return 0xc5c9d2;
+    case 'coherency': return COLORS.coherencyPulse;
     default: return COLORS.circuit;
   }
 }
@@ -44,40 +44,49 @@ export function createPathways(arch: CpuArchitecture): PathwaySystem {
   const group = new THREE.Group();
   group.name = 'pathways';
 
+  let floorplan = true;
   const basePositions: number[] = [];
   const baseColors: number[] = [];
   const linkIndex = new Map<string, { start: number; count: number }>();
+  const linkPolylines = new Map<string, { from: string; to: string; kind: string }>();
 
   const tmpA = new THREE.Vector3();
 
-  for (const link of arch.links) {
-    const a = nodeWorldPos(arch, link.from);
-    const b = nodeWorldPos(arch, link.to);
-    if (!a || !b) continue;
+  function rebuild(): void {
+    basePositions.length = 0;
+    baseColors.length = 0;
+    linkIndex.clear();
 
-    // Axis-aligned elbow for a chip-like route
-    tmpA.set(b.x, a.y, a.z);
-    const points = [a, tmpA.clone(), b];
-    const start = basePositions.length / 3;
-    const color = new THREE.Color(kindColor(link.kind));
+    for (const link of arch.links) {
+      const a = nodeWorldPos(arch, link.from, floorplan);
+      const b = nodeWorldPos(arch, link.to, floorplan);
+      if (!a || !b) continue;
 
-    for (let i = 0; i < points.length - 1; i++) {
-      const p0 = points[i];
-      const p1 = points[i + 1];
-      basePositions.push(p0.x, p0.y, p0.z, p1.x, p1.y, p1.z);
-      baseColors.push(color.r, color.g, color.b, color.r, color.g, color.b);
+      tmpA.set(b.x, a.y, a.z);
+      const points = [a, tmpA.clone(), b];
+      const start = basePositions.length / 3;
+      const color = new THREE.Color(kindColor(link.kind));
+
+      for (let i = 0; i < points.length - 1; i++) {
+        const p0 = points[i];
+        const p1 = points[i + 1];
+        basePositions.push(p0.x, p0.y, p0.z, p1.x, p1.y, p1.z);
+        baseColors.push(color.r, color.g, color.b, color.r, color.g, color.b);
+      }
+      linkIndex.set(link.id, { start, count: (points.length - 1) * 2 });
+      linkPolylines.set(link.id, { from: link.from, to: link.to, kind: link.kind });
     }
-    linkIndex.set(link.id, { start, count: (points.length - 1) * 2 });
+
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(basePositions, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(baseColors, 3));
+    geo.computeBoundingSphere();
   }
 
   const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(basePositions, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(baseColors, 3));
-
   const mat = new THREE.LineBasicMaterial({
     vertexColors: true,
     transparent: true,
-    opacity: 0.22,
+    opacity: 0.18,
     depthWrite: false,
     blending: THREE.AdditiveBlending
   });
@@ -85,8 +94,7 @@ export function createPathways(arch: CpuArchitecture): PathwaySystem {
   lines.renderOrder = 5;
   group.add(lines);
 
-  // Highlight overlay (same topology, brighter)
-  const hiGeo = geo.clone();
+  const hiGeo = new THREE.BufferGeometry();
   const hiMat = new THREE.LineBasicMaterial({
     color: COLORS.circuit,
     transparent: true,
@@ -98,21 +106,19 @@ export function createPathways(arch: CpuArchitecture): PathwaySystem {
   hiLines.renderOrder = 6;
   group.add(hiLines);
 
-  // Draw range helper: hide all then show selected link segments
-  const totalVerts = basePositions.length / 3;
+  rebuild();
 
   return {
     group,
     setHighlight(linkIds: string[] | null) {
       if (!linkIds || linkIds.length === 0) {
         hiMat.opacity = 0;
-        mat.opacity = 0.22;
+        mat.opacity = floorplan ? 0.2 : 0.18;
         return;
       }
       mat.opacity = 0.1;
       hiMat.opacity = 0.85;
 
-      // Rebuild highlight geometry from selected links only
       const pos: number[] = [];
       for (const id of linkIds) {
         const info = linkIndex.get(id);
@@ -124,16 +130,21 @@ export function createPathways(arch: CpuArchitecture): PathwaySystem {
       }
       hiGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       hiGeo.computeBoundingSphere();
-      void totalVerts;
     },
     setVisible(visible: boolean) {
       group.visible = visible;
+    },
+    setFloorplanHeight(useFloor: boolean) {
+      floorplan = useFloor;
+      rebuild();
+      mat.opacity = floorplan ? 0.2 : 0.18;
     },
     dispose() {
       geo.dispose();
       mat.dispose();
       hiGeo.dispose();
       hiMat.dispose();
+      void linkPolylines;
     }
   };
 }
