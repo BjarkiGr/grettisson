@@ -13,7 +13,8 @@ const required = [
   'source/sim/engine.ts',
   'source/sim/isa.ts',
   'source/sim/memory.ts',
-  'source/sim/core/pipeline.ts'
+  'source/sim/core/pipeline.ts',
+  'source/sim/explain.ts'
 ];
 
 let failed = false;
@@ -31,6 +32,14 @@ for (const rel of required) {
   }
   if (rel.endsWith('pipeline.ts') && !src.includes('export class CorePipeline')) {
     console.error('FAIL: CorePipeline missing');
+    failed = true;
+  }
+  if (rel.endsWith('explain.ts') && !src.includes('export function explainOp')) {
+    console.error('FAIL: explainOp missing');
+    failed = true;
+  }
+  if (rel.endsWith('engine.ts') && !src.includes('nodePayload')) {
+    console.error('FAIL: snapshot missing nodePayload');
     failed = true;
   }
   if (src.includes('from \'three\'') || src.includes('from "three"')) {

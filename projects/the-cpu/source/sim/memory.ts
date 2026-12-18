@@ -63,17 +63,56 @@ export class Cache {
   }
 }
 
+export interface MemAccess {
+  core: number;
+  addr: number;
+  value: number;
+  instruction: boolean;
+  write: boolean;
+  hitL1: boolean;
+  hitL3: boolean;
+}
+
 export class MemorySystem {
   readonly dram: Uint32Array;
   readonly l3: Cache;
   readonly l1i: Cache[];
   readonly l1d: Cache[];
+  lastAccess: MemAccess | null = null;
+  lastByCore: Array<MemAccess | null>;
+  lastDataByCore: Array<MemAccess | null>;
+  /** Cores that completed a data access since the last consumeFreshData(). */
+  private freshData = new Set<number>();
 
   constructor(coreCount: number, dramWords = 65536) {
     this.dram = new Uint32Array(dramWords);
     this.l3 = new Cache('L3', 256, 64);
     this.l1i = Array.from({ length: coreCount }, (_, i) => new Cache(`L1I-${i}`, 64, 64));
     this.l1d = Array.from({ length: coreCount }, (_, i) => new Cache(`L1D-${i}`, 64, 64));
+    this.lastByCore = Array.from({ length: coreCount }, () => null);
+    this.lastDataByCore = Array.from({ length: coreCount }, () => null);
+  }
+
+  private record(access: MemAccess): void {
+    this.lastAccess = access;
+    this.lastByCore[access.core] = access;
+    if (!access.instruction) {
+      this.lastDataByCore[access.core] = access;
+      this.freshData.add(access.core);
+    }
+  }
+
+  consumeFreshData(core: number): MemAccess | null {
+    if (!this.freshData.has(core)) return null;
+    this.freshData.delete(core);
+    return this.lastDataByCore[core];
+  }
+
+  clearAccessLog(): void {
+    this.lastAccess = null;
+    this.lastByCore.fill(null);
+    this.lastDataByCore.fill(null);
+    this.freshData.clear();
   }
 
   private lineWords(addr: number): Uint32Array {
@@ -86,7 +125,9 @@ export class MemorySystem {
     const l1Lookup = l1.lookup(addr);
     if (l1Lookup.hit) {
       const off = Math.floor((addr % 64) / 4);
-      return { value: l1Lookup.line.data[off], hitL1: true, hitL3: true };
+      const value = l1Lookup.line.data[off];
+      this.record({ core, addr, value, instruction, write: false, hitL1: true, hitL3: true });
+      return { value, hitL1: true, hitL3: true };
     }
 
     const l3Lookup = this.l3.lookup(addr);
@@ -97,7 +138,9 @@ export class MemorySystem {
     const words = this.l3.lookup(addr).line.data;
     l1.fill(addr, words);
     const off = Math.floor((addr % 64) / 4);
-    return { value: words[off] ?? 0, hitL1: false, hitL3 };
+    const value = words[off] ?? 0;
+    this.record({ core, addr, value, instruction, write: false, hitL1: false, hitL3 });
+    return { value, hitL1: false, hitL3 };
   }
 
   writeWord(core: number, addr: number, value: number): { hitL1: boolean; hitL3: boolean } {
@@ -121,6 +164,15 @@ export class MemorySystem {
     l3line.data[Math.floor((addr % 64) / 4)] = value >>> 0;
     l3line.dirty = true;
 
+    this.record({
+      core,
+      addr,
+      value: value >>> 0,
+      instruction: false,
+      write: true,
+      hitL1,
+      hitL3
+    });
     return { hitL1, hitL3 };
   }
 }

@@ -6,7 +6,7 @@ Interactive CPU architecture experience for grettisson.is — orthographic floor
 
 ## Status
 
-**Live** — floorplan redesign (review).
+**Live** — floorplan with live simulation data (review).
 
 ### Shipped
 
@@ -19,7 +19,8 @@ Interactive CPU architecture experience for grettisson.is — orthographic floor
 7. Advanced viz — die / exploded / thermal / signals  
 8. Workloads + live stats — presets, IPC, hit rates  
 9. Polish & scale — 4 / 8 / 16 / 32 cores  
-10. **Floorplan redesign** — orthographic top-down architectural plan as default (16-core 4×4), labeled hierarchy, denser routing, sim-tied activity; cinematic 3D kept as secondary view
+10. **Floorplan redesign** — orthographic top-down architectural plan as default (16-core 4×4), labeled hierarchy, denser routing, sim-tied activity; cinematic 3D kept as secondary view  
+11. **Live data** — pulses and blocks show real instruction payloads, addresses, and register results; narration explains the current operation
 
 ## Stack
 

@@ -95,7 +95,7 @@ export function createIntro(options: {
     die.circuits.setBrightness(viewStyle === 'floorplan' ? 0.72 : 0.55);
     die.setAllRegionsAlive(1);
     if (viewStyle === 'floorplan') {
-      rig.fitToDie(die.dieWidth, die.dieDepth, 0.9);
+      rig.fitToDie(die.dieWidth, die.dieDepth, 0.8);
     } else {
       rig.setFromSpherical(to.radius, to.phi, to.theta);
     }
@@ -109,7 +109,7 @@ export function createIntro(options: {
   }
 
   if (viewStyle === 'floorplan') {
-    rig.fitToDie(die.dieWidth, die.dieDepth, 0.9);
+    rig.fitToDie(die.dieWidth, die.dieDepth, 0.8);
   }
 
   return {
@@ -150,7 +150,7 @@ export function createIntro(options: {
           if (viewStyle === 'cinematic') {
             rig.setFromSpherical(from.radius, from.phi, from.theta);
           } else {
-            rig.fitToDie(die.dieWidth, die.dieDepth, 0.82 + e * 0.08);
+            rig.fitToDie(die.dieWidth, die.dieDepth, 0.72 + e * 0.08);
           }
           break;
         }
@@ -180,7 +180,7 @@ export function createIntro(options: {
           if (viewStyle === 'cinematic') {
             rig.setFromSpherical(to.radius, to.phi, to.theta + (1 - e) * 0.04);
           } else {
-            rig.fitToDie(die.dieWidth, die.dieDepth, 0.88 + e * 0.02);
+            rig.fitToDie(die.dieWidth, die.dieDepth, 0.78 + e * 0.02);
           }
           break;
         }

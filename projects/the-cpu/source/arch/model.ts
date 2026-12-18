@@ -14,18 +14,18 @@ const CORE_BLOCKS: Array<{
   d: number;
   h: number;
 }> = [
-  { key: 'l1i', label: 'L1 Instruction', shortLabel: 'L1I', role: 'l1i', description: 'L1 instruction cache — feeds the frontend.', x: -0.95, z: -1.05, w: 1.15, d: 0.85, h: 0.07 },
-  { key: 'frontend', label: 'Frontend', shortLabel: 'FE', role: 'frontend', description: 'Fetch and branch prediction.', x: -0.95, z: -0.15, w: 1.15, d: 0.7, h: 0.07 },
-  { key: 'decode', label: 'Decode', shortLabel: 'DEC', role: 'decode', description: 'Instruction decode / micro-op generation.', x: -0.95, z: 0.7, w: 1.15, d: 0.7, h: 0.07 },
-  { key: 'rename', label: 'Rename', shortLabel: 'REN', role: 'rename', description: 'Register renaming and dependency tracking.', x: 0.15, z: -1.05, w: 0.95, d: 0.7, h: 0.07 },
-  { key: 'scheduler', label: 'Scheduler', shortLabel: 'SCH', role: 'scheduler', description: 'Out-of-order issue queues.', x: 0.15, z: -0.25, w: 0.95, d: 0.7, h: 0.07 },
-  { key: 'rob', label: 'ROB', shortLabel: 'ROB', role: 'rob', description: 'Reorder buffer — in-order commit.', x: 0.15, z: 0.6, w: 0.95, d: 0.85, h: 0.07 },
+  { key: 'l1i', label: 'L1 Instruction', shortLabel: 'L1 Inst', role: 'l1i', description: 'L1 instruction cache — feeds the frontend.', x: -0.95, z: -1.05, w: 1.15, d: 0.85, h: 0.07 },
+  { key: 'frontend', label: 'Frontend', shortLabel: 'Frontend', role: 'frontend', description: 'Fetch and branch prediction.', x: -0.95, z: -0.15, w: 1.15, d: 0.7, h: 0.07 },
+  { key: 'decode', label: 'Decode', shortLabel: 'Decode', role: 'decode', description: 'Instruction decode / micro-op generation.', x: -0.95, z: 0.7, w: 1.15, d: 0.7, h: 0.07 },
+  { key: 'rename', label: 'Rename', shortLabel: 'Rename', role: 'rename', description: 'Register renaming and dependency tracking.', x: 0.15, z: -1.05, w: 0.95, d: 0.7, h: 0.07 },
+  { key: 'scheduler', label: 'Scheduler', shortLabel: 'Scheduler', role: 'scheduler', description: 'Out-of-order issue queues.', x: 0.15, z: -0.25, w: 0.95, d: 0.7, h: 0.07 },
+  { key: 'rob', label: 'Reorder Buffer', shortLabel: 'ROB', role: 'rob', description: 'Reorder buffer — in-order commit.', x: 0.15, z: 0.6, w: 0.95, d: 0.85, h: 0.07 },
   { key: 'alu', label: 'Integer ALUs', shortLabel: 'ALU', role: 'alu', description: 'Integer execution ports.', x: 1.15, z: -0.95, w: 0.95, d: 0.85, h: 0.07 },
-  { key: 'agu', label: 'AGUs', shortLabel: 'AGU', role: 'agu', description: 'Address generation for loads and stores.', x: 1.15, z: 0.0, w: 0.95, d: 0.7, h: 0.07 },
+  { key: 'agu', label: 'Address Generation', shortLabel: 'AGU', role: 'agu', description: 'Address generation for loads and stores.', x: 1.15, z: 0.0, w: 0.95, d: 0.7, h: 0.07 },
   { key: 'fpu', label: 'FPU / SIMD', shortLabel: 'FPU', role: 'fpu', description: 'Floating-point and vector execution.', x: 1.15, z: 0.85, w: 0.95, d: 0.7, h: 0.07 },
-  { key: 'l1d', label: 'L1 Data', shortLabel: 'L1D', role: 'l1d', description: 'L1 data cache.', x: -0.15, z: 1.15, w: 1.4, d: 0.55, h: 0.07 },
+  { key: 'l1d', label: 'L1 Data', shortLabel: 'L1 Data', role: 'l1d', description: 'L1 data cache.', x: -0.15, z: 1.15, w: 1.4, d: 0.55, h: 0.07 },
   { key: 'tlb', label: 'TLBs', shortLabel: 'TLB', role: 'tlb', description: 'Instruction and data translation lookaside buffers.', x: 1.15, z: 1.2, w: 0.95, d: 0.45, h: 0.06 },
-  { key: 'branch', label: 'Branch Unit', shortLabel: 'BR', role: 'branch', description: 'Branch resolution and mispredict recovery.', x: -1.05, z: 1.2, w: 0.7, d: 0.45, h: 0.06 }
+  { key: 'branch', label: 'Branch Unit', shortLabel: 'Branch', role: 'branch', description: 'Branch resolution and mispredict recovery.', x: -1.05, z: 1.2, w: 0.7, d: 0.45, h: 0.06 }
 ];
 
 function link(
@@ -246,10 +246,10 @@ export function shortLabelFor(node: ArchNode): string {
   const block = CORE_BLOCKS.find((b) => b.role === node.role && b.label === node.label);
   if (block) return block.shortLabel;
   switch (node.role) {
-    case 'slice': return 'L3';
-    case 'controller': return 'MEM';
-    case 'fabric': return 'FAB';
-    case 'io': return 'I/O';
-    default: return node.label.slice(0, 4).toUpperCase();
+    case 'slice': return node.label.replace('L3 Cache ', 'L3 ');
+    case 'controller': return node.label.replace('Memory Controller ', 'DRAM ');
+    case 'fabric': return 'Fabric';
+    case 'io': return node.label.replace('I/O Complex ', 'I/O ');
+    default: return node.label;
   }
 }

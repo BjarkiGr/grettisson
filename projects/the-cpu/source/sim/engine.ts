@@ -1,9 +1,10 @@
 import { buildArchitecture } from '../arch/model';
 import type { CpuArchitecture } from '../arch/types';
 import { getActiveCoreCount, type CoreCount } from '../cpu/layout';
-import { CorePipeline, type CoreSnapshot } from './core/pipeline';
-import { defaultWorkload, type Instruction } from './isa';
-import { MemorySystem } from './memory';
+import { CorePipeline, type CoreSnapshot, type SimEvent } from './core/pipeline';
+import { formatHex, formatVal, shortPayload } from './explain';
+import { defaultWorkload, encodeLabel, type Instruction } from './isa';
+import { MemorySystem, type MemAccess } from './memory';
 
 export type SimSpeed = 0.25 | 1 | 4 | 16 | 64;
 
@@ -18,6 +19,11 @@ export interface SimSignal {
   /** 0–1 progress along the link for viz. */
   t: number;
   coreId: number;
+  /** Short live payload from the sim (instruction, value, address). */
+  payload: string;
+  instruction?: string;
+  addr?: number;
+  value?: number;
 }
 
 export interface SimStats {
@@ -39,8 +45,13 @@ export interface SimSnapshot {
   cores: CoreSnapshot[];
   /** Arch node id → activity 0–1 (includes uncore). */
   nodeActivity: Record<string, number>;
+  /** Arch node id → live payload text from the current sim state. */
+  nodePayload: Record<string, string>;
   /** Transient signals for electrical viz (Phase 4). */
   signals: SimSignal[];
+  /** Events produced on the latest cycle, for narration. */
+  events: SimEvent[];
+  lastAccess: MemAccess | null;
   l3: { hits: number; misses: number };
   dramWrites: number;
   stats: SimStats;
@@ -81,12 +92,15 @@ export class Simulator {
     this.accum = 0;
     this.signals = [];
     this.dramWrites = 0;
+    this.mem.clearAccessLog();
     // Stagger cores slightly so the die doesn't blink in lockstep
     for (const core of this.cores) {
       core.reset(this.program);
       for (let i = 0; i < core.id * 3; i++) core.tick();
     }
     this.cycle = 0;
+    this.signals = [];
+    this.mem.clearAccessLog();
   }
 
   setPlaying(playing: boolean): void {
@@ -124,26 +138,72 @@ export class Simulator {
   }
 
   private emitSignals(): void {
+    const detail = (this.arch.cores[0]?.componentIds.length ?? 1) > 1;
     for (const core of this.cores) {
       const snap = core.snapshot();
       for (const op of snap.inFlight) {
-        const link = this.stageLink(core.id, op.stage);
+        const link = this.stageLink(core.id, op.stage, op.insn.op, detail);
         if (!link) continue;
         this.signals.push({
           linkId: link.id,
           kind: link.kind,
           t: 0,
-          coreId: core.id
+          coreId: core.id,
+          payload: shortPayload(op),
+          instruction: encodeLabel(op.insn),
+          addr: op.addr ?? op.pc * 4,
+          value: op.memValue ?? op.result
         });
       }
-      // L1D miss → L3 traffic
-      if ((snap.blockActivity.l1d ?? 0) > 0.5 && this.mem.l1d[core.id].stats.misses > 0) {
-        const l3 = core.id < 2 ? 'l3-n' : 'l3-s';
+
+      const access = this.mem.consumeFreshData(core.id);
+      if (access && !access.hitL1) {
+        const l3 = this.l3ForCore(core.id);
+        const fill = access.hitL3 ? 'L3 hit' : 'DRAM fill';
         this.signals.push({
           linkId: `core-${core.id}-${l3}-d`,
           kind: 'data',
           t: 0,
-          coreId: core.id
+          coreId: core.id,
+          payload: `${access.write ? 'ST' : 'LD'} ${formatHex(access.addr)}=${formatVal(access.value)} ${fill}`,
+          addr: access.addr,
+          value: access.value
+        });
+        if (!access.hitL3) {
+          const memLink = l3 === 'l3-s' || l3 === 'l3-e' ? 'mem-s-l3' : 'mem-n-l3';
+          this.signals.push({
+            linkId: memLink,
+            kind: 'data',
+            t: 0,
+            coreId: core.id,
+            payload: `DRAM ${formatHex(access.addr)}=${formatVal(access.value)}`,
+            addr: access.addr,
+            value: access.value
+          });
+        }
+      }
+
+      const ifetch = snap.inFlight.find((op) => op.stage === 'fetch' && op.fetchHitL1 === false);
+      if (ifetch) {
+        const l3 = this.l3ForCore(core.id);
+        this.signals.push({
+          linkId: `core-${core.id}-${l3}-i`,
+          kind: 'data',
+          t: 0,
+          coreId: core.id,
+          payload: `I$ fill PC ${ifetch.pc} ${formatHex(ifetch.pc * 4)}`,
+          instruction: encodeLabel(ifetch.insn),
+          addr: ifetch.pc * 4
+        });
+      }
+
+      if (snap.events.some((e) => e.explain.includes('branch is taken') || e.explain.includes('jumped'))) {
+        this.signals.push({
+          linkId: `core-${core.id}-fabric-coh`,
+          kind: 'coherency',
+          t: 0,
+          coreId: core.id,
+          payload: `redirect PC ${snap.pc}`
         });
       }
     }
@@ -151,18 +211,36 @@ export class Simulator {
     if (this.signals.length > 120) this.signals.splice(0, this.signals.length - 120);
   }
 
-  private stageLink(coreId: number, stage: string): { id: string; kind: SimSignal['kind'] } | null {
+  private l3ForCore(coreId: number): string {
+    const cols = Math.ceil(Math.sqrt(this.cores.length));
+    const rows = Math.ceil(this.cores.length / cols);
+    const row = Math.floor(coreId / cols);
+    return row < rows / 2 ? 'l3-n' : 'l3-s';
+  }
+
+  private stageLink(
+    coreId: number,
+    stage: string,
+    opcode: string,
+    detail: boolean
+  ): { id: string; kind: SimSignal['kind'] } | null {
     const p = `core-${coreId}`;
+    if (!detail) {
+      return { id: `${p}-fabric-coh`, kind: stage === 'execute' ? 'control' : 'data' };
+    }
     switch (stage) {
       case 'fetch':
         return { id: `${p}-fetch`, kind: 'data' };
       case 'decode':
         return { id: `${p}-fe-dec`, kind: 'data' };
       case 'execute':
+        if (opcode === 'LD' || opcode === 'ST') return { id: `${p}-sch-agu`, kind: 'data' };
+        if (opcode === 'BEQ' || opcode === 'BNE' || opcode === 'JMP') return { id: `${p}-fe-br`, kind: 'control' };
         return { id: `${p}-sch-alu`, kind: 'data' };
       case 'memory':
         return { id: `${p}-agu-l1d`, kind: 'data' };
       case 'writeback':
+        if (opcode === 'LD' || opcode === 'ST') return { id: `${p}-l1d-rob`, kind: 'data' };
         return { id: `${p}-alu-rob`, kind: 'data' };
       default:
         return { id: `${p}-sch-rob`, kind: 'control' };
@@ -177,15 +255,23 @@ export class Simulator {
   snapshot(): SimSnapshot {
     const cores = this.cores.map((c) => c.snapshot());
     const nodeActivity: Record<string, number> = {};
+    const nodePayload: Record<string, string> = {};
+    const events: SimEvent[] = [];
 
     for (const core of cores) {
       nodeActivity[`core-${core.id}`] = core.halted && core.inFlight.length === 0 ? 0.05 : 0.35;
+      if (core.blockPayload.core) nodePayload[`core-${core.id}`] = core.blockPayload.core;
       for (const [block, value] of Object.entries(core.blockActivity)) {
         nodeActivity[`core-${core.id}-${block}`] = value;
         if (value > 0) {
           nodeActivity[`core-${core.id}`] = Math.max(nodeActivity[`core-${core.id}`], value * 0.6);
         }
       }
+      for (const [block, text] of Object.entries(core.blockPayload)) {
+        if (block === 'core') continue;
+        nodePayload[`core-${core.id}-${block}`] = text;
+      }
+      events.push(...core.events);
     }
 
     // Uncore activity from recent signals / cache traffic
@@ -204,6 +290,20 @@ export class Simulator {
     nodeActivity['io-w'] = 0.05;
     nodeActivity['io-e'] = 0.05;
 
+    const last = this.mem.lastAccess;
+    if (last) {
+      const tag = `${last.write ? 'ST' : last.instruction ? 'I$' : 'LD'} ${formatHex(last.addr)}=${formatVal(last.value)}`;
+      const hit = last.hitL1 ? 'L1 hit' : last.hitL3 ? 'L3 hit' : 'DRAM';
+      if (!last.hitL1) {
+        const l3 = this.l3ForCore(last.core);
+        nodePayload[l3] = `${tag} ${hit}`;
+      }
+      if (!last.hitL3 && !last.hitL1) {
+        nodePayload[this.l3ForCore(last.core) === 'l3-s' ? 'mem-s' : 'mem-n'] = tag;
+      }
+      if (!last.hitL1) nodePayload.fabric = tag;
+    }
+
     const retired = cores.reduce((n, c) => n + c.retired, 0);
     let l1iHits = 0;
     let l1iMisses = 0;
@@ -221,7 +321,10 @@ export class Simulator {
       controls: { ...this.controls },
       cores,
       nodeActivity,
+      nodePayload,
       signals: this.signals.map((s) => ({ ...s })),
+      events,
+      lastAccess: this.mem.lastAccess ? { ...this.mem.lastAccess } : null,
       l3: { hits: this.mem.l3.stats.hits, misses: this.mem.l3.stats.misses },
       dramWrites: this.dramWrites,
       workloadId: this.workloadId,
