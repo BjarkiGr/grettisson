@@ -87,25 +87,21 @@ The guest places the call number in `r0` and arguments in `r1` onward, then exec
 
 ## Desktop and shell
 
-The desktop is 320×200. The kernel clears a graphite wallpaper, draws labelled application icons, a taskbar with START and a clock, application windows, and a pointer. Clicking an icon opens a GOTHAM window. START opens the application menu. Taskbar buttons switch open windows. The window X closes the focused window.
+The desktop is 320×200. The kernel draws a graphite grid wallpaper, labelled application icons, a taskbar with START, running apps, clock, and power, application windows, menus, notifications, and a pointer. Every desktop pixel is a BAT-VISION command issued by the kernel.
 
-The kernel copies Enter to the shell mailbox at `0x00038508`. The machine then runs the full command against the live BATVAULT filesystem.
+The kernel owns window hit-testing, focus, move, minimise, maximise, and close. Application content is prepared by host-assisted services in `engine/gotham.js` after the kernel writes mailboxes. Those services write text buffers that the kernel then draws. Calculator arithmetic is requested through `0x00038520` and executed by WAYNE-32.
 
 | Command | Behaviour |
 | --- | --- |
-| HELP, INFO | Lists the advertised commands. |
-| LS | Lists the current directory. |
-| CD | Changes directory. |
-| CAT | Prints a file. |
-| MKDIR | Creates a directory. |
-| WRITE | Writes the remaining words to a file. |
-| DELETE | Removes a file or empty directory entry. |
-| RUN | Loads a file as a guest image, compiling BATScript source when the file is text. |
-| CLEAR | Clears the console. |
-| REBOOT | Restarts firmware from the current disk. |
-| SHUTDOWN | Powers the machine off. The SHUTDOWN button on BATBOARD and BATMONITOR does the same. |
+| HELP, INFO | Lists commands or prints system information. |
+| LS, PWD, CD | Lists, prints, or changes the current directory. |
+| CAT, MKDIR, TOUCH, WRITE | Reads or creates BATVAULT entries. Quoted WRITE strings keep spaces. |
+| DELETE, RENAME, COPY, MOVE | Changes BATVAULT entries. Directories must be empty before DELETE. |
+| RUN, PS, KILL | Starts, lists, or stops guest processes. |
+| MEM, CPU, DISK, GPU | Prints live machine information. |
+| CLEAR, REBOOT, SHUTDOWN | Clears the console, restarts firmware, or powers the machine off. |
 
-Desktop icons `T C F E P M S` open the terminal, calculator, file manager, editor, process list, machine status, and shutdown prompt. BATVAULT starts with files `README` and `KERNEL`.
+Desktop icons open Terminal, Calculator, BATVAULT Explorer, WAYNE Editor, Process Manager, System Monitor, Hardware Explorer, WAYNE LABS, Settings, and Help. BATVAULT starts with files `README` and `KERNEL`. Settings persist in `GOTHAM.CFG`. File data occupies a full sector span, and boot relocates any file that would overlap a rewritten `KERNEL` image.
 
 ## Graphics path
 

@@ -143,7 +143,7 @@ export class MachineClient {
     }
     if (!attached.powered) {
       const snap = await loadState('machine');
-      if (snap?.powered && snap.version >= 3 && !snap.fault) {
+      if (snap?.powered && snap.version >= 4 && !snap.fault) {
         await this.command(CMD.LOAD_STATE, snap);
         this.state = await this.command(CMD.ATTACH);
       }
@@ -169,8 +169,8 @@ export class MachineClient {
   resume() { return this.command(CMD.RESUME); }
   step() { return this.command(CMD.STEP); }
   reset() { return this.command(CMD.RESET); }
-  key(code) { return this.command(CMD.KEY, { code }); }
-  pointer(x, y, buttons) { return this.command(CMD.POINTER, { x, y, buttons }); }
+  key(code, mods = 0) { return this.command(CMD.KEY, { code, mods }); }
+  pointer(x, y, buttons, wheel = 0) { return this.command(CMD.POINTER, { x, y, buttons, wheel }); }
   inspect(id, extra = {}) { return this.command(CMD.INSPECT_COMPONENT, { id, ...extra }); }
   inspectMemory(addr, length) { return this.command(CMD.INSPECT_MEMORY, { addr, length }); }
   manifest() { return this.command(CMD.INSPECT_MANIFEST); }

@@ -79,7 +79,7 @@ for (const [rel, target] of redirects) {
 
 const hub = read('projects/batcomputer/index.html');
 check('hub names BATCOMPUTER', hub.includes('BATCOMPUTER'));
-check('hub shows the site version', hub.includes('v1.5.0') && read('projects/batcomputer/js/version.js').includes("VERSION = '1.5.0'"));
+check('hub shows the site version', hub.includes('v1.6.0') && read('projects/batcomputer/js/version.js').includes("VERSION = '1.6.0'"));
 check('shared chrome publishes the site version', read('projects/batcomputer/js/chrome.js').includes('VERSION_LABEL'));
 check('hub has POWER ON', hub.includes('POWER ON BATCOMPUTER'));
 check('hub has SHUTDOWN', hub.includes('id="power-off"') && hub.includes('SHUTDOWN'));

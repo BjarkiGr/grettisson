@@ -31,20 +31,23 @@
 
     <section class="panel">
       <h2>2. Use the desktop</h2>
-      <p>Click the monitor first so it can receive keys. Then click an icon.</p>
+      <p>Click the monitor first so it can receive keys. An amber outline means the monitor has focus. Then click an icon or START.</p>
       <table class="doc-table">
         <thead><tr><th>Icon</th><th>What it opens</th><th>How to use it</th></tr></thead>
         <tbody>
-          <tr><td>T</td><td>Terminal</td><td>Type a command and press Enter.</td></tr>
-          <tr><td>C</td><td>Calculator</td><td>Type digits and <code>+ - * /</code>. Press Enter or <code>=</code>.</td></tr>
-          <tr><td>F</td><td>File manager</td><td>Use arrow keys or W/S to move. Press Enter to open.</td></tr>
-          <tr><td>E</td><td>Editor</td><td>Type to edit README. Press Enter to save.</td></tr>
-          <tr><td>P</td><td>Process list</td><td>Shows guest programs that have been started.</td></tr>
-          <tr><td>M</td><td>Machine status</td><td>Shows boot stage, program counter, and CPU mode.</td></tr>
-          <tr><td>S</td><td>Shutdown</td><td>Press Enter or Y to power off.</td></tr>
+          <tr><td>TERM</td><td>Terminal</td><td>Type a command and press Enter. Up and Down walk history.</td></tr>
+          <tr><td>CALC</td><td>Calculator</td><td>Type an expression with <code>+ - * / ( )</code>. Press Enter or <code>=</code>. WAYNE-32 performs the arithmetic.</td></tr>
+          <tr><td>FILE</td><td>BATVAULT Explorer</td><td>Enter opens a file. <code>N</code> creates a folder. <code>D</code> creates a document. Delete removes the selection.</td></tr>
+          <tr><td>EDIT</td><td>WAYNE Editor</td><td>Type to edit. Ctrl+S then Y saves to BATVAULT.</td></tr>
+          <tr><td>PROC</td><td>Process Manager</td><td>Shows guest programs. <code>K</code> stops the latest guest.</td></tr>
+          <tr><td>MON</td><td>System Monitor</td><td>Shows live CPU, RAM, GPU, disk, and simulated thermal values.</td></tr>
+          <tr><td>HARD</td><td>Hardware Explorer</td><td>Inspects live components. Enter opens the matching laboratory.</td></tr>
+          <tr><td>LABS</td><td>WAYNE LABS</td><td><code>C</code> compiles BATScript, <code>R</code> runs it, <code>S</code> saves PROGRAM.BAT.</td></tr>
+          <tr><td>SET</td><td>Settings</td><td>Enter cycles a setting. <code>S</code> saves GOTHAM.CFG.</td></tr>
+          <tr><td>HELP</td><td>Help</td><td>Shows desktop and application instructions.</td></tr>
         </tbody>
       </table>
-      <p>Click START to open the application menu. Click a taskbar button to switch windows. Click the window X to close the focused window.</p>
+      <p>Drag a title bar to move a window. Use <code>-</code>, <code>+</code>, and <code>X</code> to minimise, maximise, or close. Alt+Tab switches windows. Alt+F4 closes the focused window. Ctrl+Esc opens START. Escape closes menus. Right-click the desktop for a short menu.</p>
     </section>
 
     <section class="panel">
@@ -54,16 +57,14 @@
         <thead><tr><th>Command</th><th>Example</th><th>Result</th></tr></thead>
         <tbody>
           <tr><td>HELP</td><td><code>HELP</code></td><td>Lists the commands.</td></tr>
-          <tr><td>LS</td><td><code>LS</code></td><td>Lists files. The disk starts with README and KERNEL.</td></tr>
+          <tr><td>LS, PWD, CD</td><td><code>LS</code></td><td>Lists files, prints the current directory, or changes directory.</td></tr>
           <tr><td>CAT</td><td><code>CAT README</code></td><td>Prints a file.</td></tr>
-          <tr><td>MKDIR</td><td><code>MKDIR DOCS</code></td><td>Creates a directory.</td></tr>
-          <tr><td>CD</td><td><code>CD DOCS</code></td><td>Changes directory. <code>CD /</code> returns to the root.</td></tr>
-          <tr><td>WRITE</td><td><code>WRITE NOTE HELLO</code></td><td>Writes text to a file.</td></tr>
-          <tr><td>DELETE</td><td><code>DELETE NOTE</code></td><td>Removes a file.</td></tr>
-          <tr><td>RUN</td><td><code>RUN PROG</code></td><td>Runs a file. BATScript text is compiled first.</td></tr>
-          <tr><td>CLEAR</td><td><code>CLEAR</code></td><td>Clears the console.</td></tr>
-          <tr><td>REBOOT</td><td><code>REBOOT</code></td><td>Restarts the machine.</td></tr>
-          <tr><td>SHUTDOWN</td><td><code>SHUTDOWN</code></td><td>Powers the machine off.</td></tr>
+          <tr><td>MKDIR, TOUCH</td><td><code>MKDIR DOCS</code></td><td>Creates a directory or an empty file.</td></tr>
+          <tr><td>WRITE</td><td><code>WRITE NOTE "HELLO DISK"</code></td><td>Writes text to a file. Quotes keep spaces.</td></tr>
+          <tr><td>COPY, MOVE, RENAME, DELETE</td><td><code>COPY NOTE COPY1</code></td><td>Copies, moves, renames, or deletes a BATVAULT entry.</td></tr>
+          <tr><td>RUN, PS, KILL</td><td><code>RUN PROG</code></td><td>Runs a guest program, lists processes, or stops a guest.</td></tr>
+          <tr><td>MEM, CPU, DISK, GPU, INFO</td><td><code>CPU</code></td><td>Prints live machine information.</td></tr>
+          <tr><td>CLEAR, REBOOT, SHUTDOWN</td><td><code>CLEAR</code></td><td>Clears the console, restarts the machine, or powers it off.</td></tr>
         </tbody>
       </table>
     </section>

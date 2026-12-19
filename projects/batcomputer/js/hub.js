@@ -256,6 +256,18 @@ document.getElementById('preset')?.addEventListener('change', (event) => {
 
 selectComponent(selectedId);
 bindMonitor(document.getElementById('monitor'));
+getMachine().then((machine) => {
+  let lastLab = '';
+  machine.on?.('cpu-state', () => {});
+  const watchLab = () => {
+    const request = machine.state?.labRequest || machine.state?.os?.labRequest || '';
+    if (!request || request === lastLab) return;
+    lastLab = request;
+    const href = request === 'cpu' ? '/projects/batcomputer/cpu-lab/' : `/projects/batcomputer/component/?id=${encodeURIComponent(request)}`;
+    window.open(href, 'bat-component');
+  };
+  setInterval(watchLab, 400);
+});
 bindDiagnostics(document.getElementById('display-diag'));
 bindPowerControls({
   onButton: powerBtn,

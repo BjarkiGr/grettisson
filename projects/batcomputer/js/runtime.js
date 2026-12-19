@@ -64,6 +64,7 @@ export function bindMonitor(canvas) {
     client.backend = created.backend;
   });
   canvas.tabIndex = 0;
+  const modsOf = (event) => (event.shiftKey ? 1 : 0) | (event.ctrlKey ? 2 : 0) | (event.altKey ? 4 : 0) | (event.metaKey ? 8 : 0);
   const point = (event) => {
     const rect = canvas.getBoundingClientRect();
     const x = Math.floor((event.clientX - rect.left) * client.frameWidth / rect.width);
@@ -73,35 +74,49 @@ export function bindMonitor(canvas) {
   canvas.addEventListener('pointermove', (event) => {
     if (!client.state.powered) return;
     const { x, y } = point(event);
-    client.pointer(x, y, event.buttons & 1);
+    client.pointer(x, y, event.buttons);
   });
   canvas.addEventListener('pointerdown', (event) => {
     if (!client.state.powered) return;
     canvas.focus();
+    canvas.classList.add('monitor-focus');
     const { x, y } = point(event);
-    client.pointer(x, y, 1);
+    client.pointer(x, y, event.buttons || (event.button === 2 ? 2 : 1));
   });
   canvas.addEventListener('pointerup', (event) => {
     if (!client.state.powered) return;
     const { x, y } = point(event);
     client.pointer(x, y, 0);
   });
+  canvas.addEventListener('contextmenu', (event) => event.preventDefault());
+  canvas.addEventListener('wheel', (event) => {
+    if (!client.state.powered) return;
+    event.preventDefault();
+    const { x, y } = point(event);
+    client.pointer(x, y, event.buttons, event.deltaY > 0 ? 1 : -1);
+  }, { passive: false });
   canvas.addEventListener('keydown', (event) => {
     if (!client.state.powered) return;
     let code = 0;
     if (event.key === 'Enter') code = 13;
     else if (event.key === 'Backspace') code = 8;
     else if (event.key === 'Escape') code = 27;
+    else if (event.key === 'Tab') code = 9;
     else if (event.key === 'ArrowLeft') code = 37;
     else if (event.key === 'ArrowUp') code = 38;
     else if (event.key === 'ArrowRight') code = 39;
     else if (event.key === 'ArrowDown') code = 40;
+    else if (event.key === 'F1') code = 0xF1;
+    else if (event.key === 'F4') code = 115;
+    else if (event.key === 'Meta' || event.key === 'OS') code = 91;
     else if (event.ctrlKey && (event.key === 's' || event.key === 'S')) code = 19;
+    else if (event.ctrlKey && (event.key === 'z' || event.key === 'Z')) code = 26;
     else if (event.key.length === 1) code = event.key.charCodeAt(0);
     if (!code) return;
     event.preventDefault();
-    client.key(code);
+    client.key(code, modsOf(event));
   });
+  canvas.addEventListener('blur', () => canvas.classList.remove('monitor-focus'));
 
   let fpsStamp = performance.now();
   let fpsCount = 0;
@@ -161,7 +176,7 @@ export function bindDiagnostics(root) {
   const render = () => {
     const display = client.state.display || {};
     const mouse = display.mouse || client.state.mouse || {};
-    const focusNames = ['Desktop', 'Terminal', 'Calculator', 'File Manager', 'Text Editor', 'Process List', 'Machine Status', 'Shutdown'];
+    const focusNames = ['Desktop', 'Terminal', 'Calculator', 'File Manager', 'Text Editor', 'Process Manager', 'System Monitor', 'Settings', 'Hardware Explorer', 'WAYNE LABS', 'Help', 'Welcome', 'Power'];
     root.innerHTML = `
       <details class="display-diag">
         <summary>Display diagnostics</summary>

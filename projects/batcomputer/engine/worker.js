@@ -45,6 +45,7 @@ function summary() {
     irqPending: machine.cpu.irqPending,
     app: machine.ram.read(0x00038230),
     os: machine.os,
+    labRequest: machine.os?.labRequest || '',
     display: machine.displayDiagnostics(),
     gpu: machine.gpu.inspect(),
     mouse: machine.mouse.inspect(),
@@ -299,11 +300,11 @@ function handle(port, data) {
         break;
       }
       case CMD.KEY:
-        machine.key(payload.code);
+        machine.key(payload.code, payload.mods || 0);
         reply(port, id, { ok: true });
         break;
       case CMD.POINTER:
-        machine.pointer(payload.x, payload.y, payload.buttons);
+        machine.pointer(payload.x, payload.y, payload.buttons, payload.wheel || 0);
         reply(port, id, { ok: true });
         break;
       case CMD.SPAWN:

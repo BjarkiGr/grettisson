@@ -107,6 +107,8 @@ export class Machine {
     }
     this.storage.disk.set(this.firmware.bootSector, 0);
     this.storage.disk.set(this.firmware.kernelImage, 512);
+    const kernelEntry = this.storage.fs.find('KERNEL');
+    if (kernelEntry) this.storage.fs.relocateOverlaps(kernelEntry.sector, this.firmware.kernelSectors);
     try { this.storage.fs.create('KERNEL', 1, this.firmware.kernel.bytes); } catch { /* keep the booted image even if the directory is full */ }
     this.cpu.setLineMap([
       ...this.firmware.bios.lineMap,
@@ -179,12 +181,12 @@ export class Machine {
     return { steps: n, stage: this.system.stage, fault: this.fault, frame: this.gpu.frame };
   }
 
-  key(code) {
-    this.keyboard.press(code);
+  key(code, mods = 0) {
+    this.keyboard.press(code, mods);
   }
 
-  pointer(x, y, buttons) {
-    this.mouse.move(x, y, buttons);
+  pointer(x, y, buttons, wheel = 0) {
+    this.mouse.move(x, y, buttons, wheel);
   }
 
   spawn(bytes) {
@@ -195,6 +197,7 @@ export class Machine {
   }
 
   consoleText() {
+    if (this.os?.guestOut) return this.os.guestOut;
     let text = '';
     for (let i = 0; i < 240; i += 1) {
       const ch = this.ram.read(0x0003a000 + i, 1);
@@ -206,7 +209,7 @@ export class Machine {
 
   snapshot() {
     return {
-      version: 3,
+      version: 4,
       powered: this.powered,
       fault: this.fault,
       stage: this.system.stage,

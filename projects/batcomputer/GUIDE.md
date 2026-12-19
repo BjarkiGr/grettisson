@@ -6,37 +6,49 @@ This is the short guide. The same page is published at `/projects/batcomputer/gu
 
 1. Open `/projects/batcomputer/`.
 2. Press **POWER ON BATCOMPUTER**.
-3. Wait for the GOTHAM desktop: labelled icons, wallpaper, taskbar, clock, and the amber START control.
-4. Press **SHUTDOWN** when you want the machine off. BATVAULT files stay on disk.
+3. Wait for the GOTHAM desktop: wallpaper, labelled icons, taskbar, clock, and the amber START control.
+4. Click the monitor so it can receive keys. A amber outline means the monitor has focus.
+5. Press **SHUTDOWN** when you want the machine off. BATVAULT files stay on disk.
 
 The machine stays on while you open other BATCOMPUTER pages. SHUTDOWN on BATBOARD or BATMONITOR powers it off.
 
 ## Desktop
 
-Click the monitor, then click an icon.
+Click an icon, or press START.
 
 | Icon | Application |
 | --- | --- |
-| T | Terminal |
-| C | Calculator |
-| F | File manager |
-| E | Editor |
-| P | Process list |
-| M | Machine status |
-| S | Shutdown |
+| TERM | Terminal |
+| CALC | Calculator |
+| FILE | BATVAULT Explorer |
+| EDIT | WAYNE Editor |
+| PROC | Process Manager |
+| MON | System Monitor |
+| HARD | Hardware Explorer |
+| LABS | WAYNE LABS |
+| SET | Settings |
+| HELP | Help |
 
-Click START to open the application menu. Click a taskbar button to switch windows. Click the window X to close the focused window.
+Window controls: drag the title bar to move, `-` minimises, `+` maximises, `X` closes. Taskbar buttons restore open apps. Right-click the desktop for a short menu.
+
+Shortcuts: Alt+Tab switches windows, Alt+F4 closes the focused window, Ctrl+Esc or the Windows key opens START, Escape closes menus.
 
 ## Terminal
 
-`HELP`, `LS`, `CAT`, `MKDIR`, `CD`, `WRITE`, `DELETE`, `RUN`, `CLEAR`, `REBOOT`, `SHUTDOWN`.
+`HELP`, `INFO`, `LS`, `PWD`, `CD`, `CAT`, `MKDIR`, `WRITE`, `DELETE`, `RENAME`, `COPY`, `MOVE`, `TOUCH`, `RUN`, `CLEAR`, `PS`, `KILL`, `MEM`, `CPU`, `DISK`, `GPU`, `REBOOT`, `SHUTDOWN`.
+
+Quoted strings are supported, for example `WRITE NOTE "HELLO DISK"`.
+
+## Files, editor, and programs
+
+File Manager lists the current BATVAULT directory. Enter opens a file. `N` creates a folder. `D` creates a text document. Delete removes the selected entry. F1 or Ctrl+H opens context help.
+
+WAYNE Editor saves with Ctrl+S, then Y. Files stay on BATVAULT after shutdown.
+
+WAYNE LABS uses the same BATScript compiler as the studio page. `C` compiles, `R` runs, `S` saves `PROGRAM.BAT`.
 
 ## Component drawings
 
-Open `/projects/batcomputer/components/` for every component visual. On BATBOARD, click a part to see its drawing, then open the full laboratory.
+Open `/projects/batcomputer/components/` for every component visual. Hardware Explorer inside GOTHAM OS reads the same live machine state. Enter on a selected part opens that laboratory.
 
 The CPU museum is a separate exhibit. The running processor is WAYNE-32.
-
-## Programs
-
-Use WAYNE LABS to compile and run BATScript. Use BATDEBUG to pause and inspect the machine.

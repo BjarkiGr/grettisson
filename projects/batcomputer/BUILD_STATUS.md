@@ -4,7 +4,25 @@ This note records the functional-completion and visual-hardware phase. The Web W
 
 ## Site version
 
-The public BATCOMPUTER pages show **v1.5.0**. The source of that number is `projects/batcomputer/js/version.js`. Bump `VERSION` there when shipping the next visible release.
+The public BATCOMPUTER pages show **v1.6.0**. The source of that number is `projects/batcomputer/js/version.js`. Bump `VERSION` there when shipping the next visible release.
+
+## GOTHAM OS desktop overhaul
+
+GOTHAM OS now boots to a 320×200 Wayne desktop drawn entirely by the kernel through BAT-VISION: grid wallpaper, labelled icons, a taskbar, START menu, context menu, movable windows, and a pointer. Host-assisted services in `engine/gotham.js` still run filesystem, shell, and application content through kernel mailboxes. Calculator arithmetic is requested by those services and executed by WAYNE-32 ADD, SUB, MUL, and DIV.
+
+Applications: Terminal, Calculator, BATVAULT Explorer, WAYNE Editor, Process Manager, System Monitor, Settings, Hardware Explorer, WAYNE LABS, and Help. First boot shows a welcome window. Settings and files persist on BATVAULT.
+
+Automated checks:
+
+```
+node test/batcomputer-engine.mjs
+node test/batcomputer-functional.mjs
+node test/batcomputer-smoke.mjs
+node test/batcomputer-visuals.mjs
+node test/batcomputer-desktop.mjs
+```
+
+Those checks passed in this session. Browser acceptance on the local hub covered POWER ON, welcome skip, START, Terminal `HELP` and `LS`, File Manager folder creation, editor save, calculator `7+8=15`, Process Manager, System Monitor, Hardware Explorer, WAYNE LABS compile/run, shutdown, and a second POWER ON. Two defects found in that pass were repaired: lowercase `p` no longer opens Help, and BATVAULT now reserves every sector of a multi-sector file so a rewritten `KERNEL` image cannot overwrite saved documents or `GOTHAM.CFG`. Files created before that storage repair may have unreadable contents and need to be written again. Remaining limits: the desktop stays 320×200, window resize is maximise/restore rather than free drag-resize, Hardware Explorer draws a live component list and opens the existing laboratory pages, and some OS services remain host-assisted through kernel mailboxes.
 
 ## Component visuals
 

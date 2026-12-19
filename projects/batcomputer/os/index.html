@@ -127,19 +127,20 @@
 
     <section class="panel" id="desktop">
       <h2>Desktop and shell</h2>
-      <p>The desktop is a 320×200 image drawn by kernel GPU commands. The kernel paints a graphite wallpaper, labelled icons, application windows, a taskbar with START and a clock, and a pointer. START opens the application menu. Taskbar buttons switch windows. The window X closes the focused window.</p>
-      <p>Keyboard input edits a 48-character command line. Enter sets the shell mailbox. The machine then runs the full command against the live BATVAULT filesystem:</p>
+      <p>The desktop is a 320×200 image drawn by kernel GPU commands. The kernel paints a graphite grid wallpaper, labelled icons, movable windows, a taskbar with START and a clock, menus, notifications, and a pointer. START opens the application menu. Taskbar buttons switch windows. Window controls close, minimise, or maximise. Host-assisted services prepare application text after kernel mailbox requests; the kernel draws that text.</p>
+      <p>Keyboard input goes to the focused application. Terminal Enter sets the shell mailbox. The machine then runs the full command against the live BATVAULT filesystem:</p>
       <table class="doc-table">
         <thead><tr><th>Command</th><th>Installed behaviour</th></tr></thead>
         <tbody>
-          <tr><td>HELP, INFO</td><td>Lists the advertised commands.</td></tr>
-          <tr><td>LS</td><td>Lists the current directory.</td></tr>
-          <tr><td>CD, CAT, MKDIR, WRITE, DELETE</td><td>Changes directory, prints a file, creates a directory, writes a file, or deletes an entry.</td></tr>
-          <tr><td>RUN</td><td>Loads a file as a guest image. Text BATScript files are compiled first.</td></tr>
+          <tr><td>HELP, INFO</td><td>Lists commands or prints system information.</td></tr>
+          <tr><td>LS, PWD, CD, CAT</td><td>Lists files, prints the directory, changes directory, or prints a file.</td></tr>
+          <tr><td>MKDIR, TOUCH, WRITE, DELETE, RENAME, COPY, MOVE</td><td>Creates or changes BATVAULT entries. Quoted WRITE strings keep spaces.</td></tr>
+          <tr><td>RUN, PS, KILL</td><td>Runs a guest image, lists processes, or stops a guest.</td></tr>
+          <tr><td>MEM, CPU, DISK, GPU</td><td>Prints live machine information.</td></tr>
           <tr><td>CLEAR, REBOOT, SHUTDOWN</td><td>Clears the console, restarts firmware, or powers the machine off.</td></tr>
         </tbody>
       </table>
-      <p>Icons T C F E P M S open the terminal, calculator, file manager, editor, process list, machine status, and shutdown prompt. BATVAULT starts with files <code>README</code> and <code>KERNEL</code>.</p>
+      <p>Icons open Terminal, Calculator, BATVAULT Explorer, WAYNE Editor, Process Manager, System Monitor, Hardware Explorer, WAYNE LABS, Settings, and Help. BATVAULT starts with files <code>README</code> and <code>KERNEL</code>. Settings persist in <code>GOTHAM.CFG</code>.</p>
     </section>
 
     <section class="panel" id="gpu">

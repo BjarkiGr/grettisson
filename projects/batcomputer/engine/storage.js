@@ -71,7 +71,8 @@ export class Filesystem {
   }
 
   writeEntry(entry, data) {
-    const sector = entry.sector || this.alloc(data.length);
+    const need = Math.max(1, Math.ceil(data.length / SECTOR_SIZE));
+    const sector = entry.sector && this.span(entry) >= need ? entry.sector : this.alloc(data.length, entry.index);
     this.writeSectors(sector, data);
     this.store(entry.index, { ...entry, type: 1, size: data.length, sector });
     return this.entries().find((item) => item.index === entry.index);
@@ -97,6 +98,30 @@ export class Filesystem {
     this.store(entry.index, { ...entry, name });
   }
 
+  copy(path, dest) {
+    const entry = this.find(path);
+    if (!entry) throw new Error(`missing ${path}`);
+    if (entry.type === 2) {
+      this.create(dest, 2, new Uint8Array());
+      return this.find(dest);
+    }
+    return this.create(dest, 1, this.readFile(path));
+  }
+
+  move(path, dest) {
+    this.copy(path, dest);
+    this.delete(path);
+  }
+
+  usedBytes() {
+    return this.entries().reduce((sum, item) => sum + (item.size || 0) + 64, 64 * SECTOR_SIZE);
+  }
+
+  children(parentPath = '') {
+    const parent = parentPath ? ((this.find(parentPath)?.index ?? -1) + 1) : 0;
+    return this.entries().filter((item) => item.parent === parent);
+  }
+
   freeEntry() {
     for (let i = 0; i < 96; i += 1) {
       if (this.disk[DIR_START * SECTOR_SIZE + i * 64] === 0) return i;
@@ -104,12 +129,49 @@ export class Filesystem {
     throw new Error('directory full');
   }
 
-  alloc(size) {
+  span(entry) {
+    return Math.max(1, Math.ceil((entry.size || 0) / SECTOR_SIZE));
+  }
+
+  usedSectors(exceptIndex = -1) {
+    const used = new Set();
+    for (const item of this.entries()) {
+      if (item.index === exceptIndex) continue;
+      const count = this.span(item);
+      for (let i = 0; i < count; i += 1) used.add(item.sector + i);
+    }
+    return used;
+  }
+
+  alloc(size, exceptIndex = -1) {
     const need = Math.max(1, Math.ceil(size / SECTOR_SIZE));
-    const used = this.entries().map((item) => item.sector);
-    let sector = DATA_START;
-    while (used.includes(sector)) sector += need;
-    return sector;
+    const used = this.usedSectors(exceptIndex);
+    const last = Math.floor(this.disk.length / SECTOR_SIZE) - need;
+    for (let sector = DATA_START; sector <= last; sector += 1) {
+      let free = true;
+      for (let i = 0; i < need; i += 1) {
+        if (used.has(sector + i)) {
+          free = false;
+          break;
+        }
+      }
+      if (free) return sector;
+    }
+    throw new Error('disk full');
+  }
+
+  relocateOverlaps(start, count) {
+    const end = start + count;
+    for (const item of this.entries()) {
+      if (item.sector >= end || item.sector + this.span(item) <= start) continue;
+      if (item.sector === start && item.name === 'KERNEL' && item.parent === 0) continue;
+      const bytes = item.type === 1
+        ? this.disk.slice(item.sector * SECTOR_SIZE, item.sector * SECTOR_SIZE + item.size)
+        : new Uint8Array();
+      const sector = this.alloc(item.type === 1 ? item.size : 0);
+      if (item.type === 1 && bytes.length) this.writeSectors(sector, bytes);
+      this.store(item.index, { ...item, sector });
+    }
   }
 
   store(index, entry) {

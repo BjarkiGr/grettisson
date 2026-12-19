@@ -87,6 +87,8 @@ Visitor documentation:
 
 The browser edition runs that engine in a Web Worker. The UI sends `POWER_ON`, `PAUSE`, `STEP`, `SAVE_STATE`, and inspection commands, and receives batched state and framebuffer events. See `PERFORMANCE.md` for the measured audit.
 
+GOTHAM OS desktop drawing and window management run as WAYNE-32 kernel code. `engine/gotham.js` remains the documented host-assisted service layer for filesystem commands, shell parsing, and application text buffers. BAT-VISION still produces every desktop pixel. Component drawings are unchanged.
+
 Power and thermal numbers are labelled simulated. The network adapter does not open the public internet.
 
 ## Milestone 1 test results

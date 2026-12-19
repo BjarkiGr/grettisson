@@ -20,7 +20,7 @@ function runShell(command) {
   machine.ram.write(0x00038310 + text.length, 0, 1);
   machine.ram.write(0x00038508, 1);
   machine.step();
-  return machine.consoleText();
+  return machine.os.shellOut || machine.consoleText();
 }
 
 function click(x, y) {
@@ -30,18 +30,20 @@ function click(x, y) {
   for (let i = 0; i < 8000; i += 1) machine.step();
 }
 
+machine.key(27);
+for (let i = 0; i < 8000; i += 1) machine.step();
 click(20, 28);
 check('terminal icon opens from the visible T button', machine.ram.read(0x00038230) === 1, String(machine.ram.read(0x00038230)));
-click(60, 28);
+click(80, 28);
 check('calculator icon opens from the visible C button', machine.ram.read(0x00038230) === 2, String(machine.ram.read(0x00038230)));
-click(286, 62);
+click(272, 38);
 check('window close control dismisses the focused window', machine.ram.read(0x00038230) !== 2, String(machine.ram.read(0x00038230)));
 click(20, 190);
 check('START opens the desktop menu', machine.ram.read(0x0003824c) === 1, String(machine.ram.read(0x0003824c)));
-const letter = machine.gpu.getPixel(20, 24);
+const letter = machine.gpu.getPixel(14, 22);
 check('desktop text is drawn in a visible colour', letter && letter.hex !== '#000000', letter && letter.hex);
 
-check('HELP lists advertised commands', runShell('HELP').includes('MKDIR') && machine.consoleText().includes('SHUTDOWN'));
+check('HELP lists advertised commands', runShell('HELP').includes('MKDIR') && machine.os.shellOut.includes('SHUTDOWN'));
 check('LS reads the live filesystem', runShell('LS').includes('README'));
 runShell('MKDIR DOCS');
 check('MKDIR creates a directory', machine.storage.fs.find('DOCS')?.type === 2);

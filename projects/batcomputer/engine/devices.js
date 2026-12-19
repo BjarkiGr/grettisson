@@ -163,16 +163,19 @@ export class Keyboard extends Component {
     this.irq = irq;
     this.buffer = [];
     this.last = 0;
+    this.mods = 0;
   }
 
   reset() {
     super.reset();
     this.buffer = [];
     this.last = 0;
+    this.mods = 0;
   }
 
-  press(code) {
+  press(code, mods = 0) {
     this.last = code & 0xff;
+    this.mods = mods & 0xff;
     this.buffer.push(this.last);
     if (this.buffer.length > 64) this.buffer.shift();
     this.irq.raise(IRQ.KEYBOARD, 'keyboard');
@@ -183,13 +186,14 @@ export class Keyboard extends Component {
     const off = local(addr, MMIO.KEYBOARD);
     if (off === 0) return this.buffer.length;
     if (off === 4) return this.buffer.shift() || 0;
+    if (off === 8) return this.mods || 0;
     return 0;
   }
 
   write() {}
 
   inspect() {
-    return { ...super.inspect(), buffered: this.buffer.length, buffer: this.buffer.slice(0, 16), last: this.last, capacity: 64 };
+    return { ...super.inspect(), buffered: this.buffer.length, buffer: this.buffer.slice(0, 16), last: this.last, mods: this.mods || 0, capacity: 64 };
   }
 }
 
@@ -200,6 +204,8 @@ export class Mouse extends Component {
     this.x = 0;
     this.y = 0;
     this.buttons = 0;
+    this.wheel = 0;
+    this.pulse = 0;
   }
 
   reset() {
@@ -207,12 +213,18 @@ export class Mouse extends Component {
     this.x = 0;
     this.y = 0;
     this.buttons = 0;
+    this.wheel = 0;
+    this.pulse = 0;
   }
 
-  move(x, y, buttons) {
+  move(x, y, buttons, wheel = 0) {
+    const next = buttons | 0;
+    if ((next & 1) && !(this.buttons & 1)) this.pulse |= 1;
+    if ((next & 2) && !(this.buttons & 2)) this.pulse |= 2;
     this.x = Math.max(0, Math.min(319, x | 0));
     this.y = Math.max(0, Math.min(199, y | 0));
-    this.buttons = buttons | 0;
+    this.buttons = next;
+    if (wheel) this.wheel = (this.wheel + (wheel | 0)) | 0;
     this.irq.raise(IRQ.MOUSE, 'mouse');
     this.status = STATUS.ACTIVE;
   }
@@ -221,14 +233,23 @@ export class Mouse extends Component {
     const off = local(addr, MMIO.MOUSE);
     if (off === 0) return this.x >>> 0;
     if (off === 4) return this.y >>> 0;
-    if (off === 8) return this.buttons >>> 0;
+    if (off === 8) {
+      const value = (this.buttons | this.pulse) >>> 0;
+      this.pulse = 0;
+      return value;
+    }
+    if (off === 12) {
+      const wheel = this.wheel | 0;
+      this.wheel = 0;
+      return wheel >>> 0;
+    }
     return 0;
   }
 
   write() {}
 
   inspect() {
-    return { ...super.inspect(), x: this.x, y: this.y, buttons: this.buttons };
+    return { ...super.inspect(), x: this.x, y: this.y, buttons: this.buttons, wheel: this.wheel, pulse: this.pulse };
   }
 }
 
