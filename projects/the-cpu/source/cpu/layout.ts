@@ -106,7 +106,7 @@ export function buildRegions(coreCount: CoreCount = activeCoreCount): RegionSpec
     cores.push({
       id: `core-${i}`,
       label: `Core ${i}`,
-      shortLabel: `C${i}`,
+      shortLabel: `Core ${i}`,
       kind: 'core',
       x: originX + col * pitchX,
       z: originZ + row * pitchZ,
@@ -121,21 +121,21 @@ export function buildRegions(coreCount: CoreCount = activeCoreCount): RegionSpec
   const clusterD = m.rows * m.coreSize + (m.rows - 1) * m.coreGap;
   const cacheBand = Math.max(0.55, Math.min(0.85, m.coreSize * 0.28));
   const caches: RegionSpec[] = [
-    { id: 'l3-n', label: 'L3 Cache', shortLabel: 'L3', kind: 'cache', x: 0, z: -clusterD / 2 - cacheBand / 2 - 0.06, w: clusterW * 0.94, d: cacheBand, height: DIE.tileHeight * 0.55, raised: true },
-    { id: 'l3-s', label: 'L3 Cache', shortLabel: 'L3', kind: 'cache', x: 0, z: clusterD / 2 + cacheBand / 2 + 0.06, w: clusterW * 0.94, d: cacheBand, height: DIE.tileHeight * 0.55, raised: true },
-    { id: 'l3-w', label: 'L3 Cache', shortLabel: 'L3', kind: 'cache', x: -clusterW / 2 - cacheBand / 2 - 0.06, z: 0, w: cacheBand, d: clusterD * 0.88, height: DIE.tileHeight * 0.55, raised: true },
-    { id: 'l3-e', label: 'L3 Cache', shortLabel: 'L3', kind: 'cache', x: clusterW / 2 + cacheBand / 2 + 0.06, z: 0, w: cacheBand, d: clusterD * 0.88, height: DIE.tileHeight * 0.55, raised: true }
+    { id: 'l3-n', label: 'L3 Cache North', shortLabel: 'L3 North', kind: 'cache', x: 0, z: -clusterD / 2 - cacheBand / 2 - 0.06, w: clusterW * 0.94, d: cacheBand, height: DIE.tileHeight * 0.55, raised: true },
+    { id: 'l3-s', label: 'L3 Cache South', shortLabel: 'L3 South', kind: 'cache', x: 0, z: clusterD / 2 + cacheBand / 2 + 0.06, w: clusterW * 0.94, d: cacheBand, height: DIE.tileHeight * 0.55, raised: true },
+    { id: 'l3-w', label: 'L3 Cache West', shortLabel: 'L3 West', kind: 'cache', x: -clusterW / 2 - cacheBand / 2 - 0.06, z: 0, w: cacheBand, d: clusterD * 0.88, height: DIE.tileHeight * 0.55, raised: true },
+    { id: 'l3-e', label: 'L3 Cache East', shortLabel: 'L3 East', kind: 'cache', x: clusterW / 2 + cacheBand / 2 + 0.06, z: 0, w: cacheBand, d: clusterD * 0.88, height: DIE.tileHeight * 0.55, raised: true }
   ];
 
   const edgeZ = halfD - DIE.margin / 2 - 0.12;
   const edgeX = halfW - DIE.margin / 2 - 0.12;
   const strip = Math.max(0.65, Math.min(0.95, m.width * 0.075));
   const uncore: RegionSpec[] = [
-    { id: 'mem-n', label: 'Memory Controller', shortLabel: 'MEM', kind: 'uncore', x: 0, z: -edgeZ, w: Math.min(5.2, m.width * 0.48), d: strip, height: DIE.tileHeight * 0.7, raised: true },
-    { id: 'mem-s', label: 'Memory Controller', shortLabel: 'MEM', kind: 'uncore', x: 0, z: edgeZ, w: Math.min(5.2, m.width * 0.48), d: strip, height: DIE.tileHeight * 0.7, raised: true },
-    { id: 'io-w', label: 'I/O Complex', shortLabel: 'I/O', kind: 'io', x: -edgeX, z: 0, w: strip, d: Math.min(4.2, m.depth * 0.38), height: DIE.tileHeight * 0.65, raised: true },
-    { id: 'io-e', label: 'I/O Complex', shortLabel: 'I/O', kind: 'io', x: edgeX, z: 0, w: strip, d: Math.min(4.2, m.depth * 0.38), height: DIE.tileHeight * 0.65, raised: true },
-    { id: 'fabric', label: 'On-die Fabric', shortLabel: 'FAB', kind: 'fabric', x: 0, z: 0, w: Math.max(0.85, m.coreGap * 2.8), d: Math.max(0.85, m.coreGap * 2.8), height: DIE.tileHeight * 0.4, raised: true }
+    { id: 'mem-n', label: 'Memory Controller North', shortLabel: 'DRAM North', kind: 'uncore', x: 0, z: -edgeZ, w: Math.min(5.2, m.width * 0.48), d: strip, height: DIE.tileHeight * 0.7, raised: true },
+    { id: 'mem-s', label: 'Memory Controller South', shortLabel: 'DRAM South', kind: 'uncore', x: 0, z: edgeZ, w: Math.min(5.2, m.width * 0.48), d: strip, height: DIE.tileHeight * 0.7, raised: true },
+    { id: 'io-w', label: 'I/O Complex West', shortLabel: 'I/O West', kind: 'io', x: -edgeX, z: 0, w: strip, d: Math.min(4.2, m.depth * 0.38), height: DIE.tileHeight * 0.65, raised: true },
+    { id: 'io-e', label: 'I/O Complex East', shortLabel: 'I/O East', kind: 'io', x: edgeX, z: 0, w: strip, d: Math.min(4.2, m.depth * 0.38), height: DIE.tileHeight * 0.65, raised: true },
+    { id: 'fabric', label: 'On-die Fabric', shortLabel: 'Fabric', kind: 'fabric', x: 0, z: 0, w: Math.max(0.85, m.coreGap * 2.8), d: Math.max(0.85, m.coreGap * 2.8), height: DIE.tileHeight * 0.4, raised: true }
   ];
 
   return [...cores, ...caches, ...uncore];

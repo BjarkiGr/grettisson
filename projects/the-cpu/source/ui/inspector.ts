@@ -1,7 +1,7 @@
 import type { ArchNode } from '../arch/types';
 
 export interface InspectorApi {
-  show: (node: ArchNode | null) => void;
+  show: (node: ArchNode | null, live?: string | null) => void;
   clear: () => void;
 }
 
@@ -13,7 +13,7 @@ export function bindInspector(): InspectorApi {
   const role = document.getElementById('inspector-role');
 
   return {
-    show(node) {
+    show(node, live) {
       if (!el || !title || !body || !role) return;
       if (!node) {
         el.hidden = true;
@@ -21,7 +21,7 @@ export function bindInspector(): InspectorApi {
       }
       title.textContent = node.label;
       role.textContent = node.role;
-      body.textContent = node.description;
+      body.textContent = live ? `${node.description} ${live}` : node.description;
       el.hidden = false;
     },
     clear() {

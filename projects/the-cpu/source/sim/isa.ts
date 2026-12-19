@@ -39,6 +39,15 @@ export interface InFlightOp {
   addr?: number;
   mispredicted?: boolean;
   retired?: boolean;
+  /** Operand snapshot captured at execute. */
+  rs1Val?: number;
+  rs2Val?: number;
+  /** Load/store data value. */
+  memValue?: number;
+  cacheHitL1?: boolean;
+  cacheHitL3?: boolean;
+  fetchHitL1?: boolean;
+  fetchHitL3?: boolean;
 }
 
 export function encodeLabel(insn: Instruction): string {
@@ -100,6 +109,6 @@ export function defaultWorkload(): Instruction[] {
     { op: 'BNE', rs1: 3, rs2: 0, imm: 4, label: 'loop' },
     { op: 'LD', rd: 5, rs1: 4, imm: -4, label: 'load last' },
     { op: 'ADD', rd: 6, rs1: 5, rs2: 1, label: 'checksum' },
-    { op: 'HALT', label: 'halt' }
+    { op: 'JMP', imm: 0, label: 'restart' }
   ];
 }

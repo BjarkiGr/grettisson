@@ -31,7 +31,9 @@ export interface DieSystem {
   setAllRegionsAlive: (amount: number) => void;
   setSelection: (nodeId: string | null, hoveredId: string | null) => void;
   applySimActivity: (nodeActivity: Record<string, number>) => void;
-  applySignals: (signals: SimSignal[]) => void;
+  applyPayloads: (nodePayload: Record<string, string>) => void;
+  applySignals: (signals: SimSignal[], focusCore?: number | null) => void;
+  setLabelZoom: (zoom: number) => void;
   setVizMode: (mode: VizMode) => void;
   setViewStyle: (style: ViewStyle) => void;
   dispose: () => void;
@@ -327,7 +329,7 @@ export function createDie(
   const pathways = createPathways(arch);
   group.add(pathways.group);
 
-  const signals = createSignalViz(arch);
+  const signals = createSignalViz(arch, options.labelContainer);
   group.add(signals.group);
 
   const labels = options.labelContainer
@@ -442,6 +444,7 @@ export function createDie(
     circuits.setFloorplanHeight(floor);
     pathways.setFloorplanHeight(floor);
     signals.setFloorplanHeight(floor);
+    signals.setViewStyle(viewStyle);
     labels?.setViewStyle(viewStyle);
     applyModePresentation();
   }
@@ -520,8 +523,15 @@ export function createDie(
       }
       labels?.setActivity(nodeActivity);
     },
-    applySignals(list: SimSignal[]) {
-      signals.update(list);
+    applyPayloads(nodePayload: Record<string, string>) {
+      labels?.setPayloads(nodePayload);
+    },
+    applySignals(list: SimSignal[], focusCore: number | null = null) {
+      signals.update(list, focusCore);
+    },
+    setLabelZoom(zoom: number) {
+      labels?.setZoom(zoom);
+      signals.setZoom(zoom);
     },
     setVizMode(mode: VizMode) {
       vizMode = mode;

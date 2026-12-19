@@ -20,6 +20,7 @@ import { COLORS, DIE, type ViewStyle } from './theme';
 import { bindChrome } from './ui/chrome';
 import { bindEducation } from './ui/education';
 import { bindInspector } from './ui/inspector';
+import { bindNarration } from './ui/narration';
 import { bindSimControls } from './ui/sim-controls';
 import { bindStats } from './ui/stats';
 import { bindTracker } from './ui/tracker';
@@ -52,6 +53,7 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matc
 const chrome = bindChrome();
 const inspector = bindInspector();
 const tracker = bindTracker();
+const narration = bindNarration();
 const education = bindEducation();
 const vizModes = bindVizModes('die');
 const viewStyleUi = bindViewStyle(initialView);
@@ -165,7 +167,7 @@ const rig = createCameraRig(canvas, window.innerWidth, window.innerHeight, {
   dieDepth: die.dieDepth
 });
 if (viewStyle === 'floorplan') {
-  rig.fitToDie(die.dieWidth, die.dieDepth, 0.9);
+  rig.fitToDie(die.dieWidth, die.dieDepth, 0.8);
 }
 
 const follow = createFollow({ arch: die.arch, rig, viewStyle });
@@ -200,7 +202,7 @@ function applyViewStyle(next: ViewStyle): void {
   renderer.toneMappingExposure = next === 'floorplan' ? 1.05 : 1.12;
   die.group.rotation.y = 0;
   if (next === 'floorplan') {
-    rig.fitToDie(die.dieWidth, die.dieDepth, 0.9);
+    rig.fitToDie(die.dieWidth, die.dieDepth, 0.8);
   } else {
     rig.reset();
   }
@@ -230,17 +232,15 @@ const selection = createSelection({
     die.setSelection(state.nodeId, state.hoveredId);
     die.pathways.setHighlight(state.nodeId ? selection.relatedLinkIds() : null);
     const node = state.nodeId ? getNode(die.arch, state.nodeId) ?? null : null;
-    inspector.show(node);
-
+    const snap = sim.snapshot();
+    const live = state.nodeId ? snap.nodePayload[state.nodeId] : null;
     const coreIdx = coreIndexFromSelection(state.nodeId);
+    const core = coreIdx !== null ? snap.cores[coreIdx] : null;
+    inspector.show(node, live ? `Now: ${live}.` : core?.lastExplain ?? null);
+
     if (coreIdx !== null) {
       follow.setCore(coreIdx);
-      const core = sim.snapshot().cores[coreIdx];
       tracker.show(core, follow.opId);
-      if (node && core?.lastRetired) {
-        const body = document.getElementById('inspector-body');
-        if (body) body.textContent = `${node.description} Last retired: ${core.lastRetired}.`;
-      }
     } else if (!follow.enabled) {
       tracker.clear();
       follow.setCore(null);
@@ -289,7 +289,7 @@ chrome.onReset(() => {
   die.group.rotation.y = 0;
   selection.select(null);
   tracker.clear();
-  if (viewStyle === 'floorplan') rig.fitToDie(die.dieWidth, die.dieDepth, 0.9);
+  if (viewStyle === 'floorplan') rig.fitToDie(die.dieWidth, die.dieDepth, 0.8);
   else rig.reset();
 });
 
@@ -301,7 +301,7 @@ followBtn?.addEventListener('click', () => {
     follow.setEnabled(true);
   } else {
     follow.setEnabled(false);
-    if (viewStyle === 'floorplan') rig.fitToDie(die.dieWidth, die.dieDepth, 0.9);
+    if (viewStyle === 'floorplan') rig.fitToDie(die.dieWidth, die.dieDepth, 0.8);
     else rig.reset();
   }
   syncFollowButton();
@@ -395,7 +395,7 @@ window.addEventListener('keydown', (event) => {
     } else if (follow.enabled) {
       follow.setEnabled(false);
       syncFollowButton();
-      if (viewStyle === 'floorplan') rig.fitToDie(die.dieWidth, die.dieDepth, 0.9);
+      if (viewStyle === 'floorplan') rig.fitToDie(die.dieWidth, die.dieDepth, 0.8);
       else rig.reset();
     } else if (selection.state.nodeId) {
       selection.select(null);
@@ -411,7 +411,7 @@ window.addEventListener('keydown', (event) => {
     die.group.rotation.y = 0;
     selection.select(null);
     tracker.clear();
-    if (viewStyle === 'floorplan') rig.fitToDie(die.dieWidth, die.dieDepth, 0.9);
+    if (viewStyle === 'floorplan') rig.fitToDie(die.dieWidth, die.dieDepth, 0.8);
     else rig.reset();
   }
 
@@ -438,13 +438,14 @@ function onResize(): void {
   if (viewStyle === 'floorplan') {
     // Preserve zoom; rebuild frustum around current die
     const z = rig.orthographic.zoom;
-    rig.fitToDie(die.dieWidth, die.dieDepth, 0.9);
+    rig.fitToDie(die.dieWidth, die.dieDepth, 0.8);
     rig.orthographic.zoom = z;
     rig.orthographic.updateProjectionMatrix();
   }
   renderer.setSize(w, h, false);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, maxPixelRatio));
   die.labels?.setSize(w, h);
+  die.signals.setSize(w, h);
 }
 
 window.addEventListener('resize', onResize);
@@ -464,7 +465,9 @@ function frame(): void {
     sim.update(dt);
     const snap = sim.snapshot();
     die.applySimActivity(snap.nodeActivity);
-    die.applySignals(snap.signals);
+    die.applyPayloads(snap.nodePayload);
+    const focusCore = follow.coreId ?? coreIndexFromSelection(selection.state.nodeId);
+    die.applySignals(snap.signals, focusCore);
 
     // Auto-highlight stays quiet in floorplan — pulses carry the live traffic.
     // In cinematic, soft-highlight active links when nothing is selected.
@@ -482,6 +485,13 @@ function frame(): void {
       const core = snap.cores[trackCore];
       tracker.show(core, follow.opId);
       if (follow.enabled) follow.track(core.inFlight, trackCore);
+    }
+    narration.sync(snap, trackCore);
+    if (selection.state.nodeId) {
+      const node = getNode(die.arch, selection.state.nodeId) ?? null;
+      const live = snap.nodePayload[selection.state.nodeId];
+      const core = trackCore !== null ? snap.cores[trackCore] : null;
+      inspector.show(node, live ? `Now: ${live}.` : core?.lastExplain ?? null);
     }
 
     follow.update(dt);
@@ -506,12 +516,13 @@ function frame(): void {
   }
 
   if (viewStyle === 'floorplan') {
-    die.labels?.setZoom(rig.orthographic.zoom);
+    die.setLabelZoom(rig.orthographic.zoom);
   }
 
   if (!follow.enabled) rig.controls.update();
   renderer.render(scene, rig.camera);
   die.labels?.render(scene, rig.camera);
+  die.signals.render(scene, rig.camera);
   requestAnimationFrame(frame);
 }
 
