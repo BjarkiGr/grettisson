@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The CPU — Grettisson</title>
+  <meta name="description" content="Interactive CPU architecture floorplan — watch a processor think.">
+  <meta name="theme-color" content="#08090B">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='4' fill='%2308090B'/><rect x='6' y='6' width='20' height='20' rx='1.5' fill='%2317191D' stroke='%23F5F5F7' stroke-opacity='0.35' stroke-width='0.6'/><rect x='9' y='9' width='5' height='5' rx='0.4' fill='%2222252A'/><rect x='18' y='9' width='5' height='5' rx='0.4' fill='%2222252A'/><rect x='9' y='18' width='5' height='5' rx='0.4' fill='%2222252A'/><rect x='18' y='18' width='5' height='5' rx='0.4' fill='%2222252A'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles/main.css">
+</head>
+<body>
+  <div id="app">
+    <canvas id="viewport" aria-label="CPU architectural floorplan"></canvas>
+
+    <header class="chrome" id="chrome">
+      <div class="brand">
+        <a class="home" href="/">grettisson.is</a>
+        <span class="sep" aria-hidden="true">/</span>
+        <a class="home" href="/projects/batcomputer/">BATCOMPUTER</a>
+        <span class="sep" aria-hidden="true">/</span>
+        <h1>The CPU</h1>
+      </div>
+      <div class="actions">
+        <a class="ghost" href="/projects/batcomputer/cpu/museum/" title="Open the computing museum">Museum</a>
+        <a class="ghost" href="/projects/batcomputer/cpu/8-bit/" title="Open the 8-bit breadboard CPU">8-bit</a>
+        <a class="ghost" href="/projects/batcomputer/cpu/oracle/" title="Open Project Oracle">Oracle</a>
+        <a class="ghost" href="/projects/batcomputer/cpu/kids/" title="Inside the Computer">Kids</a>
+        <button type="button" id="btn-lab" class="ghost" title="Run a calculation on the cores">Lab</button>
+        <button type="button" id="btn-learn" class="ghost" title="Educational lessons (L)" hidden>Learn</button>
+        <button type="button" id="btn-follow" class="ghost" title="Follow instruction camera (F)" hidden>Follow</button>
+        <button type="button" id="btn-reset" class="ghost" title="Fit die / reset camera (R)">Reset view</button>
+        <button type="button" id="btn-skip" class="ghost" hidden title="Skip intro (Esc / Space)">Skip</button>
+      </div>
+    </header>
+
+    <aside id="edu-panel" class="edu-panel" hidden>
+      <div class="edu-top">
+        <h2 id="edu-title">Lesson</h2>
+        <button type="button" id="edu-close" class="ghost">Close</button>
+      </div>
+      <div id="edu-lessons" class="edu-lessons"></div>
+      <p id="edu-step" class="edu-step"></p>
+      <p id="edu-body" class="edu-body"></p>
+      <div class="edu-nav">
+        <button type="button" id="edu-prev" class="ghost">Back</button>
+        <button type="button" id="edu-next" class="ghost">Next</button>
+      </div>
+    </aside>
+
+    <aside id="inspector" class="inspector" hidden aria-live="polite">
+      <p class="inspector-role" id="inspector-role"></p>
+      <h2 id="inspector-title"></h2>
+      <p id="inspector-body"></p>
+      <p class="inspector-hint">Esc clears · 1–9 cores · F follow</p>
+    </aside>
+
+    <aside id="tracker" class="tracker" hidden aria-live="polite">
+      <h2 id="tracker-title">Pipeline</h2>
+      <p id="tracker-meta" class="tracker-meta"></p>
+      <ul id="tracker-list" class="tracker-list"></ul>
+    </aside>
+
+    <aside id="narration" class="narration" hidden aria-live="polite">
+      <p class="narration-kicker" id="narration-kicker">Now</p>
+      <p class="narration-body" id="narration-body"></p>
+      <p class="narration-payload" id="narration-payload"></p>
+    </aside>
+
+    <div id="view-style" class="view-style" hidden aria-label="View style"></div>
+    <div id="viz-modes" class="viz-modes" hidden aria-label="Visualization modes"></div>
+
+    <div id="sim-bar" class="sim-bar" aria-label="Simulation controls">
+      <button type="button" id="btn-play" class="ghost">Pause</button>
+      <button type="button" id="btn-step" class="ghost" title="Step one cycle (.)">Step</button>
+      <button type="button" id="btn-sim-reset" class="ghost" title="Reset simulation">Reset sim</button>
+      <label class="sim-speed-label" for="core-count">Cores
+        <select id="core-count" title="Reload with a denser die">
+          <option value="4">4</option>
+          <option value="8">8</option>
+          <option value="16" selected>16</option>
+          <option value="32">32</option>
+        </select>
+      </label>
+      <label class="sim-speed-label" for="sim-workload">Workload
+        <select id="sim-workload"></select>
+      </label>
+      <label class="sim-speed-label" for="sim-speed">Speed
+        <select id="sim-speed">
+          <option value="0.25">0.25×</option>
+          <option value="1">1×</option>
+          <option value="4" selected>4×</option>
+          <option value="16">16×</option>
+          <option value="64">64×</option>
+        </select>
+      </label>
+      <span class="sim-stat">cycle <strong id="sim-cycle">0</strong></span>
+      <span class="sim-stat">retired <strong id="sim-retired">0</strong></span>
+    </div>
+
+    <aside id="stats-bar" class="stats-bar" hidden aria-label="Live stats">
+      <span>ipc <strong id="stat-ipc">0.00</strong></span>
+      <span>l1i <strong id="stat-l1i">—</strong></span>
+      <span>l1d <strong id="stat-l1d">—</strong></span>
+      <span>l3 <strong id="stat-l3">—</strong></span>
+      <span class="stats-workload" id="stat-workload">demo</span>
+    </aside>
+
+    <aside id="lab-panel" class="lab-panel" hidden aria-label="Calculation lab">
+      <div class="lab-top">
+        <h2>Calculation lab</h2>
+        <button type="button" id="lab-close" class="ghost">Close</button>
+      </div>
+      <div class="lab-grid">
+        <button type="button" id="lab-play" class="ghost">Run</button>
+        <button type="button" id="lab-pause" class="ghost">Pause</button>
+        <button type="button" id="lab-step" class="ghost">Step</button>
+        <button type="button" id="lab-reset" class="ghost">Reset</button>
+      </div>
+      <p class="lab-note">Step runs one clock cycle. Speed stays on the bar below the die.</p>
+      <p id="lab-status">Choose a workload.</p>
+      <p id="lab-telemetry" class="lab-telemetry"></p>
+      <div class="lab-grid">
+        <label>A <input id="lab-a" type="number" value="25"></label>
+        <label>B <input id="lab-b" type="number" value="17"></label>
+        <label>Op
+          <select id="lab-op">
+            <option value="+">Add</option>
+            <option value="-">Subtract</option>
+            <option value="*">Multiply</option>
+            <option value="/">Divide</option>
+          </select>
+        </label>
+        <button type="button" id="lab-run-arith" class="ghost">Run arithmetic</button>
+      </div>
+      <div class="lab-grid">
+        <label>From <input id="lab-sum-start" type="number" value="1"></label>
+        <label>To <input id="lab-sum-end" type="number" value="64"></label>
+        <label>Cores <input id="lab-sum-cores" type="number" value="16" min="1" max="32"></label>
+        <button type="button" id="lab-run-sum" class="ghost">Run sum</button>
+      </div>
+      <div class="lab-grid">
+        <label>From <input id="lab-prime-start" type="number" value="2"></label>
+        <label>To <input id="lab-prime-end" type="number" value="40"></label>
+        <label>Cores <input id="lab-prime-cores" type="number" value="8" min="1" max="32"></label>
+        <button type="button" id="lab-run-prime" class="ghost">Find primes</button>
+      </div>
+      <div class="lab-grid">
+        <label>Terms <input id="lab-fib" type="number" value="10" min="1" max="24"></label>
+        <button type="button" id="lab-run-fib" class="ghost">Fibonacci</button>
+        <label>Rows <input id="lab-m-rows" type="number" value="2" min="1" max="4"></label>
+        <label>Inner <input id="lab-m-inner" type="number" value="3" min="1" max="4"></label>
+        <label>Cols <input id="lab-m-cols" type="number" value="2" min="1" max="4"></label>
+        <button type="button" id="lab-run-matrix" class="ghost">Multiply matrices</button>
+      </div>
+      <div class="lab-grid">
+        <label class="lab-wide">Expression <input id="lab-expr" type="text" value="(50 + 25) * 4"></label>
+        <button type="button" id="lab-run-expr" class="ghost">Run expression</button>
+        <button type="button" id="lab-learn-toggle" class="ghost">Learn</button>
+      </div>
+      <p id="lab-result"></p>
+      <p id="lab-breakdown" class="lab-note"></p>
+      <div id="lab-learn-box">
+        <p id="lab-learn"></p>
+      </div>
+      <pre id="lab-log" class="lab-log"></pre>
+      <div id="lab-cores" class="lab-cores"></div>
+    </aside>
+
+    <div id="intro-veil" class="intro-veil" aria-hidden="true"></div>
+    <p id="hint" class="hint">scroll to zoom · drag to pan · click a block to inspect</p>
+  </div>
+
+  <noscript>
+    <p class="noscript">The CPU needs JavaScript and WebGL to render the silicon die.</p>
+  </noscript>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>

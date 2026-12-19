@@ -3,73 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>8-bit CPU — The CPU — Grettisson</title>
-  <meta name="description" content="A DIY 8-bit breadboard CPU. Open any labeled part down to logic gates and transistors.">
-  <meta name="theme-color" content="#6b4630">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css">
+  <title>Moved — BATCOMPUTER CPU</title>
+  <link rel="canonical" href="/projects/batcomputer/cpu/8-bit/">
+  <meta http-equiv="refresh" content="0; url=/projects/batcomputer/cpu/8-bit/">
+  <script>location.replace('/projects/batcomputer/cpu/8-bit/' + location.search + location.hash);</script>
 </head>
 <body>
-  <header class="top">
-    <div class="brand">
-      <a href="/projects/the-cpu/">The CPU</a>
-      <span>/</span>
-      <h1>8-bit breadboard</h1>
-    </div>
-    <nav class="crumbs" id="crumbs" aria-label="Opened parts"></nav>
-    <div class="controls">
-      <button type="button" id="btn-play">Run</button>
-      <button type="button" id="btn-step">Step</button>
-      <button type="button" id="btn-pulse">Clock pulse</button>
-      <button type="button" id="btn-reset">Reset</button>
-      <label>Speed
-        <select id="speed">
-          <option value="900">Slow</option>
-          <option value="420">Normal</option>
-          <option value="80" selected>Fast</option>
-        </select>
-      </label>
-      <button type="button" id="btn-back" hidden>Back</button>
-    </div>
-  </header>
-
-  <main>
-    <div class="stage">
-      <canvas id="board" aria-label="8-bit CPU breadboard"></canvas>
-    </div>
-    <aside>
-      <h2 id="part-title">8-bit breadboard CPU</h2>
-      <p id="part-role">Click a labeled part to open it. Keep clicking to reach the logic gates, then the transistors.</p>
-      <p id="live" class="live"></p>
-      <dl class="regs" id="regs"></dl>
-      <h3>Instruction cycle</h3>
-      <div id="timeline" class="timeline"></div>
-      <h3>Program</h3>
-      <label>Example
-        <select id="program-pick"></select>
-      </label>
-      <p id="program-blurb"></p>
-      <textarea id="asm" rows="10" spellcheck="false"></textarea>
-      <button type="button" id="btn-load">Load into RAM</button>
-      <p id="asm-error" class="error"></p>
-      <ol id="program" class="program"></ol>
-      <h3>Input switches</h3>
-      <div id="switches" class="switches"></div>
-      <div class="switch-actions">
-        <button type="button" id="btn-load-a">Load A</button>
-        <button type="button" id="btn-load-b">Load B</button>
-        <button type="button" id="btn-load-ram">Store at 64</button>
-      </div>
-      <h3>Inspector</h3>
-      <p id="inspect" class="live"></p>
-      <h3>RAM</h3>
-      <div id="ram-grid" class="ram-grid"></div>
-      <p class="hint">Blue wires carry data. Yellow wires carry addresses. Red wires are control. Green is the clock. Space runs · . steps · Esc back · R reset. Click a part to open it down to gates and transistors.</p>
-    </aside>
-  </main>
-
-  <script type="module" src="./js/main.js"></script>
+  <p>This CPU page moved to <a href="/projects/batcomputer/cpu/8-bit/">/projects/batcomputer/cpu/8-bit/</a>.</p>
 </body>
 </html>

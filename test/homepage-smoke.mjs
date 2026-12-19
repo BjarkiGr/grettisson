@@ -40,9 +40,15 @@ for (const p of projects) {
 }
 
 // 2. Every projects/ folder is represented in the registry (nothing forgotten).
+// projects/the-cpu remains only as legacy redirect stubs after the BATCOMPUTER move.
+const REDIRECT_ONLY = new Set(['the-cpu']);
 const folders = readdirSync(path.join(dir, 'projects'), { withFileTypes: true })
   .filter((d) => d.isDirectory()).map((d) => d.name);
 for (const f of folders) {
+  if (REDIRECT_ONLY.has(f)) {
+    check(`redirect-only folder projects/${f} stays unlisted`, !projects.some((p) => p.url.split('/')[2] === f));
+    continue;
+  }
   check(`registry covers projects/${f}`, projects.some((p) => p.url.split('/')[2] === f));
 }
 

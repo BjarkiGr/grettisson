@@ -1,0 +1,52 @@
+# BATCOMPUTER
+
+Wayne Enterprises Advanced Systems Division.
+
+**Slogan:** A computer built from first principles.
+
+## Status
+
+The virtual machine is installed. POWER ON resets WAYNE-32, executes WAYNE BIOS from ROM, loads the GOTHAM OS bootloader and kernel from BATVAULT, and presents the desktop from the BAT-VISION framebuffer.
+
+The CPU museum under `/projects/batcomputer/cpu/` remains a separate set of teaching exhibits.
+
+## Routes
+
+| Route | Role |
+| --- | --- |
+| `/projects/batcomputer/` | BATBOARD hub, POWER ON, and component inspector |
+| `/projects/batcomputer/architecture/` | Architecture overview |
+| `/projects/batcomputer/hardware/` | Hardware inventory |
+| `/projects/batcomputer/cpu/` | Preserved CPU museum |
+| `/projects/batcomputer/monitor/` | BATMONITOR framebuffer inspection |
+| `/projects/batcomputer/studio/` | WAYNE LABS BATScript compiler |
+| `/projects/batcomputer/debugger/` | BATDEBUG |
+| `/projects/batcomputer/simulator/` | BATSCAN and signal analyser |
+| other `/projects/batcomputer/*/` labs | Live inspectors for the same machine |
+
+Legacy URLs under `/projects/the-cpu/` redirect to the matching CPU museum page.
+
+## Running locally
+
+Serve the repository root as a static site, then open `/projects/batcomputer/`.
+
+Engine checks:
+
+```bash
+node test/batcomputer-engine.mjs
+node test/batcomputer-smoke.mjs
+```
+
+CPU exhibit development:
+
+```bash
+cd projects/batcomputer/cpu
+npm install
+npm run dev
+npm run build
+npm test
+```
+
+## Model limits
+
+WAYNE-32, BATBOARD, BAT-VISION, and the power/thermal readings are educational simulations. They are not transistor-level or cycle-accurate models of a physical computer. The network adapter stays on an isolated internal network.
