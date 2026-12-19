@@ -103,12 +103,15 @@ body {
 
 .ghost {
   appearance: none;
+  display: inline-flex;
+  align-items: center;
   border: 1px solid var(--hairline);
   background: rgba(8, 9, 11, 0.35);
   color: var(--text);
   font: 500 0.72rem/1 var(--font-ui);
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  text-decoration: none;
   padding: 0.55rem 0.85rem;
   border-radius: 2px;
   cursor: pointer;
