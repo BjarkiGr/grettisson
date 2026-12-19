@@ -1,5 +1,5 @@
-import { applyCNOT, applyH, applyX, createState, grover, measure, probabilities } from '../js/quantum.js';
-import { TENSOR_A, TENSOR_B, forward, multiply, NET, transfer } from '../js/engines.js';
+import { applyCNOT, applyH, applyX, blochVector, createState, grover, measure, probabilities } from '../js/quantum.js';
+import { TENSOR_A, TENSOR_B, forward, multiply, NET, neuronDetail, transfer } from '../js/engines.js';
 
 function near(name, got, want) {
   if (Math.abs(got - want) > 1e-9) throw new Error(`${name}: ${got} != ${want}`);
@@ -35,6 +35,18 @@ if (mac.macs !== 8) throw new Error('macs');
 
 const layers = forward([1, 0, 0], NET);
 if (!(layers[2][0] > 0)) throw new Error('network');
+
+const ground = blochVector(createState(1), 0);
+near('bloch z', ground.z, 1);
+const plusBloch = blochVector(plus, 0);
+near('bloch x', plusBloch.x, 1);
+const entangled = createState(2);
+applyH(entangled, 0);
+applyCNOT(entangled, 0, 1);
+const mixed = blochVector(entangled, 0);
+if (mixed.purity > 1e-6) throw new Error('bell reduced state should be mixed');
+const neuron = neuronDetail([1, 0, 0], NET, 0, 0);
+near('neuron sum', neuron.sum, 0.8 * 1 + 0.1);
 
 const light = transfer(64, true);
 const wire = transfer(64, false);

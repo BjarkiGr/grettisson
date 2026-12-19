@@ -41,6 +41,17 @@ export const NET = [
   { weights: [[0.6, 0.9]], bias: [0.05] }
 ];
 
+export function neuronDetail(inputs, layers, layerIndex, neuronIndex) {
+  const activations = forward(inputs, layers);
+  const incoming = activations[layerIndex];
+  const layer = layers[layerIndex];
+  const weights = layer.weights[neuronIndex];
+  const bias = layer.bias[neuronIndex];
+  const products = weights.map((weight, i) => ({ input: incoming[i], weight, product: weight * incoming[i] }));
+  const sum = products.reduce((acc, item) => acc + item.product, bias);
+  return { inputs: incoming, weights, bias, products, sum, activation: sum > 0 ? sum : 0 };
+}
+
 export function transfer(bytes, photonic) {
   // Illustrative model only: optical path has a higher nominal rate and a fixed setup cost.
   const rate = photonic ? 128 : 16;
