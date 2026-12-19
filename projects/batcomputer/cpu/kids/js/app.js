@@ -230,6 +230,13 @@ function home() {
       <a class="big" href="#play" style="background:#4aa3e0;border-color:#2d6f9c;color:white;text-decoration:none">Playground</a>
     </div>
     <p>Tap a part of the factory to visit it. The manager is the CPU. The counting station is the ALU. The shelves are RAM.</p>
+    <div class="explore">
+      <a href="#tour/1">Orders</a>
+      <a href="#tour/2">CPU manager</a>
+      <a href="#tour/3">Counting station</a>
+      <a href="#tour/5">RAM shelves</a>
+      <a href="#tour/6">Factory bell</a>
+    </div>
   </section>
   ${progressBar()}`;
 }
