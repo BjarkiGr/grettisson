@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Complete Computer — The CPU — Grettisson</title>
+  <meta name="description" content="Explore a desktop computer and run boot, launch, game, and download scenarios.">
+  <meta name="theme-color" content="#08090B">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/projects/the-cpu/shared/css/museum.css">
+</head>
+<body>
+  <div data-museum-chrome></div>
+  <main class="wrap stack">
+    <p class="kicker">Lab 04 · Hardware</p>
+    <h1>Complete Computer Explorer</h1>
+    <p class="lede">A desktop computer is a team of parts. Click a component, then run a scenario to see which parts wake up.</p>
+    <section class="grid-2">
+      <canvas id="pc" class="stage" width="720" height="420" aria-label="Desktop computer diagram"></canvas>
+      <aside class="panel">
+        <h2 id="part-name">CPU</h2>
+        <p id="part-body" class="explain"></p>
+      </aside>
+    </section>
+    <section class="panel stack">
+      <div class="row">
+        <button type="button" data-scene="boot">Starting a computer</button>
+        <button type="button" data-scene="open">Opening an application</button>
+        <button type="button" data-scene="game">Playing a game</button>
+        <button type="button" data-scene="download">Downloading a file</button>
+        <button type="button" id="prev">Back</button>
+        <button type="button" id="next">Step</button>
+        <button type="button" id="reset">Reset</button>
+      </div>
+      <div id="timeline" class="timeline"></div>
+    </section>
+  </main>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
