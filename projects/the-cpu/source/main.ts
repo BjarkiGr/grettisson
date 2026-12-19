@@ -26,6 +26,8 @@ import { bindStats } from './ui/stats';
 import { bindTracker } from './ui/tracker';
 import { bindViewStyle } from './ui/view-style';
 import { bindVizModes } from './ui/viz-modes';
+import { LabRuntime } from './lab/runtime';
+import { bindLabPanel } from './ui/lab-panel';
 
 const canvas = document.getElementById('viewport') as HTMLCanvasElement | null;
 const veil = document.getElementById('intro-veil');
@@ -58,6 +60,9 @@ const education = bindEducation();
 const vizModes = bindVizModes('die');
 const viewStyleUi = bindViewStyle(initialView);
 const sim = new Simulator(coreCount);
+const lab = new LabRuntime(sim);
+sim.afterTick = () => lab.afterCycle();
+const labUi = bindLabPanel(sim, lab);
 const simUi = bindSimControls(sim);
 const statsUi = bindStats();
 let savedSpeed: 0.25 | 1 | 4 | 16 | 64 | null = null;
@@ -502,6 +507,7 @@ function frame(): void {
       const retired = snap.stats.retired;
       simUi.sync(snap.controls, snap.cycle, retired);
       statsUi.sync(snap);
+      labUi.sync();
     }
 
     // Idle sway only in cinematic mode

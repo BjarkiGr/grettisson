@@ -1,16 +1,20 @@
-import { createCpu, hex, opName, snapshot, stepCpu, DEMO } from './sim.js';
+import { bin, createCpu, hex, loadInput, opName, snapshot, stepCpu } from './sim.js';
 import { MODULES, describe } from './parts.js';
 import { BOARD, drawScene } from './draw.js';
+import { PROGRAMS, assemble } from './programs.js';
 
 const canvas = document.getElementById('board');
 const ctx = canvas.getContext('2d');
 const hits = [];
 
-let cpu = createCpu();
+let loaded = assemble(PROGRAMS.add.source);
+let cpu = createCpu(loaded.bytes);
+let listing = loaded.listing;
 let path = [];
 let hoverId = null;
 let playing = false;
 let timer = 0;
+let inspect = null;
 
 const els = {
   crumbs: document.getElementById('crumbs'),
@@ -21,7 +25,14 @@ const els = {
   program: document.getElementById('program'),
   play: document.getElementById('btn-play'),
   back: document.getElementById('btn-back'),
-  speed: document.getElementById('speed')
+  speed: document.getElementById('speed'),
+  source: document.getElementById('asm'),
+  blurb: document.getElementById('program-blurb'),
+  timeline: document.getElementById('timeline'),
+  ram: document.getElementById('ram-grid'),
+  inspect: document.getElementById('inspect'),
+  switches: document.getElementById('switches'),
+  error: document.getElementById('asm-error')
 };
 
 function currentSnap() {
@@ -64,12 +75,16 @@ function draw() {
   paintChrome(view, snap);
 }
 
+function fmt(n, width = 8) {
+  return `${bin(n, width)}  ${n & ((1 << width) - 1)}  0x${hex(n, width > 4 ? 2 : 1)}`;
+}
+
 function paintChrome(view, snap) {
   els.title.textContent = view.title;
   els.role.textContent = view.role;
   els.live.textContent = view.live || snap.explain;
   els.back.hidden = path.length === 0;
-  els.play.textContent = playing ? 'Pause' : 'Play';
+  els.play.textContent = playing ? 'Pause' : 'Run';
 
   const crumbs = [{ label: 'Board', path: [] }];
   path.forEach((id, i) => {
@@ -91,37 +106,73 @@ function paintChrome(view, snap) {
   });
 
   const rows = [
-    ['PC', `${snap.pc}`],
-    ['MAR', `${snap.mar}`],
-    ['IR', `${snap.ir}  0x${hex(snap.ir)} ${snap.cycles ? opName(snap.op) : ''}`],
-    ['A', `${snap.a}  0x${hex(snap.a)}`],
-    ['B', `${snap.b}  0x${hex(snap.b)}`],
-    ['OUT', `${snap.out}  0x${hex(snap.out)}`],
-    ['BUS', snap.busFrom ? `${snap.bus} from ${snap.busFrom}` : 'idle'],
-    ['FLAGS', `${snap.zero ? 'Z' : '–'} ${snap.carry ? 'C' : '–'}`]
+    ['PC', fmt(snap.pc)],
+    ['MAR', fmt(snap.mar)],
+    ['MDR', fmt(snap.mdr)],
+    ['IR', `${fmt(snap.ir)} ${snap.cycles ? opName(snap.op) : ''}`],
+    ['A', fmt(snap.a)],
+    ['B', fmt(snap.b)],
+    ['OUT', fmt(snap.out)],
+    ['IN', fmt(snap.input)],
+    ['ADDR', fmt(snap.addrBus)],
+    ['BUS', snap.busFrom ? `${bin(snap.bus)} from ${snap.busFrom}` : 'idle'],
+    ['FLAGS', `Z ${snap.zero ? 1 : 0}  C ${snap.carry ? 1 : 0}`]
   ];
   els.regs.replaceChildren();
   for (const [k, v] of rows) {
-    const wrap = document.createElement('div');
+    const wrap = document.createElement('button');
+    wrap.type = 'button';
+    wrap.className = 'reg';
     wrap.innerHTML = `<dt>${k}</dt><dd>${v}</dd>`;
+    wrap.addEventListener('click', () => {
+      inspect = k;
+      paintInspect(snap);
+    });
     els.regs.append(wrap);
   }
 
   els.program.replaceChildren();
-  DEMO.forEach((word, addr) => {
+  listing.forEach((item) => {
     const li = document.createElement('li');
-    const op = (word >> 4) & 0xf;
-    const arg = word & 0xf;
-    const name = opName(op);
-    const text = addr >= 14 ? `data ${word}` : `${name}${needs(op) ? ' ' + arg : ''}`;
-    li.textContent = `${addr.toString(16).toUpperCase()}  ${text}`;
-    if (addr === snap.pc || addr === snap.mar) li.className = 'here';
+    li.textContent = `${hex(item.addr)}  ${item.text}`;
+    if (item.addr === snap.pc || item.addr === snap.mar) li.className = 'here';
     els.program.append(li);
   });
+
+  const phases = ['fetch', 'decode', 'execute', 'store'];
+  els.timeline.replaceChildren();
+  phases.forEach((phase) => {
+    const el = document.createElement('span');
+    el.textContent = phase;
+    if (snap.phase === phase || (snap.phase === 'halt' && phase === 'store')) el.className = 'on';
+    els.timeline.append(el);
+  });
+
+  els.ram.replaceChildren();
+  for (let addr = 0; addr < 64; addr++) {
+    const cell = document.createElement('button');
+    cell.type = 'button';
+    cell.textContent = `${hex(addr)}:${hex(snap.ram[addr])}`;
+    if (addr === snap.mar) cell.className = 'hot';
+    cell.addEventListener('click', () => {
+      inspect = `RAM ${addr}`;
+      els.inspect.textContent = `RAM[${addr}] holds ${fmt(snap.ram[addr])}. ${snap.history.ram || 'No write recorded yet.'}`;
+    });
+    els.ram.append(cell);
+  }
+  paintInspect(snap);
 }
 
-function needs(op) {
-  return [1, 2, 3, 4, 5, 6, 7, 8].includes(op);
+function paintInspect(snap) {
+  if (!inspect) {
+    els.inspect.textContent = 'Click a register or a RAM cell to inspect it.';
+    return;
+  }
+  const map = { PC: snap.pc, MAR: snap.mar, MDR: snap.mdr, IR: snap.ir, A: snap.a, B: snap.b, OUT: snap.out, IN: snap.input, ADDR: snap.addrBus, BUS: snap.bus };
+  if (inspect.startsWith('RAM')) return;
+  const value = map[inspect] ?? 0;
+  const key = inspect.toLowerCase();
+  els.inspect.textContent = `${inspect}: binary ${bin(value)}, decimal ${value}, hex 0x${hex(value)}. ${snap.history[key] || snap.history[inspect === 'A' ? 'a' : inspect === 'B' ? 'b' : key] || 'Unchanged since reset.'}`;
 }
 
 function canvasPoint(ev) {
@@ -165,14 +216,38 @@ canvas.addEventListener('click', (ev) => {
 
 function stepOnce() {
   stepCpu(cpu);
-  draw();
+  if (cpu.halted) setPlaying(false);
+  else draw();
 }
 
 function setPlaying(on) {
-  playing = on;
+  playing = on && !cpu.halted;
   clearInterval(timer);
   if (playing) timer = setInterval(stepOnce, Number(els.speed.value));
   draw();
+}
+
+function resetCpu(bytes = loaded.bytes, nextListing = listing) {
+  setPlaying(false);
+  loaded = { bytes, listing: nextListing };
+  listing = nextListing;
+  cpu = createCpu(bytes);
+  inspect = null;
+  draw();
+}
+
+function loadSource() {
+  try {
+    const assembled = assemble(els.source.value);
+    els.error.textContent = '';
+    resetCpu(assembled.bytes, assembled.listing);
+  } catch (err) {
+    els.error.textContent = err instanceof Error ? err.message : 'Could not assemble';
+  }
+}
+
+function switchValue() {
+  return [...els.switches.querySelectorAll('input')].reduce((n, input, i) => n | ((input.checked ? 1 : 0) << (7 - i)), 0);
 }
 
 document.getElementById('btn-play').addEventListener('click', () => setPlaying(!playing));
@@ -180,12 +255,22 @@ document.getElementById('btn-step').addEventListener('click', () => {
   setPlaying(false);
   stepOnce();
 });
-document.getElementById('btn-reset').addEventListener('click', () => {
+document.getElementById('btn-pulse').addEventListener('click', () => {
   setPlaying(false);
-  cpu = createCpu();
-  draw();
+  stepOnce();
 });
+document.getElementById('btn-reset').addEventListener('click', () => resetCpu());
 document.getElementById('btn-back').addEventListener('click', goBack);
+document.getElementById('btn-load').addEventListener('click', loadSource);
+document.getElementById('btn-load-a').addEventListener('click', () => { loadInput(cpu, switchValue(), 'a'); draw(); });
+document.getElementById('btn-load-b').addEventListener('click', () => { loadInput(cpu, switchValue(), 'b'); draw(); });
+document.getElementById('btn-load-ram').addEventListener('click', () => { loadInput(cpu, switchValue(), 'ram', 0x40); draw(); });
+document.getElementById('program-pick').addEventListener('change', (ev) => {
+  const prog = PROGRAMS[ev.target.value];
+  els.source.value = prog.source;
+  els.blurb.textContent = prog.blurb;
+  loadSource();
+});
 els.speed.addEventListener('change', () => {
   if (playing) setPlaying(true);
 });
@@ -197,6 +282,7 @@ function goBack() {
 }
 
 window.addEventListener('keydown', (ev) => {
+  if (ev.target instanceof HTMLTextAreaElement) return;
   if (ev.key === ' ') {
     ev.preventDefault();
     setPlaying(!playing);
@@ -206,11 +292,25 @@ window.addEventListener('keydown', (ev) => {
   } else if (ev.key === 'Escape') {
     goBack();
   } else if (ev.key === 'r' || ev.key === 'R') {
-    setPlaying(false);
-    cpu = createCpu();
-    draw();
+    resetCpu();
   }
 });
+
+for (let i = 7; i >= 0; i--) {
+  const label = document.createElement('label');
+  label.innerHTML = `<input type="checkbox"> ${i}`;
+  els.switches.append(label);
+}
+
+const pick = document.getElementById('program-pick');
+for (const [id, prog] of Object.entries(PROGRAMS)) {
+  const opt = document.createElement('option');
+  opt.value = id;
+  opt.textContent = prog.name;
+  pick.append(opt);
+}
+els.source.value = PROGRAMS.add.source;
+els.blurb.textContent = PROGRAMS.add.blurb;
 
 window.addEventListener('resize', resize);
 resize();

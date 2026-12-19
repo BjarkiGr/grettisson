@@ -110,6 +110,16 @@ aside p { margin: 0 0 10px; line-height: 1.45; color: var(--muted); }
   margin: 12px 0 0;
 }
 
+.regs button.reg {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: #fffaf1;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 8px;
+}
+
 .regs div {
   background: #fffaf1;
   border: 1px solid var(--line);
@@ -131,6 +141,40 @@ aside p { margin: 0 0 10px; line-height: 1.45; color: var(--muted); }
 .program li.here { color: var(--accent); font-weight: 600; }
 
 .hint { margin-top: 16px; font-size: 12px; }
+
+textarea {
+  width: 100%;
+  font: 13px "IBM Plex Mono", monospace;
+  background: #fffaf1;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px;
+  margin: 8px 0;
+}
+
+.timeline { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.timeline span {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 3px 8px;
+  font-size: 12px;
+  text-transform: uppercase;
+}
+.timeline span.on { background: #b85c38; color: #fffaf1; border-color: #b85c38; }
+
+.switches { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.switches label { font: 12px "IBM Plex Mono", monospace; }
+.switch-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.ram-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+.ram-grid button { font: 11px "IBM Plex Mono", monospace; padding: 4px; }
+.ram-grid button.hot { background: #f0c14a; }
+.error { color: #9b2c2c; min-height: 1em; }
+aside select { width: 100%; margin-top: 4px; }
 
 @media (max-width: 860px) {
   main {

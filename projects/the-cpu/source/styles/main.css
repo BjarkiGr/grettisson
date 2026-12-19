@@ -105,13 +105,13 @@ body {
   appearance: none;
   display: inline-flex;
   align-items: center;
+  text-decoration: none;
   border: 1px solid var(--hairline);
   background: rgba(8, 9, 11, 0.35);
   color: var(--text);
   font: 500 0.72rem/1 var(--font-ui);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  text-decoration: none;
   padding: 0.55rem 0.85rem;
   border-radius: 2px;
   cursor: pointer;
@@ -797,6 +797,105 @@ body {
   .fp-payload,
   .fp-pulse-tag {
     font-size: 0.46rem;
+  }
+}
+
+.lab-panel {
+  position: absolute;
+  top: 4.6rem;
+  right: 0.6rem;
+  width: min(320px, calc(100vw - 1.2rem));
+  max-height: calc(100vh - 11.5rem);
+  overflow: auto;
+  z-index: 4;
+  padding: 0.85rem 0.9rem 1rem;
+  background: rgba(12, 14, 18, 0.88);
+  border: 1px solid var(--hairline);
+  backdrop-filter: blur(12px);
+  pointer-events: auto;
+}
+
+.lab-panel h2 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.lab-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.lab-note,
+.lab-telemetry,
+.lab-panel p {
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.lab-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.45rem 0;
+  align-items: end;
+}
+
+.lab-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  color: var(--muted);
+  font-size: 0.68rem;
+}
+
+.lab-grid input,
+.lab-grid select {
+  width: 4.6rem;
+  background: #101217;
+  color: var(--text);
+  border: 1px solid var(--hairline);
+  padding: 0.3rem;
+}
+
+.lab-wide {
+  flex: 1;
+}
+
+.lab-wide input {
+  width: 100%;
+}
+
+.lab-log {
+  white-space: pre-wrap;
+  color: #d5dbe3;
+  font-size: 0.7rem;
+  max-height: 8rem;
+  overflow: auto;
+}
+
+.lab-cores {
+  display: grid;
+  gap: 0.2rem;
+  margin-top: 0.5rem;
+}
+
+.lab-core {
+  font-size: 0.68rem;
+  color: #d7dee8;
+}
+
+@media (max-width: 720px) {
+  .lab-panel {
+    top: auto;
+    bottom: 7.2rem;
+    right: 0.6rem;
+    left: 0.6rem;
+    width: auto;
+    max-height: 42vh;
   }
 }
 

@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@400;500&display=swap" rel="stylesheet">
-  <script type="module" crossorigin src="/projects/the-cpu/assets/index-Ddw9DN6N.js"></script>
-  <link rel="stylesheet" crossorigin href="/projects/the-cpu/assets/index-Cu47Q4u-.css">
+  <script type="module" crossorigin src="/projects/the-cpu/assets/index-DYT9Kkfo.js"></script>
+  <link rel="stylesheet" crossorigin href="/projects/the-cpu/assets/index-C7UyVlhv.css">
 </head>
 <body>
   <div id="app">
@@ -25,6 +25,8 @@
       </div>
       <div class="actions">
         <a class="ghost" href="/projects/the-cpu/8-bit/" title="Open the 8-bit breadboard CPU">8-bit</a>
+        <a class="ghost" href="/projects/the-cpu/oracle/" title="Open Project Oracle">Oracle</a>
+        <button type="button" id="btn-lab" class="ghost" title="Run a calculation on the cores">Lab</button>
         <button type="button" id="btn-learn" class="ghost" title="Educational lessons (L)" hidden>Learn</button>
         <button type="button" id="btn-follow" class="ghost" title="Follow instruction camera (F)" hidden>Follow</button>
         <button type="button" id="btn-reset" class="ghost" title="Fit die / reset camera (R)">Reset view</button>
@@ -102,6 +104,67 @@
       <span>l1d <strong id="stat-l1d">—</strong></span>
       <span>l3 <strong id="stat-l3">—</strong></span>
       <span class="stats-workload" id="stat-workload">demo</span>
+    </aside>
+
+    <aside id="lab-panel" class="lab-panel" hidden aria-label="Calculation lab">
+      <div class="lab-top">
+        <h2>Calculation lab</h2>
+        <button type="button" id="lab-close" class="ghost">Close</button>
+      </div>
+      <div class="lab-grid">
+        <button type="button" id="lab-play" class="ghost">Run</button>
+        <button type="button" id="lab-pause" class="ghost">Pause</button>
+        <button type="button" id="lab-step" class="ghost">Step</button>
+        <button type="button" id="lab-reset" class="ghost">Reset</button>
+      </div>
+      <p class="lab-note">Step runs one clock cycle. Speed stays on the bar below the die.</p>
+      <p id="lab-status">Choose a workload.</p>
+      <p id="lab-telemetry" class="lab-telemetry"></p>
+      <div class="lab-grid">
+        <label>A <input id="lab-a" type="number" value="25"></label>
+        <label>B <input id="lab-b" type="number" value="17"></label>
+        <label>Op
+          <select id="lab-op">
+            <option value="+">Add</option>
+            <option value="-">Subtract</option>
+            <option value="*">Multiply</option>
+            <option value="/">Divide</option>
+          </select>
+        </label>
+        <button type="button" id="lab-run-arith" class="ghost">Run arithmetic</button>
+      </div>
+      <div class="lab-grid">
+        <label>From <input id="lab-sum-start" type="number" value="1"></label>
+        <label>To <input id="lab-sum-end" type="number" value="64"></label>
+        <label>Cores <input id="lab-sum-cores" type="number" value="16" min="1" max="32"></label>
+        <button type="button" id="lab-run-sum" class="ghost">Run sum</button>
+      </div>
+      <div class="lab-grid">
+        <label>From <input id="lab-prime-start" type="number" value="2"></label>
+        <label>To <input id="lab-prime-end" type="number" value="40"></label>
+        <label>Cores <input id="lab-prime-cores" type="number" value="8" min="1" max="32"></label>
+        <button type="button" id="lab-run-prime" class="ghost">Find primes</button>
+      </div>
+      <div class="lab-grid">
+        <label>Terms <input id="lab-fib" type="number" value="10" min="1" max="24"></label>
+        <button type="button" id="lab-run-fib" class="ghost">Fibonacci</button>
+        <label>Rows <input id="lab-m-rows" type="number" value="2" min="1" max="4"></label>
+        <label>Inner <input id="lab-m-inner" type="number" value="3" min="1" max="4"></label>
+        <label>Cols <input id="lab-m-cols" type="number" value="2" min="1" max="4"></label>
+        <button type="button" id="lab-run-matrix" class="ghost">Multiply matrices</button>
+      </div>
+      <div class="lab-grid">
+        <label class="lab-wide">Expression <input id="lab-expr" type="text" value="(50 + 25) * 4"></label>
+        <button type="button" id="lab-run-expr" class="ghost">Run expression</button>
+        <button type="button" id="lab-learn-toggle" class="ghost">Learn</button>
+      </div>
+      <p id="lab-result"></p>
+      <p id="lab-breakdown" class="lab-note"></p>
+      <div id="lab-learn-box">
+        <p id="lab-learn"></p>
+      </div>
+      <pre id="lab-log" class="lab-log"></pre>
+      <div id="lab-cores" class="lab-cores"></div>
     </aside>
 
     <div id="intro-veil" class="intro-veil" aria-hidden="true"></div>
