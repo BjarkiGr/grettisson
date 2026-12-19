@@ -17,13 +17,21 @@ export function renderArchitecture(id, inspect) {
   const live = inspect?.live || {};
   const def = inspect?.definition || { id, name: id, config: {} };
   if (id === 'cpu') return cpuView(live, def);
-  if (id === 'gpu' || id === 'vram' || id === 'framebuffer') return gpuView(live, def, inspect);
+  if (id === 'gpu' || id === 'vram' || id === 'framebuffer' || id === 'monitor' || id === 'display-controller') return gpuView(live, def, inspect, id);
   if (id === 'ram' || id === 'rom' || id === 'memory-controller') return memoryView(id, live, def);
-  if (id === 'batvault' || id === 'ssd' || id === 'storage-controller') return storageView(live, def);
+  if (id === 'batvault' || id === 'ssd' || id === 'storage-controller') return storageView(live, def, id);
   if (id === 'power' || id === 'cooling' || id === 'fan' || id === 'thermal') return powerView(id, live, def);
-  if (id === 'batboard' || id === 'motherboard' || id === 'address-bus' || id === 'data-bus' || id === 'control-bus' || id === 'bus-controller' || id === 'clock') {
+  if (id === 'batboard' || id === 'motherboard' || id === 'address-bus' || id === 'data-bus' || id === 'control-bus' || id === 'bus-controller' || id === 'clock' || id === 'system-bus') {
     return busView(id, live, inspect);
   }
+  if (id === 'keyboard') return keyboardView(live, def);
+  if (id === 'mouse') return mouseView(live, def);
+  if (id === 'timer') return timerView(live, def);
+  if (id === 'irq') return irqView(live, def);
+  if (id === 'dma') return dmaView(live, def);
+  if (id === 'audio') return audioView(live, def);
+  if (id === 'network') return networkView(live, def);
+  if (id === 'system') return systemView(live, def);
   return deviceView(id, live, def);
 }
 
@@ -79,12 +87,13 @@ function cpuView(live, def) {
   `, 'WAYNE-32 has one architectural core and the 16 general registers shown here. Cache banks are not part of this virtual CPU.');
 }
 
-function gpuView(live, def) {
-  const width = def.config?.width || 320;
-  const height = def.config?.height || 200;
-  const vram = live.vram || def.config?.vram || def.config?.size || 0;
+function gpuView(live, def, inspect, id = 'gpu') {
+  const width = def.config?.width || live.width || 320;
+  const height = def.config?.height || live.height || 200;
+  const vram = live.vram || live.size || def.config?.vram || def.config?.size || 524288;
   const cmd = live.lastCommand ? JSON.stringify(live.lastCommand) : 'none';
-  return frame('BAT-VISION', `
+  const title = id === 'vram' ? 'BAT-VRAM' : id === 'monitor' ? 'BATMONITOR' : id === 'display-controller' ? 'DISPLAY CONTROLLER' : id === 'framebuffer' ? 'FRAMEBUFFER' : 'BAT-VISION';
+  return frame(title, `
     <g class="hw-block ${live.queue ? 'active' : ''}" data-region="commands">
       <rect x="28" y="52" width="200" height="100" rx="6"></rect>
       <text x="40" y="78">COMMAND PROCESSOR</text>
@@ -146,7 +155,7 @@ function memoryView(id, live, def) {
   `, 'Banks are a conceptual map of the actual byte array. The machine stores a flat address space of the configured size.');
 }
 
-function storageView(live, def) {
+function storageView(live, def, id = 'batvault') {
   const files = live.files || [];
   const activity = live.activity || [];
   const chips = Array.from({ length: 8 }, (_, i) => `
@@ -154,7 +163,7 @@ function storageView(live, def) {
       <rect x="${28 + (i % 8) * 88}" y="176" width="80" height="70" rx="4"></rect>
       <text x="${36 + (i % 8) * 88}" y="216">NAND ${i}</text>
     </g>`).join('');
-  return frame('BATVAULT', `
+  return frame(id === 'storage-controller' ? 'STORAGE CONTROLLER' : 'BATVAULT', `
     <g class="hw-block ${live.busy ? 'active' : ''}" data-region="controller">
       <rect x="28" y="52" width="220" height="100" rx="6"></rect>
       <text x="40" y="78">STORAGE CONTROLLER</text>
@@ -220,6 +229,193 @@ function busView(id, live, inspect) {
     <text x="40" y="252" class="hw-silk">CONTROL</text>
     <text x="40" y="300">${live.transactions || 0} recorded transactions · cycle ${live.cycle || live.cycles || 0}</text>
   `, 'Address, data, and control are fields of each BATBOARD transaction, not separate physical wires.');
+}
+
+function keyboardView(live, def) {
+  const last = live.last ?? live.code ?? live.key ?? '—';
+  const buffered = live.buffered ?? live.buffer ?? live.pending ?? 0;
+  return frame('KEYBOARD CONTROLLER', `
+    <g class="hw-block ${buffered ? 'active' : ''}" data-region="buffer">
+      <rect x="28" y="52" width="220" height="110" rx="6"></rect>
+      <text x="40" y="78">SCAN BUFFER</text>
+      <text x="40" y="102">queued ${buffered}</text>
+      <text x="40" y="124">last ${last}</text>
+    </g>
+    <g class="hw-block" data-region="irq">
+      <rect x="268" y="52" width="220" height="110" rx="6"></rect>
+      <text x="280" y="78">INTERRUPT</text>
+      <text x="280" y="102">vector 1</text>
+      <text x="280" y="124">MMIO ${hex(def.mmio || 0x00f01000)}</text>
+    </g>
+    <g class="hw-block" data-region="path">
+      <rect x="508" y="52" width="220" height="110" rx="6"></rect>
+      <text x="520" y="78">GOTHAM PATH</text>
+      <text x="520" y="102">kernel polls buffer</text>
+      <text x="520" y="124">guest uses KEY/READ</text>
+    </g>
+    <text x="28" y="210" class="hw-silk">VISITOR KEYS ENTER ONLY THROUGH THIS VIRTUAL DEVICE</text>
+  `, 'The keyboard controller stores scan codes and raises IRQ 1. Guest programs never read the browser page directly.');
+}
+
+function mouseView(live, def) {
+  return frame('MOUSE CONTROLLER', `
+    <g class="hw-block ${live.buttons ? 'active' : ''}" data-region="pointer">
+      <rect x="28" y="52" width="220" height="110" rx="6"></rect>
+      <text x="40" y="78">POINTER</text>
+      <text x="40" y="102">x ${live.x ?? 0}</text>
+      <text x="40" y="124">y ${live.y ?? 0}</text>
+    </g>
+    <g class="hw-block" data-region="buttons">
+      <rect x="268" y="52" width="220" height="110" rx="6"></rect>
+      <text x="280" y="78">BUTTONS</text>
+      <text x="280" y="102">${live.buttons ? 'pressed' : 'released'}</text>
+      <text x="280" y="124">IRQ 2</text>
+    </g>
+    <g class="hw-block" data-region="mmio">
+      <rect x="508" y="52" width="220" height="110" rx="6"></rect>
+      <text x="520" y="78">MMIO</text>
+      <text x="520" y="102">${hex(def.mmio || 0x00f02000)}</text>
+      <text x="520" y="124">x, y, buttons</text>
+    </g>
+  `, 'GOTHAM OS reads mouse registers in the desktop loop and draws a white pointer pixel.');
+}
+
+function timerView(live, def) {
+  return frame('SYSTEM TIMER', `
+    <g class="hw-block ${live.enabled === false ? '' : 'active'}" data-region="ticks">
+      <rect x="28" y="52" width="220" height="110" rx="6"></rect>
+      <text x="40" y="78">TICK COUNTER</text>
+      <text x="40" y="102">${live.ticks ?? 0}</text>
+      <text x="40" y="124">period ${live.period ?? def.config?.period ?? 100}</text>
+    </g>
+    <g class="hw-block" data-region="irq">
+      <rect x="268" y="52" width="220" height="110" rx="6"></rect>
+      <text x="280" y="78">IRQ 0</text>
+      <text x="280" y="102">${live.enabled === false ? 'stopped' : 'armed after stage 3'}</text>
+      <text x="280" y="124">MMIO ${hex(def.mmio || 0x00f03000)}</text>
+    </g>
+    <g class="hw-block" data-region="kernel">
+      <rect x="508" y="52" width="220" height="110" rx="6"></rect>
+      <text x="520" y="78">KERNEL HANDLER</text>
+      <text x="520" y="102">irq_timer</text>
+      <text x="520" y="124">increments 0x38400</text>
+    </g>
+  `, 'The timer counts machine steps. BATScript sleep waits until this tick changes.');
+}
+
+function irqView(live, def) {
+  return frame('INTERRUPT CONTROLLER', `
+    <g class="hw-block ${live.pending ? 'active' : ''}" data-region="pending">
+      <rect x="28" y="52" width="220" height="110" rx="6"></rect>
+      <text x="40" y="78">PENDING</text>
+      <text x="40" y="102">${hex(live.pending || 0)}</text>
+      <text x="40" y="124">mask ${hex(live.mask || 0)}</text>
+    </g>
+    <g class="hw-block" data-region="vectors">
+      <rect x="268" y="52" width="220" height="110" rx="6"></rect>
+      <text x="280" y="78">VECTORS</text>
+      <text x="280" y="102">0 timer · 1 key · 2 mouse</text>
+      <text x="280" y="124">3 storage · 4 GPU · 5 other</text>
+    </g>
+    <g class="hw-block" data-region="cpu">
+      <rect x="508" y="52" width="220" height="110" rx="6"></rect>
+      <text x="520" y="78">WAYNE-32 DELIVERY</text>
+      <text x="520" y="102">BIOS stubs at 0x100</text>
+      <text x="520" y="124">MMIO ${hex(def.mmio || 0x00f07000)}</text>
+    </g>
+  `, 'The interrupt controller collects device requests and delivers them to WAYNE-32 when the interrupt flag allows it.');
+}
+
+function dmaView(live, def) {
+  return frame('DMA CONTROLLER', `
+    <g class="hw-block ${live.busy || live.jobs?.length ? 'active' : ''}" data-region="job">
+      <rect x="28" y="52" width="220" height="110" rx="6"></rect>
+      <text x="40" y="78">CURRENT JOB</text>
+      <text x="40" y="102">src ${hex(live.src || 0)}</text>
+      <text x="40" y="124">dst ${hex(live.dst || 0)}</text>
+    </g>
+    <g class="hw-block" data-region="chunk">
+      <rect x="268" y="52" width="220" height="110" rx="6"></rect>
+      <text x="280" y="78">TRANSFER</text>
+      <text x="280" y="102">length ${live.len || 0}</text>
+      <text x="280" y="124">${def.config?.chunk || 64} bytes per step</text>
+    </g>
+    <g class="hw-block" data-region="boot">
+      <rect x="508" y="52" width="220" height="110" rx="6"></rect>
+      <text x="520" y="78">BOOT USE</text>
+      <text x="520" y="102">BIOS copies sector 0</text>
+      <text x="520" y="124">MMIO ${hex(def.mmio || 0x00f08000)}</text>
+    </g>
+  `, 'DMA copies blocks of bytes without a CPU instruction per byte. WAYNE BIOS uses it during boot.');
+}
+
+function audioView(live, def) {
+  return frame('AUDIO CONTROLLER', `
+    <g class="hw-block ${live.last ? 'active' : ''}" data-region="tone">
+      <rect x="28" y="52" width="220" height="110" rx="6"></rect>
+      <text x="40" y="78">TONE REQUEST</text>
+      <text x="40" y="102">freq ${live.last?.frequency || live.last?.freq || live.frequency || 0}</text>
+      <text x="40" y="124">last ${live.last ? 'tone queued' : 'idle'}</text>
+    </g>
+    <g class="hw-block" data-region="mmio">
+      <rect x="268" y="52" width="220" height="110" rx="6"></rect>
+      <text x="280" y="78">MMIO</text>
+      <text x="280" y="102">${hex(def.mmio || 0x00f05000)}</text>
+      <text x="280" y="124">syscall 12 AUDIO</text>
+    </g>
+    <g class="hw-block" data-region="host">
+      <rect x="508" y="52" width="220" height="110" rx="6"></rect>
+      <text x="520" y="78">HOST PLAYBACK</text>
+      <text x="520" y="102">starts after a gesture</text>
+      <text x="520" y="124">educational tone model</text>
+    </g>
+  `, 'Guest programs request tones through GOTHAM OS. The browser plays them only after a visitor gesture.');
+}
+
+function networkView(live, def) {
+  return frame('ISOLATED NETWORK ADAPTER', `
+    <g class="hw-block ${live.tx || live.rx ? 'active' : ''}" data-region="queues">
+      <rect x="28" y="52" width="220" height="110" rx="6"></rect>
+      <text x="40" y="78">QUEUES</text>
+      <text x="40" y="102">tx ${live.tx?.length ?? live.tx ?? 0}</text>
+      <text x="40" y="124">rx ${live.rx?.length ?? live.rx ?? 0}</text>
+    </g>
+    <g class="hw-block" data-region="isolate">
+      <rect x="268" y="52" width="220" height="110" rx="6"></rect>
+      <text x="280" y="78">ISOLATION</text>
+      <text x="280" y="102">internal loopback only</text>
+      <text x="280" y="124">no public internet</text>
+    </g>
+    <g class="hw-block" data-region="mmio">
+      <rect x="508" y="52" width="220" height="110" rx="6"></rect>
+      <text x="520" y="78">MMIO</text>
+      <text x="520" y="102">${hex(def.mmio || 0x00f06000)}</text>
+      <text x="520" y="124">IRQ 5</text>
+    </g>
+  `, 'The adapter stays on an isolated internal network. Guest programs do not receive unrestricted internet access.');
+}
+
+function systemView(live, def) {
+  return frame('SYSTEM CONTROL', `
+    <g class="hw-block ${live.stage ? 'active' : ''}" data-region="stage">
+      <rect x="28" y="52" width="220" height="110" rx="6"></rect>
+      <text x="40" y="78">BOOT STAGE</text>
+      <text x="40" y="102">${live.stage ?? 0}</text>
+      <text x="40" y="124">0 reset · 4 desktop</text>
+    </g>
+    <g class="hw-block" data-region="irqflag">
+      <rect x="268" y="52" width="220" height="110" rx="6"></rect>
+      <text x="280" y="78">INTERRUPT ENABLE</text>
+      <text x="280" y="102">offset 4</text>
+      <text x="280" y="124">kernel writes 1 at stage 3</text>
+    </g>
+    <g class="hw-block" data-region="cycles">
+      <rect x="508" y="52" width="220" height="110" rx="6"></rect>
+      <text x="520" y="78">CYCLE READ</text>
+      <text x="520" y="102">${live.cycles || 0}</text>
+      <text x="520" y="124">MMIO ${hex(def.mmio || 0x00f0a000)}</text>
+    </g>
+  `, 'System control records the boot stage, enables interrupts, and exposes the CPU cycle count.');
 }
 
 function deviceView(id, live, def) {

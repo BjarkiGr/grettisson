@@ -1,6 +1,7 @@
 import { COMPONENTS, LABS, componentById } from './catalog.js';
 import { mountChrome } from './chrome.js';
 import { powerOn, getMachine, bindMonitor, bindDashboard } from './runtime.js';
+import { renderArchitecture } from './visual.js';
 
 mountChrome('hub');
 
@@ -29,7 +30,15 @@ function applyTransform() {
 
 function labHref(component) {
   if (component.id === 'cpu') return '/projects/batcomputer/cpu-lab/';
+  if (component.id === 'ssd') return '/projects/batcomputer/component/?id=batvault';
+  if (component.id === 'motherboard' || component.id === 'system-bus') return '/projects/batcomputer/component/?id=batboard';
   return component.href;
+}
+
+function inspectId(component) {
+  if (component.id === 'ssd') return 'batvault';
+  if (component.id === 'motherboard' || component.id === 'system-bus') return 'batboard';
+  return component.id;
 }
 
 async function renderInspector(component) {
@@ -37,16 +46,18 @@ async function renderInspector(component) {
   const live = machine?.state?.powered;
   let inspect = null;
   if (live) {
-    try { inspect = await machine.inspect(component.id); } catch { inspect = null; }
+    try { inspect = await machine.inspect(inspectId(component)); } catch { inspect = null; }
   }
+  const status = !live ? 'Offline' : (inspect?.live?.status && inspect.live.status !== 'Offline' ? inspect.live.status : 'Active');
   inspector.innerHTML = `
     <p class="kicker">${component.wayne}</p>
     <h2>${component.name}</h2>
     <dl class="state-grid">
-      <div><dt>Simulation state</dt><dd>${live ? (inspect?.live?.status || 'Active') : 'Offline'}</dd></div>
+      <div><dt>Simulation state</dt><dd>${status}</dd></div>
       <div><dt>Virtual machine</dt><dd>${live ? `Stage ${machine.state.stage}` : 'Ready'}</dd></div>
-      <div><dt>Component ID</dt><dd>${inspect?.definition?.id || component.id}</dd></div>
+      <div><dt>Component ID</dt><dd>${inspect?.definition?.id || inspectId(component)}</dd></div>
     </dl>
+    <div class="inspector-visual">${renderArchitecture(inspectId(component), inspect || { definition: { id: inspectId(component), name: component.name, config: {} }, live: {} })}</div>
     <h3>Basic</h3>
     <p>${component.purpose}</p>
     <h3>Technical</h3>
@@ -55,7 +66,8 @@ async function renderInspector(component) {
     <p>${component.engineering}</p>
     ${inspect ? `<h3>Live configuration</h3><pre class="trace">${JSON.stringify(inspect.definition?.config || {}, null, 2)}</pre>` : ''}
     <div class="inspector-links">
-      <a class="primary-link" href="${labHref(component)}" data-lab-popup="${component.id}">Open laboratory</a>
+      <a class="primary-link" href="${labHref(component)}">Open component visual</a>
+      <a href="${labHref(component)}" data-lab-popup="${component.id}">Open in a popup</a>
       ${component.exhibit ? `<a href="${component.exhibit}">${component.exhibitLabel}</a>` : ''}
     </div>
   `;
@@ -185,6 +197,17 @@ viewport.addEventListener('wheel', (event) => {
   scale = Math.min(2.4, Math.max(0.7, scale + (event.deltaY < 0 ? 0.08 : -0.08)));
   applyTransform();
 }, { passive: false });
+
+const componentGrid = document.getElementById('component-grid');
+if (componentGrid) {
+  componentGrid.innerHTML = COMPONENTS.map((component) => `
+    <a class="card" href="${labHref(component)}">
+      <span class="tag live">Component visual</span>
+      <h3>${component.name}</h3>
+      <p>${component.wayne}. ${component.purpose}</p>
+    </a>
+  `).join('');
+}
 
 labGrid.innerHTML = LABS.map((lab) => `
   <a class="card" href="${lab.href}">

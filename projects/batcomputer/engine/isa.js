@@ -39,7 +39,9 @@ export const OP = {
   JR: 0x21,
   JZR: 0x22,
   JNZR: 0x23,
-  CALLR: 0x24
+  CALLR: 0x24,
+  JC: 0x25,
+  JNC: 0x26
 };
 
 export const OP_NAME = Object.fromEntries(Object.entries(OP).map(([k, v]) => [v, k]));
@@ -106,6 +108,8 @@ export function formatInsn(decoded) {
     case OP.JMP:
     case OP.JZ:
     case OP.JNZ:
+    case OP.JC:
+    case OP.JNC:
     case OP.CALL:
       return `${name} 0x${decoded.addr26.toString(16)}`;
     case OP.JR:

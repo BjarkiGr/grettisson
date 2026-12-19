@@ -68,3 +68,5 @@ node test/batcomputer-smoke.mjs
 ```
 
 Open `/projects/batcomputer/`, POWER ON, then open a laboratory. The machine should stay on.
+
+The short visitor instructions are in `GUIDE.md` and `/projects/batcomputer/guide/`. Every installed component drawing is listed at `/projects/batcomputer/components/`.

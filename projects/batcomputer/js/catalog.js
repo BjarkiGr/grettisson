@@ -5,9 +5,11 @@ export const CPU = '/projects/batcomputer/cpu/';
 
 export const NAV = [
   { id: 'hub', title: 'BATBOARD', href: HUB },
+  { id: 'guide', title: 'Guide', href: `${HUB}guide/` },
+  { id: 'components', title: 'Components', href: `${HUB}components/` },
   { id: 'architecture', title: 'Architecture', href: `${HUB}architecture/` },
   { id: 'hardware', title: 'Hardware', href: `${HUB}hardware/` },
-  { id: 'cpu', title: 'CPU', href: CPU },
+  { id: 'cpu', title: 'CPU museum', href: CPU },
   { id: 'gpu', title: 'GPU', href: `${HUB}gpu/` },
   { id: 'memory', title: 'Memory', href: `${HUB}memory/` },
   { id: 'motherboard', title: 'Motherboard', href: `${HUB}motherboard/` },
@@ -35,7 +37,7 @@ export const COMPONENTS = [
     purpose: 'The processor fetches instructions, performs arithmetic and logic, and coordinates the rest of the machine.',
     technical: 'A CPU keeps a program counter, registers, and an ALU. Each instruction reads operands, computes a result, and writes state that later instructions depend on.',
     engineering: 'BATCOMPUTER executes WAYNE-32, a custom 32-bit teaching ISA. The existing modern 16-core exhibit remains available as a separate CPU laboratory.',
-    href: CPU,
+    href: `${HUB}cpu-lab/`,
     exhibit: CPU,
     exhibitLabel: 'Open the modern CPU exhibit'
   },
@@ -46,7 +48,7 @@ export const COMPONENTS = [
     purpose: 'The graphics processor turns drawing commands into pixels in video memory.',
     technical: 'A GPU accepts a command stream, writes a framebuffer, and presents frames to a display controller. Parallel arithmetic is useful because many pixels can be computed independently.',
     engineering: 'BAT-VISION owns VRAM, a command queue, and a 320×200 framebuffer. The existing GPU teaching lab still demonstrates parallel work and rasterisation.',
-    href: `${HUB}gpu/`,
+    href: `${HUB}component/?id=gpu`,
     exhibit: `${CPU}gpu/`,
     exhibitLabel: 'Open the existing GPU lab'
   },
@@ -57,7 +59,7 @@ export const COMPONENTS = [
     purpose: 'RAM holds the running program and the data the CPU is using right now.',
     technical: 'Addresses select locations. Reads return stored values. Writes replace them. RAM is volatile: contents disappear when power is removed.',
     engineering: 'The machine has 1 MB of virtual RAM. The existing memory lab still teaches caches and the storage hierarchy.',
-    href: `${HUB}memory/`,
+    href: `${HUB}component/?id=ram`,
     exhibit: `${CPU}memory/`,
     exhibitLabel: 'Open the existing memory lab'
   },
@@ -79,7 +81,7 @@ export const COMPONENTS = [
     purpose: 'Persistent storage keeps files and the operating system after power is removed.',
     technical: 'The CPU and OS reach storage through a controller. Files are named collections of bytes organised by a filesystem.',
     engineering: 'BATVAULT is an 8 MB virtual disk stored in this browser, separate from the visitor’s own files.',
-    href: `${HUB}storage/`,
+    href: `${HUB}component/?id=batvault`,
     exhibit: `${CPU}memory/`,
     exhibitLabel: 'Open the existing memory lab'
   },
@@ -90,7 +92,7 @@ export const COMPONENTS = [
     purpose: 'The motherboard is the board that connects every major component.',
     technical: 'Power, clocks, addresses, data, and control signals travel across shared traces so devices can cooperate.',
     engineering: 'BATBOARD is the internal transaction fabric. Every CPU, DMA, and device access is a bus transaction.',
-    href: `${HUB}motherboard/`,
+    href: `${HUB}component/?id=batboard`,
     exhibit: `${CPU}computer/`,
     exhibitLabel: 'Open the complete-computer teaching diagram'
   },
@@ -101,7 +103,7 @@ export const COMPONENTS = [
     purpose: 'The memory controller accepts read and write requests and returns data from RAM.',
     technical: 'A request names an address and an operation. The controller queues work, applies latency, and reports completion or error.',
     engineering: 'The memory controller tracks reads, writes, queue depth, and latency.',
-    href: `${HUB}memory/`,
+    href: `${HUB}component/?id=memory-controller`,
     exhibit: `${CPU}memory/`,
     exhibitLabel: 'Open the existing memory lab'
   },
@@ -112,7 +114,7 @@ export const COMPONENTS = [
     purpose: 'The system bus carries addresses, data, and control signals between components.',
     technical: 'The address bus selects a target. The data bus carries the payload. The control bus says whether the operation is a read, write, interrupt, or other transaction.',
     engineering: 'BATBOARD records transactions with source, destination, address, payload, cycle, and result. History is a bounded ring.',
-    href: `${HUB}motherboard/`,
+    href: `${HUB}component/?id=batboard`,
     exhibit: `${CPU}computer/`,
     exhibitLabel: 'Open the complete-computer teaching diagram'
   },
@@ -123,7 +125,7 @@ export const COMPONENTS = [
     purpose: 'The display controller reads the framebuffer and sends pixels toward the monitor.',
     technical: 'Scanout walks video memory in raster order, converts stored colour values, and refreshes the display at a fixed rate.',
     engineering: 'The display path presents the BAT-VISION framebuffer on BATMONITOR.',
-    href: `${HUB}display/`,
+    href: `${HUB}component/?id=display-controller`,
     exhibit: `${CPU}gpu/`,
     exhibitLabel: 'Open the existing GPU lab'
   },
@@ -134,7 +136,7 @@ export const COMPONENTS = [
     purpose: 'The monitor is the output device that shows the pixels produced by the machine.',
     technical: 'A display does not invent the image. It presents a framebuffer: a grid of colour values with a width, height, and refresh rate.',
     engineering: 'BATMONITOR presents the BAT-VISION framebuffer. The architecture drawing names every block that feeds it.',
-    href: `${HUB}monitor/`,
+    href: `${HUB}component/?id=monitor`,
     exhibit: `${CPU}gpu/`,
     exhibitLabel: 'Open the existing GPU lab'
   },
@@ -167,7 +169,7 @@ export const COMPONENTS = [
     purpose: 'The audio controller turns digital requests into sound.',
     technical: 'Software names a frequency, waveform, volume, and duration. The device generates samples for that request.',
     engineering: 'Guest programs request tones through the operating system. Playback starts after a visitor gesture.',
-    href: `${HUB}audio/`,
+    href: `${HUB}component/?id=audio`,
     exhibit: null,
     exhibitLabel: null
   },
@@ -178,7 +180,7 @@ export const COMPONENTS = [
     purpose: 'The network adapter sends and receives packets.',
     technical: 'Packets carry source and destination addresses plus a payload. Queues hold frames until software or the wire is ready.',
     engineering: 'The adapter stays on an isolated internal network. Guest programs do not receive unrestricted internet access.',
-    href: `${HUB}network/`,
+    href: `${HUB}component/?id=network`,
     exhibit: `${CPU}computer/`,
     exhibitLabel: 'Open the complete-computer teaching diagram'
   },
@@ -200,7 +202,7 @@ export const COMPONENTS = [
     purpose: 'Cooling moves heat away from the CPU and GPU so they can keep running.',
     technical: 'Temperature rises with load and falls with cooling. If a threshold is crossed, hardware may throttle to protect itself.',
     engineering: 'The thermal model is deterministic and simulated. The existing thermal lab still demonstrates a simplified teaching model.',
-    href: `${HUB}thermal/`,
+    href: `${HUB}component/?id=cooling`,
     exhibit: `${CPU}thermal/`,
     exhibitLabel: 'Open the existing thermal lab'
   },
@@ -258,10 +260,116 @@ export const COMPONENTS = [
     href: `${HUB}component/?id=system`,
     exhibit: `${HUB}architecture/`,
     exhibitLabel: 'Open the architecture drawing'
+  },
+  {
+    id: 'storage-controller',
+    name: 'Storage controller',
+    wayne: 'BATVAULT controller',
+    purpose: 'The storage controller moves 512-byte sectors between BATVAULT and RAM.',
+    technical: 'Software writes an LBA, a buffer address, and a command. The controller reports busy until the sector transfer finishes.',
+    engineering: 'WAYNE BIOS reads sector 0 through this controller before DMA copies the boot sector.',
+    href: `${HUB}component/?id=storage-controller`,
+    exhibit: `${HUB}storage/`,
+    exhibitLabel: 'Open the storage laboratory'
+  },
+  {
+    id: 'address-bus',
+    name: 'Address bus',
+    wayne: 'BATBOARD address field',
+    purpose: 'The address field selects which device and location a transaction targets.',
+    technical: 'Each BATBOARD transaction carries a 32-bit address. Decode maps that address to RAM, ROM, or an MMIO device.',
+    engineering: 'The address bus is a field of each recorded transaction, not a separate wire model.',
+    href: `${HUB}component/?id=address-bus`,
+    exhibit: `${HUB}motherboard/`,
+    exhibitLabel: 'Open the motherboard laboratory'
+  },
+  {
+    id: 'data-bus',
+    name: 'Data bus',
+    wayne: 'BATBOARD data field',
+    purpose: 'The data field carries the payload of a read or write.',
+    technical: 'A transaction names a size and a payload. The destination returns the read result on the same path.',
+    engineering: 'The data bus is a field of each recorded transaction, not a separate wire model.',
+    href: `${HUB}component/?id=data-bus`,
+    exhibit: `${HUB}motherboard/`,
+    exhibitLabel: 'Open the motherboard laboratory'
+  },
+  {
+    id: 'control-bus',
+    name: 'Control bus',
+    wayne: 'BATBOARD control field',
+    purpose: 'The control field says whether a transaction is a read or a write.',
+    technical: 'Source, operation, and destination identify who started the transfer and who must answer.',
+    engineering: 'The control bus is a field of each recorded transaction, not a separate wire model.',
+    href: `${HUB}component/?id=control-bus`,
+    exhibit: `${HUB}motherboard/`,
+    exhibitLabel: 'Open the motherboard laboratory'
+  },
+  {
+    id: 'clock',
+    name: 'Clock',
+    wayne: 'Instruction clock',
+    purpose: 'The clock counts WAYNE-32 instruction steps.',
+    technical: 'Each retired instruction advances the cycle counter used by timers, telemetry, and laboratories.',
+    engineering: 'BATCOMPUTER clocks the virtual CPU in instruction steps. It is not a physical oscillator model.',
+    href: `${HUB}component/?id=clock`,
+    exhibit: `${HUB}cpu-lab/`,
+    exhibitLabel: 'Open the WAYNE-32 laboratory'
+  },
+  {
+    id: 'bus-controller',
+    name: 'Bus controller',
+    wayne: 'BATBOARD decode',
+    purpose: 'The bus controller routes each transaction to the matching device.',
+    technical: 'Address decode selects RAM, ROM, BATVAULT, or an MMIO window. Unmapped addresses fail.',
+    engineering: 'BATBOARD records the route, result, and cycle of every completed transaction.',
+    href: `${HUB}component/?id=bus-controller`,
+    exhibit: `${HUB}motherboard/`,
+    exhibitLabel: 'Open the motherboard laboratory'
+  },
+  {
+    id: 'fan',
+    name: 'Fan controller',
+    wayne: 'Cooler setting',
+    purpose: 'The fan view follows the simulated cooler setting.',
+    technical: 'There is no separate physical fan device. The cooler value belongs to the PowerThermal model.',
+    engineering: 'Fan activity is the cooler field of the installed power and thermal model.',
+    href: `${HUB}component/?id=fan`,
+    exhibit: `${HUB}thermal/`,
+    exhibitLabel: 'Open the thermal laboratory'
+  },
+  {
+    id: 'framebuffer',
+    name: 'Framebuffer',
+    wayne: 'BAT-VISION front and back buffers',
+    purpose: 'The framebuffer holds the pixels the monitor presents.',
+    technical: 'Drawing writes the back buffer. PRESENT copies it to the front buffer.',
+    engineering: 'The installed desktop is 320×200 RGBA32.',
+    href: `${HUB}component/?id=framebuffer`,
+    exhibit: `${HUB}monitor/`,
+    exhibitLabel: 'Open BATMONITOR'
   }
 ];
 
 export const LABS = [
+  {
+    id: 'guide',
+    title: 'User guide',
+    href: `${HUB}guide/`,
+    status: 'overview',
+    milestone: 1,
+    summary: 'Simple steps for POWER ON, GOTHAM OS, laboratories, and component drawings.',
+    exhibit: HUB
+  },
+  {
+    id: 'components',
+    title: 'Component visuals',
+    href: `${HUB}components/`,
+    status: 'live',
+    milestone: 5,
+    summary: 'A drawing of every installed component, with live state after POWER ON.',
+    exhibit: `${HUB}architecture/`
+  },
   {
     id: 'architecture',
     title: 'Architecture',
@@ -281,8 +389,17 @@ export const LABS = [
     exhibit: `${CPU}computer/`
   },
   {
+    id: 'cpu-lab',
+    title: 'WAYNE-32 laboratory',
+    href: `${HUB}cpu-lab/`,
+    status: 'live',
+    milestone: 1,
+    summary: 'Live WAYNE-32 fetch, decode, ALU, and the 16 architectural registers of the running machine.',
+    exhibit: CPU
+  },
+  {
     id: 'cpu',
-    title: 'CPU laboratory',
+    title: 'CPU museum',
     href: CPU,
     status: 'live',
     milestone: 1,

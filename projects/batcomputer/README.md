@@ -15,6 +15,8 @@ The CPU museum under `/projects/batcomputer/cpu/` remains a separate set of teac
 | Route | Role |
 | --- | --- |
 | `/projects/batcomputer/` | BATBOARD hub, POWER ON, and component inspector |
+| `/projects/batcomputer/guide/` | Simple guide for starting the machine and using GOTHAM OS |
+| `/projects/batcomputer/components/` | Drawings of every installed component |
 | `/projects/batcomputer/architecture/` | Complete architecture drawing, memory map, and device registers |
 | `/projects/batcomputer/os/` | GOTHAM OS manual |
 | `/projects/batcomputer/language/` | BATScript language manual |

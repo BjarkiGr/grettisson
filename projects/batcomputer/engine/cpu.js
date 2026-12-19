@@ -287,6 +287,12 @@ export class Wayne32 extends Component {
       case OP.JNZ:
         if (!this.hasFlag(FLAG.Z)) this.pc = insn.addr26;
         break;
+      case OP.JC:
+        if (this.hasFlag(FLAG.C)) this.pc = insn.addr26;
+        break;
+      case OP.JNC:
+        if (!this.hasFlag(FLAG.C)) this.pc = insn.addr26;
+        break;
       case OP.JR:
         this.pc = rs >>> 0;
         break;

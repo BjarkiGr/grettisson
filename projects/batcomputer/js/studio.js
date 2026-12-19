@@ -88,9 +88,10 @@ document.getElementById('run').addEventListener('click', async () => {
     const result = compile(source.value);
     showCompile(result);
     const machine = await powerOn();
+    const before = machine.state.console || '';
     await machine.spawn(result.bytes);
     const started = Date.now();
-    while (Date.now() - started < 3000 && !machine.state.console) {
+    while (Date.now() - started < 3000 && (machine.state.console || '') === before) {
       await new Promise((resolve) => setTimeout(resolve, 50));
     }
     output.textContent = machine.state.console || machine.state.fault || 'Program submitted to the simulation worker.';

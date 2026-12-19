@@ -276,55 +276,79 @@ on_click:
   LOAD r2, r4, 4
   MOVI r3, 188
   CMP r2, r3
-  JNZ click_icons
+  JC click_icons
   MOVI r5, 0
   LI r6, 0x00038230
   STORE r5, r6, 0
   CALL draw_desktop
   RET
 click_icons:
-  MOVI r3, 24
+  MOVI r3, 16
   CMP r2, r3
-  JNZ click_done
-  MOVI r3, 40
+  JC click_done
+  MOVI r3, 36
+  CMP r2, r3
+  JNC click_done
+  MOVI r3, 8
   CMP r1, r3
-  JNZ icon1
+  JC click_done
+  MOVI r3, 36
+  CMP r1, r3
+  JNC icon1
   MOVI r5, 1
   JMP open_app
 icon1:
-  MOVI r3, 80
+  MOVI r3, 48
   CMP r1, r3
-  JNZ icon2
+  JC click_done
+  MOVI r3, 76
+  CMP r1, r3
+  JNC icon2
   MOVI r5, 2
   JMP open_app
 icon2:
-  MOVI r3, 120
+  MOVI r3, 88
   CMP r1, r3
-  JNZ icon3
+  JC click_done
+  MOVI r3, 116
+  CMP r1, r3
+  JNC icon3
   MOVI r5, 3
   JMP open_app
 icon3:
-  MOVI r3, 160
+  MOVI r3, 128
   CMP r1, r3
-  JNZ icon4
+  JC click_done
+  MOVI r3, 156
+  CMP r1, r3
+  JNC icon4
   MOVI r5, 4
   JMP open_app
 icon4:
-  MOVI r3, 200
+  MOVI r3, 168
   CMP r1, r3
-  JNZ icon5
+  JC click_done
+  MOVI r3, 196
+  CMP r1, r3
+  JNC icon5
   MOVI r5, 5
   JMP open_app
 icon5:
-  MOVI r3, 240
+  MOVI r3, 208
   CMP r1, r3
-  JNZ icon6
+  JC click_done
+  MOVI r3, 236
+  CMP r1, r3
+  JNC icon6
   MOVI r5, 6
   JMP open_app
 icon6:
-  MOVI r3, 280
+  MOVI r3, 248
   CMP r1, r3
-  JNZ click_done
+  JC click_done
+  MOVI r3, 276
+  CMP r1, r3
+  JNC click_done
   MOVI r5, 7
 open_app:
   LI r6, 0x00038230

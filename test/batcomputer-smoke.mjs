@@ -17,6 +17,8 @@ function read(rel) {
 
 const hubRoutes = [
   'projects/batcomputer/index.html',
+  'projects/batcomputer/guide/index.html',
+  'projects/batcomputer/components/index.html',
   'projects/batcomputer/architecture/index.html',
   'projects/batcomputer/hardware/index.html',
   'projects/batcomputer/cpu/index.html',
@@ -84,6 +86,9 @@ check('hub has signal filters', hub.includes('data-filter="address"'));
 check('functional status exists', existsSync(path.join(dir, 'projects/batcomputer/BUILD_STATUS.md')));
 check('hub still requires POWER ON', hub.includes('POWER ON BATCOMPUTER'));
 check('hub loads the machine runtime from the power panel', hub.includes('id="monitor"'));
+check('hub links the user guide', hub.includes('/projects/batcomputer/guide/'));
+check('hub links component visuals', hub.includes('/projects/batcomputer/components/'));
+check('guide explains POWER ON', read('projects/batcomputer/guide/index.html').includes('POWER ON BATCOMPUTER'));
 
 const catalog = read('projects/batcomputer/cpu/shared/js/catalog.js');
 check('cpu catalog uses new prefix', catalog.includes('/projects/batcomputer/cpu/') && !catalog.includes('/projects/the-cpu/'));

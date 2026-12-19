@@ -50,6 +50,7 @@ select, input {
 }
 .bat-org { color: var(--muted); font-size: 0.82rem; }
 .bat-home { margin-left: auto; color: var(--muted); }
+.bat-quick { color: var(--amber); font-size: 0.86rem; }
 .nav-toggle {
   margin-left: auto;
   background: var(--raised);
@@ -202,6 +203,34 @@ h3 { font-weight: 500; font-size: 0.95rem; margin: 0.9rem 0 0.3rem; color: var(-
 .state-grid dt { color: var(--muted); font-size: 0.72rem; }
 .state-grid dd { margin: 0.15rem 0 0; }
 .inspector-links { display: flex; flex-wrap: wrap; gap: 0.8rem; margin-top: 1rem; }
+.inspector-visual { margin: 0.8rem 0 1rem; }
+.inspector-visual .hw-svg { max-height: 280px; }
+.component-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.8rem 0 1rem;
+}
+.component-picker a {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.2rem 0.65rem;
+  color: var(--text);
+  background: var(--panel);
+  font-size: 0.82rem;
+}
+.component-picker a.current { border-color: var(--amber); color: var(--amber); }
+.visual-gallery { display: grid; gap: 1rem; }
+.visual-card {
+  display: block;
+  color: inherit;
+  padding: 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.visual-card h2 { margin: 0.2rem 0 0.7rem; font-size: 1.2rem; }
+.visual-card .hw-svg { pointer-events: none; }
 .primary-link {
   display: inline-block;
   border: 1px solid var(--amber-dim);

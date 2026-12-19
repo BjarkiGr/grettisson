@@ -346,7 +346,28 @@ export class Machine {
       this.bus.transactions = snap.bus.transactions || 0;
       this.bus.cycle = snap.bus.cycle || 0;
     }
+    this.applyPowerStatus();
     this.gpu.markDirty(0, 0, this.gpu.width, this.gpu.height);
+  }
+
+  applyPowerStatus() {
+    const live = this.powered && !this.fault;
+    this.cpu.status = live ? (this.cpu.halted ? STATUS.IDLE : STATUS.ACTIVE) : STATUS.OFFLINE;
+    this.bus.status = live ? STATUS.ACTIVE : STATUS.OFFLINE;
+    this.gpu.status = live ? STATUS.IDLE : STATUS.OFFLINE;
+    this.ram.status = live ? STATUS.ACTIVE : STATUS.OFFLINE;
+    this.rom.status = live ? STATUS.IDLE : STATUS.OFFLINE;
+    this.storage.status = live ? STATUS.IDLE : STATUS.OFFLINE;
+    this.memory.status = live ? STATUS.IDLE : STATUS.OFFLINE;
+    this.irq.status = live ? STATUS.ACTIVE : STATUS.OFFLINE;
+    this.dma.status = live ? STATUS.IDLE : STATUS.OFFLINE;
+    this.timer.status = live ? STATUS.ACTIVE : STATUS.OFFLINE;
+    this.keyboard.status = live ? STATUS.IDLE : STATUS.OFFLINE;
+    this.mouse.status = live ? STATUS.IDLE : STATUS.OFFLINE;
+    this.audio.status = live ? STATUS.IDLE : STATUS.OFFLINE;
+    this.network.status = live ? STATUS.IDLE : STATUS.OFFLINE;
+    this.power.status = live ? STATUS.ACTIVE : STATUS.OFFLINE;
+    this.system.status = live ? STATUS.IDLE : STATUS.OFFLINE;
   }
 
   inspectMemory(addr, length = 64) {
@@ -393,8 +414,8 @@ export class Machine {
       ram: () => this.ram.inspect(),
       rom: () => this.rom.inspect(),
       batvault: () => ({ ...this.storage.inspect(), files: this.storage.fs.entries() }),
-      vram: () => ({ id: 'vram', name: 'BAT-VRAM', size: this.gpu.vram.length, frame: this.gpu.frame, lastCommand: this.gpu.lastCommand }),
-      framebuffer: () => ({ id: 'framebuffer', width: this.gpu.width, height: this.gpu.height, frame: this.gpu.frame, bytes: this.gpu.front.length }),
+      vram: () => ({ id: 'vram', name: 'BAT-VRAM', size: this.gpu.vram.length, vram: this.gpu.vram.length, frame: this.gpu.frame, lastCommand: this.gpu.lastCommand }),
+      framebuffer: () => ({ id: 'framebuffer', width: this.gpu.width, height: this.gpu.height, frame: this.gpu.frame, bytes: this.gpu.front.length, vram: this.gpu.vram.length }),
       'memory-controller': () => this.memory.inspect(),
       dma: () => this.dma.inspect(),
       irq: () => this.irq.inspect(),
@@ -404,8 +425,8 @@ export class Machine {
       'control-bus': () => ({ id: 'control-bus', lastOp: last?.op ?? null, lastSource: last?.source ?? null, lastDest: last?.dest ?? null }),
       clock: () => ({ id: 'clock', cycles: this.cpu.cycles, retired: this.cpu.retired, unit: 'instruction-step' }),
       'bus-controller': () => ({ ...this.bus.inspect(), routes: this.bus.routes.map((route) => route.device.id) }),
-      monitor: () => ({ id: 'monitor', width: this.gpu.width, height: this.gpu.height, frame: this.gpu.frame }),
-      'display-controller': () => ({ id: 'display-controller', width: this.gpu.width, height: this.gpu.height, frame: this.gpu.frame, source: 'BAT-VISION front buffer' }),
+      monitor: () => ({ id: 'monitor', width: this.gpu.width, height: this.gpu.height, frame: this.gpu.frame, vram: this.gpu.vram.length }),
+      'display-controller': () => ({ id: 'display-controller', width: this.gpu.width, height: this.gpu.height, frame: this.gpu.frame, vram: this.gpu.vram.length, source: 'BAT-VISION front buffer' }),
       keyboard: () => this.keyboard.inspect(),
       mouse: () => this.mouse.inspect(),
       audio: () => this.audio.inspect(),
@@ -419,6 +440,8 @@ export class Machine {
       system: () => ({ ...this.system.inspect(), stage: this.system.stage, cycles: this.cpu.cycles })
     };
     const live = (liveMap[id] || liveMap.system)();
+    if (live && live.status === STATUS.OFFLINE && this.powered && !this.fault) live.status = STATUS.IDLE;
+    if (live && !live.status) live.status = this.powered && !this.fault ? STATUS.IDLE : STATUS.OFFLINE;
     return {
       definition,
       connections: connectionsFor(id),

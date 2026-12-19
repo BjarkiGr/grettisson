@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Guide — BATCOMPUTER</title>
+  <meta name="description" content="A simple guide for starting BATCOMPUTER, using GOTHAM OS, and opening component visuals.">
+  <meta name="theme-color" content="#16181C">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/projects/batcomputer/css/hub.css">
+</head>
+<body>
+  <div data-bat-chrome></div>
+  <main class="wrap docs">
+    <p class="kicker">Wayne Enterprises · Advanced Systems Division</p>
+    <h1>How to use BATCOMPUTER</h1>
+    <p class="lede">This is a virtual computer in the browser. Start it, use the desktop, then open the drawings of each part.</p>
+
+    <section class="panel">
+      <h2>1. Start the machine</h2>
+      <ol>
+        <li>Open <a href="/projects/batcomputer/">BATBOARD</a>.</li>
+        <li>Press <strong>POWER ON BATCOMPUTER</strong>.</li>
+        <li>Wait until the small monitor shows the GOTHAM desktop: icons <code>T C F E P M S</code> and an amber START bar.</li>
+      </ol>
+      <p>The machine stays on while you open other BATCOMPUTER pages. If a page says the machine is offline, press POWER ON again.</p>
+    </section>
+
+    <section class="panel">
+      <h2>2. Use the desktop</h2>
+      <p>Click the monitor first so it can receive keys. Then click an icon.</p>
+      <table class="doc-table">
+        <thead><tr><th>Icon</th><th>What it opens</th><th>How to use it</th></tr></thead>
+        <tbody>
+          <tr><td>T</td><td>Terminal</td><td>Type a command and press Enter.</td></tr>
+          <tr><td>C</td><td>Calculator</td><td>Type digits and <code>+ - * /</code>. Press Enter or <code>=</code>.</td></tr>
+          <tr><td>F</td><td>File manager</td><td>Use arrow keys or W/S to move. Press Enter to open.</td></tr>
+          <tr><td>E</td><td>Editor</td><td>Type to edit README. Press Enter to save.</td></tr>
+          <tr><td>P</td><td>Process list</td><td>Shows guest programs that have been started.</td></tr>
+          <tr><td>M</td><td>Machine status</td><td>Shows boot stage, program counter, and CPU mode.</td></tr>
+          <tr><td>S</td><td>Shutdown</td><td>Press Enter or Y to power off.</td></tr>
+        </tbody>
+      </table>
+      <p>Click the amber START bar to close the open window.</p>
+    </section>
+
+    <section class="panel">
+      <h2>3. Terminal commands</h2>
+      <p>Open T, then type one of these commands:</p>
+      <table class="doc-table">
+        <thead><tr><th>Command</th><th>Example</th><th>Result</th></tr></thead>
+        <tbody>
+          <tr><td>HELP</td><td><code>HELP</code></td><td>Lists the commands.</td></tr>
+          <tr><td>LS</td><td><code>LS</code></td><td>Lists files. The disk starts with README and KERNEL.</td></tr>
+          <tr><td>CAT</td><td><code>CAT README</code></td><td>Prints a file.</td></tr>
+          <tr><td>MKDIR</td><td><code>MKDIR DOCS</code></td><td>Creates a directory.</td></tr>
+          <tr><td>CD</td><td><code>CD DOCS</code></td><td>Changes directory. <code>CD /</code> returns to the root.</td></tr>
+          <tr><td>WRITE</td><td><code>WRITE NOTE HELLO</code></td><td>Writes text to a file.</td></tr>
+          <tr><td>DELETE</td><td><code>DELETE NOTE</code></td><td>Removes a file.</td></tr>
+          <tr><td>RUN</td><td><code>RUN PROG</code></td><td>Runs a file. BATScript text is compiled first.</td></tr>
+          <tr><td>CLEAR</td><td><code>CLEAR</code></td><td>Clears the console.</td></tr>
+          <tr><td>REBOOT</td><td><code>REBOOT</code></td><td>Restarts the machine.</td></tr>
+          <tr><td>SHUTDOWN</td><td><code>SHUTDOWN</code></td><td>Powers the machine off.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="panel">
+      <h2>4. See each component</h2>
+      <ol>
+        <li>Open <a href="/projects/batcomputer/components/">Component visuals</a> for every drawing on one page.</li>
+        <li>Or stay on BATBOARD, click a part such as CPU, RAM, or TIMER, and read the drawing in the side panel.</li>
+        <li>Press <strong>Open component visual</strong> for the full laboratory: architecture, connections, live status, and inspector.</li>
+      </ol>
+      <p>The CPU museum at <a href="/projects/batcomputer/cpu/">/projects/batcomputer/cpu/</a> is a separate teaching exhibit. The running processor is WAYNE-32, shown in the <a href="/projects/batcomputer/cpu-lab/">WAYNE-32 laboratory</a>.</p>
+    </section>
+
+    <section class="panel">
+      <h2>5. Write and debug a program</h2>
+      <ol>
+        <li>Open <a href="/projects/batcomputer/studio/">WAYNE LABS</a>.</li>
+        <li>Press <strong>Compile and run</strong> to execute the sample BATScript program.</li>
+        <li>Open <a href="/projects/batcomputer/debugger/">BATDEBUG</a> to pause, step, set breakpoints, and inspect memory.</li>
+      </ol>
+      <p>The language manual is at <a href="/projects/batcomputer/language/">BATScript</a>. The operating system manual is at <a href="/projects/batcomputer/os/">GOTHAM OS</a>.</p>
+    </section>
+
+    <section class="panel">
+      <h2>6. If something looks wrong</h2>
+      <ul>
+        <li>Blank monitor: press POWER ON and wait for the amber START bar.</li>
+        <li>Keys do nothing: click the monitor, then type.</li>
+        <li>A laboratory says offline: press POWER ON on that page.</li>
+        <li>Need a fresh start: type SHUTDOWN, then POWER ON.</li>
+      </ul>
+    </section>
+  </main>
+  <script type="module">
+    import { mountChrome } from '/projects/batcomputer/js/chrome.js';
+    mountChrome('guide');
+  </script>
+</body>
+</html>

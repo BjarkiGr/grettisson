@@ -87,7 +87,7 @@ The guest places the call number in `r0` and arguments in `r1` onward, then exec
 
 ## Desktop and shell
 
-The desktop is 320×200. The background is `#16181C`. An amber taskbar sits at y=188. Seven icons labelled `T C F E P M S` occupy y=16. Clicking an icon opens a GOTHAM window. Clicking the taskbar closes it.
+The desktop is 320×200. The background is `#16181C`. An amber taskbar sits at y=188. Seven icons labelled `T C F E P M S` occupy y=16. Each icon is a 28×20 button. Clicking an icon opens a GOTHAM window. Clicking the taskbar closes it.
 
 The kernel copies Enter to the shell mailbox at `0x00038508`. The machine then runs the full command against the live BATVAULT filesystem.
 

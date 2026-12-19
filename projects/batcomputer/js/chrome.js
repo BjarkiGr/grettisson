@@ -13,6 +13,8 @@ export function mountChrome(currentId) {
     <div class="bat-bar">
       <a class="bat-brand" href="/projects/batcomputer/">BATCOMPUTER</a>
       <span class="bat-org">Wayne Enterprises · Advanced Systems Division</span>
+      <a class="bat-quick" href="/projects/batcomputer/guide/">Guide</a>
+      <a class="bat-quick" href="/projects/batcomputer/components/">Components</a>
       <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="bat-nav">Labs</button>
       <a class="bat-home" href="/">grettisson.is</a>
     </div>

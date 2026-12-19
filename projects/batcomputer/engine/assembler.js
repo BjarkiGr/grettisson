@@ -2,7 +2,7 @@ import { OP, encodeR, encodeI, encodeJ, formatInsn, decode } from './isa.js';
 
 const R_OPS = new Set(['ADD', 'SUB', 'MUL', 'DIV', 'MOD', 'AND', 'OR', 'XOR', 'SHL', 'SHR']);
 const I_OPS = new Set(['ADDI', 'LOAD', 'LOADB', 'STORE', 'STOREB', 'MOVI', 'LUI', 'NOT', 'MOV', 'PUSH', 'POP', 'INT']);
-const J_OPS = new Set(['JMP', 'JZ', 'JNZ', 'CALL']);
+const J_OPS = new Set(['JMP', 'JZ', 'JNZ', 'JC', 'JNC', 'CALL']);
 const Z_OPS = new Set(['NOP', 'RET', 'HALT', 'IRET', 'SYSCALL']);
 const JR_OPS = new Set(['JR', 'JZR', 'JNZR', 'CALLR']);
 

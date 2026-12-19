@@ -113,7 +113,7 @@ export class DmaController extends Component {
   }
 
   inspect() {
-    return { ...super.inspect(), jobs: this.jobs.slice(-8) };
+    return { ...super.inspect(), jobs: this.jobs.slice(-8), src: this.src || 0, dst: this.dst || 0, len: this.len || 0, busy: this.jobs.some((job) => !job.done) };
   }
 }
 

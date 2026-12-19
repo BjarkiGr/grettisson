@@ -23,6 +23,20 @@ function runShell(command) {
   return machine.consoleText();
 }
 
+function click(x, y) {
+  machine.pointer(x, y, 1);
+  for (let i = 0; i < 4000; i += 1) machine.step();
+  machine.pointer(x, y, 0);
+  for (let i = 0; i < 4000; i += 1) machine.step();
+}
+
+click(20, 24);
+check('terminal icon opens from the visible T button', machine.ram.read(0x00038230) === 1, String(machine.ram.read(0x00038230)));
+click(60, 24);
+check('calculator icon opens from the visible C button', machine.ram.read(0x00038230) === 2, String(machine.ram.read(0x00038230)));
+click(20, 194);
+check('START bar closes the open window', machine.ram.read(0x00038230) === 0, String(machine.ram.read(0x00038230)));
+
 check('HELP lists advertised commands', runShell('HELP').includes('MKDIR') && machine.consoleText().includes('SHUTDOWN'));
 check('LS reads the live filesystem', runShell('LS').includes('README'));
 runShell('MKDIR DOCS');
@@ -46,6 +60,7 @@ machine.cpu.pc = 0;
 machine.timer.ticks = 0;
 machine.restore(snap);
 check('restore returns CPU and timer state', machine.cpu.pc === pc && machine.timer.ticks === ticks);
+check('restore keeps the CPU marked live', machine.inspectComponent('cpu').live.status !== 'Offline', machine.inspectComponent('cpu').live.status);
 
 const manifestIds = COMPONENTS.map((item) => item.id);
 check('every manifest component inspects', manifestIds.every((id) => machine.inspectComponent(id).definition?.id === id || ['ssd'].includes(id)));
