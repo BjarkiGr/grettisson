@@ -7,9 +7,9 @@ const LAYOUT = {
   clock: { x: 36, y: 52, w: 250, h: 168 },
   pc: { x: 306, y: 52, w: 280, h: 168 },
   mar: { x: 606, y: 52, w: 240, h: 168 },
-  ram: { x: 866, y: 44, w: 400, h: 300 },
-  control: { x: 1286, y: 44, w: 358, h: 300 },
-  bus: { x: 36, y: 400, w: 1608, h: 124 },
+  ram: { x: 866, y: 44, w: 400, h: 292 },
+  control: { x: 1286, y: 44, w: 358, h: 292 },
+  bus: { x: 36, y: 352, w: 1608, h: 188 },
   ir: { x: 36, y: 556, w: 280, h: 186 },
   a: { x: 336, y: 556, w: 250, h: 186 },
   alu: { x: 606, y: 556, w: 350, h: 186 },
@@ -36,6 +36,8 @@ function drawBoard(ctx, snap, hoverId, hits) {
   rails(ctx);
   drawBus(ctx, snap);
   drawJumpers(ctx, snap);
+  drawBusLabels(ctx);
+  drawBusCaption(ctx);
 
   for (const mod of MODULES) {
     if (mod.id === 'bus') continue;
@@ -129,71 +131,167 @@ function moduleValue(id, snap) {
   };
 }
 
+function busWireY(bit) {
+  return LAYOUT.bus.y + 52 + (7 - bit) * 16;
+}
+
 function drawBus(ctx, snap) {
   const box = LAYOUT.bus;
   roundRect(ctx, box.x, box.y, box.w, box.h, 8);
-  ctx.fillStyle = 'rgba(255,255,255,0.28)';
+  ctx.fillStyle = 'rgba(255,252,244,0.42)';
   ctx.fill();
-  ctx.fillStyle = '#3d2a14';
-  ctx.font = '600 16px "IBM Plex Sans", sans-serif';
-  ctx.fillText('8-bit bus  ·  click these colored wires', box.x + 12, box.y + 20);
   for (let bit = 7; bit >= 0; bit--) {
-    const y = box.y + 36 + (7 - bit) * 11;
+    const y = busWireY(bit);
     const on = ((snap.bus >> bit) & 1) === 1;
-    ctx.strokeStyle = BIT_COLORS[bit];
-    ctx.globalAlpha = on ? 1 : 0.55;
-    ctx.lineWidth = on ? 4 : 2.5;
-    ctx.beginPath();
-    ctx.moveTo(box.x + 78, y);
-    ctx.lineTo(box.x + box.w - 16, y);
-    ctx.stroke();
-    ctx.globalAlpha = 1;
+    drawInsulatedWire(ctx, () => {
+      ctx.beginPath();
+      ctx.moveTo(box.x + 86, y);
+      ctx.lineTo(box.x + box.w - 22, y);
+    }, BIT_COLORS[bit], on ? 9 : 8, on);
+    pinHead(ctx, box.x + 86, y);
+    pinHead(ctx, box.x + box.w - 22, y);
+  }
+}
+
+function drawBusLabels(ctx) {
+  const box = LAYOUT.bus;
+  for (let bit = 7; bit >= 0; bit--) {
+    const y = busWireY(bit);
+    ctx.fillStyle = 'rgba(255, 250, 240, 0.92)';
+    roundRect(ctx, box.x + 8, y - 9, 52, 18, 4);
+    ctx.fill();
     ctx.fillStyle = '#3d2a14';
-    ctx.font = '600 13px "IBM Plex Sans", sans-serif';
-    ctx.fillText(`bit ${bit}`, box.x + 12, y + 4);
+    ctx.font = '600 14px "IBM Plex Sans", sans-serif';
+    ctx.fillText(`bit ${bit}`, box.x + 14, y + 5);
   }
 }
 
 function drawJumpers(ctx, snap) {
   const links = [
-    ['pc', 7],
-    ['mar', 6],
-    ['ram', 5],
-    ['ir', 4],
-    ['a', 3],
-    ['alu', 2],
-    ['b', 1],
-    ['output', 0]
+    ['pc', 0],
+    ['mar', 1],
+    ['ram', 2],
+    ['ir', 3],
+    ['a', 4],
+    ['alu', 5],
+    ['b', 6],
+    ['output', 7]
   ];
   for (const [id, lane] of links) {
     const box = LAYOUT[id];
+    const fromTop = box.y < LAYOUT.bus.y;
+    const count = id === 'pc' || id === 'mar' ? 4 : 8;
     const active = snap.busFrom === id || snap.active.includes(id);
-    const x = box.x + box.w * 0.72;
-    const y1 = box.y < 360 ? box.y + box.h : box.y;
-    const y2 = box.y < 360 ? LAYOUT.bus.y : LAYOUT.bus.y + LAYOUT.bus.h;
-    for (let bit = 0; bit < (id === 'pc' || id === 'mar' ? 4 : 8); bit++) {
+    for (let bit = 0; bit < count; bit++) {
       const on = active && ((snap.bus >> bit) & 1) === 1;
-      ctx.strokeStyle = BIT_COLORS[bit];
-      ctx.globalAlpha = active ? 0.95 : 0.35;
-      ctx.lineWidth = on ? 2.4 : 1.4;
-      ctx.beginPath();
-      const sx = x + bit * 3;
-      ctx.moveTo(sx, y1);
-      ctx.bezierCurveTo(sx + 8, (y1 + y2) / 2, sx - 6, (y1 + y2) / 2, LAYOUT.bus.x + 90 + lane * 8 + bit * 2, y2);
-      ctx.stroke();
+      const endY = busWireY(bit);
+    let startX = box.x + 22 + bit * ((box.w - 44) / Math.max(1, count - 1));
+    let startY = fromTop ? box.y + box.h - 1 : box.y + 1;
+    let endX = Math.max(LAYOUT.bus.x + 118, Math.min(LAYOUT.bus.x + LAYOUT.bus.w - 36, startX + (lane - 3.5) * 3));
+    if (id === 'output') {
+      startX = box.x + box.w - 6;
+      startY = box.y + 36 + bit * 14;
+      endX = LAYOUT.bus.x + LAYOUT.bus.w - 48;
     }
-    ctx.globalAlpha = 1;
+    const bend = fromTop ? 16 : -14;
+    drawInsulatedWire(ctx, () => {
+      ctx.beginPath();
+      ctx.moveTo(startX, startY);
+      if (id === 'output') {
+        const channel = BOARD.w - 36 - bit * 6;
+        ctx.bezierCurveTo(channel, startY, channel, endY + 28, endX, endY);
+      } else {
+        ctx.bezierCurveTo(startX, startY + bend, endX, endY - bend, endX, endY);
+      }
+    }, BIT_COLORS[bit], on ? 7.5 : 6.5, on);
+    pinHead(ctx, endX, endY);
+    }
   }
 
-  // control ribbon
   const c = LAYOUT.control;
-  ctx.strokeStyle = snap.active.includes('control') ? '#d0892b' : 'rgba(160, 110, 40, 0.45)';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(c.x + 20, c.y + c.h);
-  ctx.bezierCurveTo(c.x - 40, 430, 200, 470, 80, LAYOUT.ir.y);
+  const targets = [
+    [LAYOUT.pc.x + LAYOUT.pc.w - 18, LAYOUT.pc.y + LAYOUT.pc.h + 2],
+    [LAYOUT.ram.x + 24, LAYOUT.ram.y + LAYOUT.ram.h + 2],
+    [LAYOUT.a.x + LAYOUT.a.w - 20, LAYOUT.a.y - 2],
+    [LAYOUT.ir.x + LAYOUT.ir.w - 20, LAYOUT.ir.y - 2]
+  ];
+  const controlColors = ['#e67e22', '#d35400', '#f39c12', '#ca6f1e'];
+  targets.forEach(([tx, ty], i) => {
+    const sx = c.x + 40 + i * 22;
+    const sy = c.y + c.h - 1;
+    const lit = snap.active.includes('control');
+    drawInsulatedWire(ctx, () => {
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.bezierCurveTo(sx - 10, sy + 36, tx + 40, ty - 28, tx, ty);
+    }, controlColors[i], lit ? 7 : 6, lit);
+    pinHead(ctx, sx, sy);
+    pinHead(ctx, tx, ty);
+  });
+  ctx.fillStyle = 'rgba(255, 250, 240, 0.94)';
+  roundRect(ctx, c.x + 8, c.y + c.h + 8, 118, 22, 5);
+  ctx.fill();
+  label(ctx, 'control wires', c.x + 16, c.y + c.h + 23, '#6a4a1e');
+}
+
+function drawBusCaption(ctx) {
+  const box = LAYOUT.bus;
+  ctx.fillStyle = 'rgba(255, 250, 240, 0.94)';
+  roundRect(ctx, box.x + 8, box.y + 6, 292, 24, 6);
+  ctx.fill();
+  ctx.fillStyle = '#3d2a14';
+  ctx.font = '600 15px "IBM Plex Sans", sans-serif';
+  ctx.fillText('8-bit bus  ·  click these colored wires', box.x + 16, box.y + 23);
+}
+
+function drawInsulatedWire(ctx, path, color, width, lit) {
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.translate(1.2, 2.2);
+  path();
+  ctx.strokeStyle = 'rgba(42, 26, 12, 0.28)';
+  ctx.lineWidth = width;
   ctx.stroke();
-  label(ctx, 'control wires', c.x + 8, c.y + c.h + 22, '#6a4a1e');
+  ctx.restore();
+
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  path();
+  ctx.strokeStyle = tint(color, -46);
+  ctx.lineWidth = width;
+  ctx.stroke();
+  path();
+  ctx.strokeStyle = lit ? tint(color, 18) : color;
+  ctx.lineWidth = Math.max(2, width - 2.4);
+  ctx.stroke();
+  ctx.translate(-0.4, -width * 0.18);
+  path();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+  ctx.lineWidth = Math.max(1.3, width * 0.22);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function pinHead(ctx, x, y) {
+  ctx.beginPath();
+  ctx.arc(x, y, 3.4, 0, Math.PI * 2);
+  ctx.fillStyle = '#d9d3c7';
+  ctx.fill();
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = '#8a8478';
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(x - 0.6, y - 0.7, 1.1, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.8)';
+  ctx.fill();
+}
+
+function tint(hex, delta) {
+  const n = hex.replace('#', '');
+  const rgb = [0, 2, 4].map((i) => parseInt(n.slice(i, i + 2), 16));
+  return `rgb(${rgb.map((v) => Math.max(0, Math.min(255, v + delta))).join(',')})`;
 }
 
 function drawBlocks(ctx, view, hoverId, hits) {
@@ -414,14 +512,21 @@ function breadboard(ctx, x, y, w, h) {
 }
 
 function rails(ctx) {
-  ctx.fillStyle = '#c0392b';
-  ctx.fillRect(40, 24, BOARD.w - 80, 6);
-  ctx.fillStyle = '#2c3e50';
-  ctx.fillRect(40, BOARD.h - 30, BOARD.w - 80, 6);
-  ctx.fillStyle = '#f7efe0';
-  ctx.font = '11px "IBM Plex Sans", sans-serif';
-  ctx.fillText('+5 V', 48, 22);
-  ctx.fillText('GND', 48, BOARD.h - 34);
+  drawInsulatedWire(ctx, () => {
+    ctx.beginPath();
+    ctx.moveTo(40, 27);
+    ctx.lineTo(BOARD.w - 40, 27);
+  }, '#c0392b', 7, false);
+  drawInsulatedWire(ctx, () => {
+    ctx.beginPath();
+    ctx.moveTo(40, BOARD.h - 27);
+    ctx.lineTo(BOARD.w - 40, BOARD.h - 27);
+  }, '#1c2833', 7, false);
+  ctx.fillStyle = '#5a241c';
+  ctx.font = '600 13px "IBM Plex Sans", sans-serif';
+  ctx.fillText('+5 V', 52, 46);
+  ctx.fillStyle = '#1c2833';
+  ctx.fillText('GND', 52, BOARD.h - 40);
 }
 
 function paper(ctx) {
