@@ -153,7 +153,7 @@ const PROJECTS = [
     title: 'The CPU',
     icon: '🧠',
     blurb: 'A photorealistic processor you can orbit — watch the silicon think.',
-    details: 'Interactive 3D CPU: cinematic intro, scalable 4–32 core die, pipeline simulation with typed signal pulses, inspect/follow, lessons, viz modes (die / exploded / thermal / signals), workloads and live IPC/cache stats. Mobile LOD and dense-core framing included.',
+    details: 'Interactive 3D CPU: cinematic intro, scalable 4–32 core die, pipeline simulation with typed signal pulses, inspect/follow, lessons, viz modes (die / exploded / thermal / signals), workloads and live IPC/cache stats. Mobile LOD and dense-core framing included. A separate 8-bit breadboard page lives at /projects/the-cpu/8-bit/.',
     url: '/projects/the-cpu/',
     status: 'live',
     tags: ['tool', 'experiment'],

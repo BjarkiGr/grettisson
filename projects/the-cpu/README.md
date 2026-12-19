@@ -41,6 +41,7 @@ From repo root after build: `npx serve .` → `/projects/the-cpu/`.
 - Default: 16-core floorplan  
 - Dense / sparse: `?cores=4|8|16|32`  
 - Cinematic 3D: `?view=cinematic`
+- 8-bit breadboard sub-page: `/projects/the-cpu/8-bit/` — DIY CPU, click a labeled part to open it down to gates and transistors. The main floorplan app is unchanged.
 
 ## Controls
 
