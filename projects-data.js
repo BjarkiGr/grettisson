@@ -34,9 +34,9 @@ const PROJECTS = [
     blurb: "Incremental coffee tycoon — from street cart to the world's largest coffee corporation.",
     details: 'Farms, roasteries, logistics, research, commodity markets, competitors, acquisitions and a Legacy prestige system. 48 businesses, 276 upgrades, 45 achievements, offline progression and JSON saves. Works offline.',
     url: '/projects/coffee-empire/',
-    status: 'live',
+    status: 'wip',
     tags: ['game'],
-    featured: true
+    featured: false
   },
   {
     id: 'prism',
@@ -94,50 +94,6 @@ const PROJECTS = [
     featured: false
   },
   {
-    id: 'stickynotes',
-    title: 'Sticky Notes',
-    icon: '📝',
-    blurb: 'Markdown-enabled sticky notes, right in your browser.',
-    details: "Jot things down and keep them on your board. No account, no server — your notes live in your browser's local storage.",
-    url: '/projects/stickynotes/',
-    status: 'live',
-    tags: ['tool'],
-    featured: false
-  },
-  {
-    id: 'fibonacci',
-    title: 'Fibonacci Generator',
-    icon: '🔢',
-    blurb: 'Calculate the n-th Fibonacci number, exactly.',
-    details: 'With a short introduction to the mathematics behind the sequence.',
-    url: '/projects/fibonacci/',
-    status: 'live',
-    tags: ['tool', 'experiment'],
-    featured: false
-  },
-  {
-    id: 'katrin',
-    title: 'EgMunVinna',
-    icon: '🎬',
-    blurb: "Katrín Leifsdóttir's personal page.",
-    details: 'Hæ, ég heiti Katrín Leifsdóttir.',
-    url: '/projects/katrin/',
-    status: 'live',
-    tags: ['site'],
-    featured: false
-  },
-  {
-    id: 'todolist',
-    title: 'To Do List',
-    icon: '✅',
-    blurb: 'A simple to-do list app.',
-    details: 'Coming soon — work in progress.',
-    url: '/projects/todolist/',
-    status: 'wip',
-    tags: ['tool'],
-    featured: false
-  },
-  {
     id: 'logic-simulator',
     title: 'Logic Simulator',
     icon: '🔌',
@@ -152,8 +108,8 @@ const PROJECTS = [
     id: 'batcomputer',
     title: 'BATCOMPUTER',
     icon: '🖥️',
-    blurb: 'A computer built from first principles — architecture map, CPU exhibits, and planned hardware laboratories.',
-    details: 'Open the BATBOARD hub, inspect planned components, and enter the preserved CPU museum: modern 16-core floorplan, 8-bit breadboard, Project Oracle, kids factory, and teaching labs. The virtual machine itself is not installed yet.',
+    blurb: 'A computer built from first principles — POWER ON a virtual machine, inspect BATBOARD, and open the laboratories.',
+    details: 'WAYNE-32, GOTHAM OS, BATScript, and live hardware laboratories inspect the same running machine. The CPU museum remains available as a separate teaching exhibit.',
     url: '/projects/batcomputer/',
     status: 'live',
     tags: ['tool', 'experiment'],

@@ -54,18 +54,6 @@ body {
 ::-webkit-scrollbar-track { background: var(--bg-void); }
 ::-webkit-scrollbar-thumb { background: var(--line-bright); border-radius: 5px; }
 
-/* --- Post-it easter egg --- */
-.post-it {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  z-index: 2;
-  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.55));
-  transition: transform 0.2s ease;
-}
-.post-it:hover { transform: rotate(-3deg) scale(1.05); }
-.post-it img { display: block; width: 120px; height: auto; }
-
 /* --- Header: the bat-signal --- */
 .home-header {
   position: relative;
@@ -412,14 +400,12 @@ body {
 @media (max-width: 560px) {
   .home-header { padding: 64px 16px 32px; }
   .home-header h1 { letter-spacing: 4px; }
-  .post-it img { width: 84px; }
   .projects { padding: 20px 16px 48px; }
 }
 
 /* --- Reduced motion --- */
 @media (prefers-reduced-motion: reduce) {
-  .project-card, .post-it, .chip, .card-details, .card-expand::after,
+  .project-card, .chip, .card-details, .card-expand::after,
   .project-card h2 a { transition: none; }
   .project-card:hover { transform: none; }
-  .post-it:hover { transform: none; }
 }

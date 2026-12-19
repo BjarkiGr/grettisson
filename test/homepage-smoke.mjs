@@ -39,14 +39,17 @@ for (const p of projects) {
   check(`${label}: project folder exists`, existsSync(path.join(dir, 'projects', p.url.split('/')[2])));
 }
 
-// 2. Every projects/ folder is represented in the registry (nothing forgotten).
+// 2. Every listed projects/ folder is represented in the registry.
 // projects/the-cpu remains only as legacy redirect stubs after the BATCOMPUTER move.
+// Hidden folders stay on disk but are omitted from the homepage grid.
 const REDIRECT_ONLY = new Set(['the-cpu']);
+const HIDDEN_FROM_HOME = new Set(['fibonacci', 'todolist', 'katrin', 'stickynotes']);
 const folders = readdirSync(path.join(dir, 'projects'), { withFileTypes: true })
   .filter((d) => d.isDirectory()).map((d) => d.name);
 for (const f of folders) {
-  if (REDIRECT_ONLY.has(f)) {
-    check(`redirect-only folder projects/${f} stays unlisted`, !projects.some((p) => p.url.split('/')[2] === f));
+  if (REDIRECT_ONLY.has(f) || HIDDEN_FROM_HOME.has(f)) {
+    check(`unlisted folder projects/${f} stays off the homepage`, !projects.some((p) => p.url.split('/')[2] === f));
+    check(`unlisted folder projects/${f} still exists`, existsSync(path.join(dir, 'projects', f)));
     continue;
   }
   check(`registry covers projects/${f}`, projects.some((p) => p.url.split('/')[2] === f));

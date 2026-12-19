@@ -43,7 +43,7 @@
       <div class="card-details" id="details-${escapeHtml(project.id)}">
         <div>
           <p>${escapeHtml(project.details)}</p>
-          <a class="open-link" href="${escapeHtml(project.url)}">open project →</a>
+          <a class="open-link" href="${escapeHtml(project.url)}">Open project</a>
         </div>
       </div>` : '';
 

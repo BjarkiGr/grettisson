@@ -5,31 +5,42 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Grettisson — Projects</title>
     <meta name="description" content="Small projects, games and experiments by Grettisson — daily games, tools and more, all in one place.">
-    <meta name="theme-color" content="#07080c">
+    <meta name="theme-color" content="#16181C">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦇</text></svg>">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/styles/stylesheet.css">
+    <link rel="stylesheet" href="/styles/home.css">
 </head>
-<body>
-    <a class="post-it" href="/projects/stickynotes/" aria-label="Sticky Notes">
-        <img src="/resources/postit.png" alt="Post-it Note">
-    </a>
-
-    <header class="home-header">
-        <h1>Grettisson</h1>
-        <p class="tagline">Small projects, games and experiments — all in one place.</p>
+<body class="home">
+    <header class="site-bar">
+        <a class="site-brand" href="/">GRETTISSON</a>
+        <span class="site-org">Project index</span>
+        <a class="site-quick" href="/projects/batcomputer/">BATCOMPUTER</a>
+        <span class="site-home">grettisson.is</span>
     </header>
 
-    <main>
+    <main class="wrap">
+        <p class="kicker">grettisson.is · project index</p>
+        <header class="home-header">
+            <h1>Grettisson</h1>
+            <p class="tagline">Small projects, games and experiments — all in one place.</p>
+        </header>
+
         <section class="toolbar" aria-label="Search and filter projects">
             <div class="toolbar-row">
                 <input type="search" id="project-search" placeholder="Search the grid…" aria-label="Search projects" autocomplete="off">
                 <span class="result-count" id="result-count" role="status"></span>
             </div>
-            <div class="toolbar-row" id="tag-filters" role="group" aria-label="Filter by tag"></div>
-            <div class="toolbar-row" id="status-filters" role="group" aria-label="Filter by status"></div>
+            <div class="toolbar-row">
+                <span class="filter-label">Tags</span>
+                <div class="chip-row" id="tag-filters" role="group" aria-label="Filter by tag"></div>
+            </div>
+            <div class="toolbar-row">
+                <span class="filter-label">Status</span>
+                <div class="chip-row" id="status-filters" role="group" aria-label="Filter by status"></div>
+            </div>
         </section>
 
         <section class="projects" id="project-grid" aria-label="Projects"></section>
@@ -45,10 +56,6 @@
                     <li><a href="/projects/chessbot/">Chess</a></li>
                     <li><a href="/projects/verdlengjan/">Verðlengjan</a></li>
                     <li><a href="/projects/daily-games-stats/">Daily Games Stats</a></li>
-                    <li><a href="/projects/stickynotes/">Sticky Notes</a></li>
-                    <li><a href="/projects/fibonacci/">Fibonacci Generator</a></li>
-                    <li><a href="/projects/katrin/">EgMunVinna</a></li>
-                    <li><a href="/projects/todolist/">To Do List</a></li>
                     <li><a href="/projects/logic-simulator/">Logic Simulator</a></li>
                     <li><a href="/projects/batcomputer/">BATCOMPUTER</a></li>
                     <li><a href="/projects/logged-in/">INVESTIGATION: What's Really Inside Your Donut?</a></li>
