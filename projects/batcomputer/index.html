@@ -14,7 +14,7 @@
 <body>
   <div data-bat-chrome></div>
   <main class="wrap">
-    <p class="kicker">Wayne Enterprises · Advanced Systems Division</p>
+    <p class="kicker">Wayne Enterprises · Advanced Systems Division · <span id="bat-version" data-bat-version>v1.4.0</span></p>
     <h1>BATCOMPUTER</h1>
     <p class="lede">A computer built from first principles. POWER ON, then use the monitor. Select a BATBOARD component to see its drawing. The <a href="/projects/batcomputer/guide/">user guide</a> lists every step. All drawings are also on the <a href="/projects/batcomputer/components/">component visuals</a> page.</p>
 
@@ -181,6 +181,7 @@
     <h2 id="power-title">Starting BATCOMPUTER</h2>
     <p id="power-copy">POWER ON resets WAYNE-32 and executes WAYNE BIOS from ROM.</p>
     <canvas id="monitor" class="monitor" width="320" height="200"></canvas>
+    <div id="display-diag"></div>
     <p><a class="primary-link" href="/projects/batcomputer/monitor/">Open BATMONITOR</a></p>
     <p><button type="button" class="ghost" id="power-close">Close</button></p>
   </aside>

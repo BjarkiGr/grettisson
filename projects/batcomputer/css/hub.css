@@ -49,6 +49,15 @@ select, input {
   font-size: 0.92rem;
 }
 .bat-org { color: var(--muted); font-size: 0.82rem; }
+.bat-version {
+  color: var(--amber);
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  border: 1px solid var(--amber-dim);
+  border-radius: 999px;
+  padding: 0.08rem 0.45rem;
+}
 .bat-home { margin-left: auto; color: var(--muted); }
 .bat-quick { color: var(--amber); font-size: 0.86rem; }
 .nav-toggle {
@@ -279,6 +288,18 @@ h3 { font-weight: 500; font-size: 0.95rem; margin: 0.9rem 0 0.3rem; color: var(-
   background: #0d0f12;
   border: 1px solid var(--line);
   border-radius: 8px;
+}
+.display-diag {
+  margin: 0.75rem 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.55rem 0.7rem;
+  background: var(--panel);
+}
+.display-diag summary {
+  cursor: pointer;
+  color: var(--amber);
+  font-weight: 600;
 }
 .studio-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 .trace {

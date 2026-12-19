@@ -1,9 +1,13 @@
 import { COMPONENTS, LABS, componentById } from './catalog.js';
 import { mountChrome } from './chrome.js';
-import { powerOn, getMachine, bindMonitor, bindDashboard } from './runtime.js';
+import { VERSION_LABEL } from './version.js';
+import { powerOn, getMachine, bindMonitor, bindDashboard, bindDiagnostics } from './runtime.js';
 import { renderArchitecture } from './visual.js';
 
 mountChrome('hub');
+document.querySelectorAll('[data-bat-version]').forEach((node) => {
+  node.textContent = VERSION_LABEL;
+});
 
 const board = document.getElementById('batboard');
 const inspector = document.getElementById('inspector');
@@ -223,6 +227,7 @@ document.getElementById('preset')?.addEventListener('change', (event) => {
 
 selectComponent(selectedId);
 bindMonitor(document.getElementById('monitor'));
+bindDiagnostics(document.getElementById('display-diag'));
 getMachine().then((machine) => {
   window.__batMachine = machine;
   if (machine.state.powered) {

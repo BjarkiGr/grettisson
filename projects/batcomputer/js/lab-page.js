@@ -1,6 +1,6 @@
 import { labById } from './catalog.js';
 import { mountChrome } from './chrome.js';
-import { getMachine, powerOn, bindMonitor } from './runtime.js';
+import { getMachine, powerOn, bindMonitor, bindDiagnostics } from './runtime.js';
 import { renderArchitecture, renderConnections, renderInspector } from './visual.js';
 import { COMPONENTS, componentById } from '../engine/manifest.js';
 
@@ -103,6 +103,7 @@ if (!root) {
       <a href="/projects/batcomputer/components/">All component visuals</a>
     </div>
     <canvas id="monitor" class="monitor" ${['monitor', 'display', 'gpu', 'os'].includes(id) ? '' : 'hidden'}></canvas>
+    <div id="display-diag" ${['monitor', 'display', 'gpu', 'os'].includes(id) ? '' : 'hidden'}></div>
     <section class="panel" id="arch-view"></section>
     <section class="panel">
       <h2>Explanation</h2>
@@ -112,6 +113,7 @@ if (!root) {
     </section>
   `;
   bindMonitor(document.getElementById('monitor'));
+  bindDiagnostics(document.getElementById('display-diag'));
   let view = 'architecture';
   root.querySelectorAll('[data-view]').forEach((button) => {
     button.addEventListener('click', () => {

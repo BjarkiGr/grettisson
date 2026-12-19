@@ -39,6 +39,9 @@ export class BatVision extends Component {
     this.dirty = null;
     this.dirtyPixels = 0;
     this.generation = 0;
+    this.slot = [0, 0, 0, 0, 0, 0, 0];
+    this.colorSet = false;
+    this.lastPresent = 0;
   }
 
   reset() {
@@ -53,6 +56,9 @@ export class BatVision extends Component {
     this.dirty = null;
     this.dirtyPixels = 0;
     this.generation = 0;
+    this.slot = [0, 0, 0, 0, 0, 0, 0];
+    this.colorSet = false;
+    this.lastPresent = 0;
   }
 
   markDirty(x, y, w = 1, h = 1) {
@@ -189,9 +195,20 @@ export class BatVision extends Component {
 
   text(x, y, color, str) {
     let cx = x | 0;
+    let cy = y | 0;
+    const origin = x | 0;
     for (const ch of str) {
-      this.glyph(cx, y, color, ch.charCodeAt(0));
+      if (ch === '\n') {
+        cx = origin;
+        cy += 8;
+        continue;
+      }
+      this.glyph(cx, cy, color, ch.charCodeAt(0));
       cx += 8;
+      if (cx + 8 > this.width) {
+        cx = origin;
+        cy += 8;
+      }
     }
   }
 
@@ -207,10 +224,21 @@ export class BatVision extends Component {
   present() {
     this.front.set(this.back);
     this.frame += 1;
+    this.lastPresent = this.frame;
     this.generation += 1;
     this.markDirty(0, 0, this.width, this.height);
     this.irq?.raise(IRQ.GPU, 'gpu');
     this.status = STATUS.IDLE;
+  }
+
+  frameHash() {
+    let hash = 2166136261;
+    const buf = this.front;
+    for (let i = 0; i < buf.length; i += 1) {
+      hash ^= buf[i];
+      hash = Math.imul(hash, 16777619);
+    }
+    return (hash >>> 0).toString(16).padStart(8, '0');
   }
 
   setResolution(width, height) {
@@ -286,14 +314,18 @@ export class BatVision extends Component {
 
   write(addr, value) {
     const off = (addr >>> 0) - MMIO.GPU;
-    if (!this.slot) this.slot = [];
+    if (!this.slot) this.slot = [0, 0, 0, 0, 0, 0, 0];
     this.slot[off / 4] = value >>> 0;
+    if (off === 20) this.colorSet = true;
     if (off === 24) {
-      const words = this.slot.slice(0, 7);
+      const words = [0, 1, 2, 3, 4, 5, 6].map((index) => this.slot[index] >>> 0);
       const cmd = this.commandFromWords(words);
+      if ((cmd.op === CMD.TEXT || cmd.op === CMD.GLYPH) && !this.colorSet && !cmd.color) {
+        cmd.color = 0x00e8eaed;
+      }
       if (cmd.op === CMD.TEXT && this.ram && words[6]) {
         let text = '';
-        for (let i = 0; i < 64; i += 1) {
+        for (let i = 0; i < 220; i += 1) {
           const ch = this.ram.read((words[6] + i) >>> 0, 1);
           if (!ch) break;
           text += String.fromCharCode(ch);
@@ -302,7 +334,8 @@ export class BatVision extends Component {
       }
       this.submit(cmd);
       this.process(1);
-      this.slot = [];
+      this.slot = [0, 0, 0, 0, 0, 0, 0];
+      this.colorSet = false;
     }
   }
 
@@ -310,10 +343,14 @@ export class BatVision extends Component {
     return {
       ...super.inspect(),
       frame: this.frame,
+      lastPresent: this.lastPresent,
       queue: this.queue.length,
       lastCommand: this.lastCommand,
       vram: this.vram.length,
-      resolution: `${this.width}x${this.height}`
+      resolution: `${this.width}x${this.height}`,
+      hash: this.frameHash(),
+      dirty: this.dirty,
+      display: this.frame ? 'presenting' : 'blank'
     };
   }
 }

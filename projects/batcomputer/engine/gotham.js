@@ -11,7 +11,24 @@ export const APP = 0x00038230;
 export const KEY = 0x00038200;
 export const CONSOLE = 0x0003a000;
 export const CMD_BUF = 0x00038310;
+export const TITLE = 0x0003a100;
+export const CLOCK = 0x0003a140;
+export const CLICK_X = 0x00038240;
+export const CLICK_Y = 0x00038244;
+export const CLICK_PENDING = 0x00038248;
+export const MENU = 0x0003824c;
+export const OPEN_MASK = 0x00038250;
 const HEAP_BASE = 0x0004a000;
+
+const APP_TITLES = {
+  1: 'TERMINAL',
+  2: 'CALCULATOR',
+  3: 'BATVAULT',
+  4: 'EDITOR',
+  5: 'PROCESSES',
+  6: 'STATUS',
+  7: 'SHUTDOWN'
+};
 
 function readStr(machine, addr, max = 64) {
   let text = '';
@@ -23,8 +40,27 @@ function readStr(machine, addr, max = 64) {
   return text;
 }
 
+function wrapText(text, width = 30) {
+  return String(text).split('\n').map((line) => {
+    if (line.length <= width) return line;
+    const words = line.split(' ');
+    const rows = [];
+    let current = '';
+    for (const word of words) {
+      const next = current ? `${current} ${word}` : word;
+      if (next.length > width && current) {
+        rows.push(current);
+        current = word;
+      } else current = next;
+    }
+    if (current) rows.push(current);
+    return rows.join('\n');
+  }).join('\n');
+}
+
 function writeStr(machine, addr, text, max = 240) {
-  const value = String(text).slice(0, max - 1);
+  const raw = addr === CONSOLE ? wrapText(text) : String(text);
+  const value = raw.slice(0, max - 1);
   for (let i = 0; i < value.length; i += 1) machine.ram.write(addr + i, value.charCodeAt(i), 1);
   machine.ram.write(addr + value.length, 0, 1);
 }
@@ -36,10 +72,12 @@ export function createOsState() {
     nextHandle: 3,
     heap: HEAP_BASE,
     calc: { acc: 0, op: null, entry: '0' },
-    editor: { path: 'README', text: '', loaded: false },
+    editor: { path: 'NOTE', text: '', loaded: false },
     filesIndex: 0,
-    processes: [],
-    nextPid: 1
+    filesView: '',
+    processes: [{ pid: 0, name: 'GOTHAM', state: 'running' }],
+    nextPid: 1,
+    shellOut: ''
   };
 }
 
@@ -64,10 +102,56 @@ function looksLikeSource(bytes) {
   return /\b(print|let|fn|while|if)\b/.test(text);
 }
 
+function clockText(machine) {
+  const period = Math.max(1, machine.timer.period || 100);
+  const seconds = Math.floor((machine.timer.ticks || 0) / period);
+  const mm = String(Math.floor(seconds / 60) % 60).padStart(2, '0');
+  const ss = String(seconds % 60).padStart(2, '0');
+  return `${mm}:${ss}`;
+}
+
+function applyCalcKey(os, key) {
+  if (key >= 48 && key <= 57) os.calc.entry = os.calc.entry === '0' ? String(key - 48) : `${os.calc.entry}${key - 48}`.slice(0, 12);
+  if (key === 43 || key === 45 || key === 42 || key === 47) {
+    os.calc.acc = Number(os.calc.entry);
+    os.calc.op = String.fromCharCode(key);
+    os.calc.entry = '0';
+  }
+  if (key === 13 || key === 61) {
+    const right = Number(os.calc.entry);
+    if (os.calc.op === '+') os.calc.acc += right;
+    if (os.calc.op === '-') os.calc.acc -= right;
+    if (os.calc.op === '*') os.calc.acc *= right;
+    if (os.calc.op === '/') os.calc.acc = right ? os.calc.acc / right : 0;
+    os.calc.entry = String(os.calc.acc);
+    os.calc.op = null;
+  }
+  if (key === 8 || key === 67 || key === 99) {
+    os.calc.entry = '0';
+    os.calc.acc = 0;
+    os.calc.op = null;
+  }
+}
+
+function openFileItem(machine, os, item) {
+  if (!item) return;
+  if (item.type === 2) {
+    os.cwd = resolvePath(os, item.name);
+    os.filesIndex = 0;
+    os.filesView = '';
+    return;
+  }
+  const bytes = machine.storage.fs.readFile(resolvePath(os, item.name));
+  os.filesView = looksLikeSource(bytes) || [...bytes].every((byte) => byte === 9 || byte === 10 || byte === 13 || (byte >= 32 && byte <= 126))
+    ? new TextDecoder().decode(bytes).slice(0, 180)
+    : `${item.name} ${bytes.length} bytes`;
+}
+
 export function serviceOs(machine) {
   if (!machine.os) machine.os = createOsState();
   const os = machine.os;
   const ram = machine.ram;
+  writeStr(machine, CLOCK, clockText(machine), 8);
   if (ram.read(SHELL_FLAG)) {
     ram.write(SHELL_FLAG, 0);
     try {
@@ -75,6 +159,7 @@ export function serviceOs(machine) {
     } catch (err) {
       writeStr(machine, CONSOLE, String(err.message || err));
     }
+    os.shellOut = readStr(machine, CONSOLE, 220);
   }
   const op = ram.read(FS_OP);
   if (op) {
@@ -90,28 +175,91 @@ export function serviceOs(machine) {
     }
   }
   const app = ram.read(APP);
+  if (app <= 1) {
+    if (app === 1 && os.focusApp !== 1) writeStr(machine, CONSOLE, os.shellOut || '');
+    if (app === 1 && os.focusApp !== 1 && !os.shellOut) writeStr(machine, CONSOLE, '');
+    os.shellOut = readStr(machine, CONSOLE, 220);
+  }
+  os.focusApp = app;
+  writeStr(machine, TITLE, APP_TITLES[app] || 'GOTHAM', 24);
+  if (ram.read(CLICK_PENDING)) {
+    ram.write(CLICK_PENDING, 0);
+    handleAppClick(machine, os, app, ram.read(CLICK_X), ram.read(CLICK_Y));
+  }
   const key = ram.read(KEY);
   if (key && app >= 2) {
     ram.write(KEY, 0);
     handleAppKey(machine, os, app, key);
   }
-  if (app === 2) writeStr(machine, CONSOLE, `CALC ${os.calc.entry}`);
+  if (app === 2) writeStr(machine, CONSOLE, `${os.calc.entry}${os.calc.op ? ` ${os.calc.op}` : ''}`);
   if (app === 3) {
-    const files = listDir(machine, os);
-    writeStr(machine, CONSOLE, files.map((item, i) => `${i === os.filesIndex ? '>' : ' '} ${item.name}`).join('\n') || '(empty)');
+    if (os.filesView) writeStr(machine, CONSOLE, os.filesView);
+    else {
+      const files = listDir(machine, os);
+      const header = `BATVAULT /${os.cwd}`;
+      const rows = files.map((item, i) => `${i === os.filesIndex ? '>' : ' '} ${item.type === 2 ? '[' : ' '}${item.name}${item.type === 2 ? ']' : ''}`);
+      writeStr(machine, CONSOLE, [header, ...rows].join('\n') || `${header}\n(empty)`);
+    }
   }
   if (app === 4) {
     if (!os.editor.loaded) {
-      try { os.editor.text = new TextDecoder().decode(machine.storage.fs.readFile(os.editor.path)); } catch { os.editor.text = ''; }
+      os.editor.text = '';
       os.editor.loaded = true;
     }
-    writeStr(machine, CONSOLE, os.editor.text.slice(0, 200) || '(empty editor)');
+    writeStr(machine, CONSOLE, `${os.editor.path}\n${os.editor.text.slice(0, 160) || '(empty editor)'}\nSAVE or CTRL+S`);
   }
   if (app === 5) {
     writeStr(machine, CONSOLE, os.processes.map((item) => `${item.pid} ${item.name} ${item.state}`).join('\n') || 'no guest processes');
   }
   if (app === 6) {
-    writeStr(machine, CONSOLE, `STAGE ${machine.system.stage} PC ${machine.cpu.pc.toString(16)} MODE ${machine.cpu.mode}`);
+    writeStr(machine, CONSOLE, `STAGE ${machine.system.stage}\nPC ${machine.cpu.pc.toString(16)}\nMODE ${machine.cpu.mode}\nFRAME ${machine.gpu.frame}\nMOUSE ${machine.mouse.x},${machine.mouse.y}`);
+  }
+  if (app === 7) writeStr(machine, CONSOLE, 'POWER DOWN GOTHAM OS?\nYES  NO');
+}
+
+function handleAppClick(machine, os, app, x, y) {
+  if (app === 2) {
+    const col = Math.floor((x - 36) / 36);
+    const row = Math.floor((y - 96) / 18);
+    if (col < 0 || col > 3 || row < 0 || row > 3) return;
+    const keys = [55, 56, 57, 47, 52, 53, 54, 42, 49, 50, 51, 45, 67, 48, 61, 43];
+    applyCalcKey(os, keys[row * 4 + col]);
+    return;
+  }
+  if (app === 3) {
+    if (x >= 32 && x < 72 && y >= 160 && y < 172) {
+      if (os.filesView) os.filesView = '';
+      else if (os.cwd) {
+        const parts = os.cwd.split('/');
+        parts.pop();
+        os.cwd = parts.join('/');
+        os.filesIndex = 0;
+      }
+      return;
+    }
+    if (os.filesView) {
+      os.filesView = '';
+      return;
+    }
+    const files = listDir(machine, os);
+    const row = Math.floor((y - 80) / 8);
+    if (row >= 0 && row < files.length) {
+      os.filesIndex = row;
+      openFileItem(machine, os, files[row]);
+    }
+    return;
+  }
+  if (app === 4 && x >= 32 && x < 80 && y >= 158 && y < 170) {
+    machine.storage.fs.create(os.editor.path, 1, new TextEncoder().encode(os.editor.text));
+    writeStr(machine, CONSOLE, `saved ${os.editor.path}`);
+    return;
+  }
+  if (app === 7) {
+    if (x >= 36 && x < 84 && y >= 118 && y < 132) machine.resetDevices();
+    if (x >= 96 && x < 144 && y >= 118 && y < 132) {
+      machine.ram.write(APP, 0);
+      machine.ram.write(OPEN_MASK, machine.ram.read(OPEN_MASK) & ~0x80);
+    }
   }
 }
 
@@ -237,49 +385,34 @@ function runShell(machine, os, raw) {
 }
 
 function handleAppKey(machine, os, app, key) {
-  if (app === 2) {
-    if (key >= 48 && key <= 57) os.calc.entry = os.calc.entry === '0' ? String(key - 48) : `${os.calc.entry}${key - 48}`;
-    if (key === 43 || key === 45 || key === 42 || key === 47) {
-      os.calc.acc = Number(os.calc.entry);
-      os.calc.op = String.fromCharCode(key);
-      os.calc.entry = '0';
-    }
-    if (key === 13 || key === 61) {
-      const right = Number(os.calc.entry);
-      if (os.calc.op === '+') os.calc.acc += right;
-      if (os.calc.op === '-') os.calc.acc -= right;
-      if (os.calc.op === '*') os.calc.acc *= right;
-      if (os.calc.op === '/') os.calc.acc = right ? os.calc.acc / right : 0;
-      os.calc.entry = String(os.calc.acc);
-      os.calc.op = null;
-    }
-    if (key === 8 || key === 67) os.calc.entry = '0';
-  }
+  if (app === 2) applyCalcKey(os, key);
   if (app === 3) {
     const files = listDir(machine, os);
-    if (key === 40 || key === 83) os.filesIndex = Math.min(Math.max(files.length - 1, 0), os.filesIndex + 1);
-    if (key === 38 || key === 87) os.filesIndex = Math.max(0, os.filesIndex - 1);
-    if ((key === 13 || key === 69) && files[os.filesIndex]) {
-      const item = files[os.filesIndex];
-      if (item.type === 2) {
-        os.cwd = resolvePath(os, item.name);
+    if (key === 8) {
+      if (os.filesView) os.filesView = '';
+      else if (os.cwd) {
+        const parts = os.cwd.split('/');
+        parts.pop();
+        os.cwd = parts.join('/');
         os.filesIndex = 0;
-      } else {
-        writeStr(machine, CONSOLE, new TextDecoder().decode(machine.storage.fs.readFile(resolvePath(os, item.name))));
       }
     }
+    if (key === 40 || key === 83 || key === 115) os.filesIndex = Math.min(Math.max(files.length - 1, 0), os.filesIndex + 1);
+    if (key === 38 || key === 87 || key === 119) os.filesIndex = Math.max(0, os.filesIndex - 1);
+    if ((key === 13 || key === 69 || key === 101) && files[os.filesIndex]) openFileItem(machine, os, files[os.filesIndex]);
   }
   if (app === 4) {
-    if (key === 8) os.editor.text = os.editor.text.slice(0, -1);
-    else if (key === 13) {
+    if (key === 19) {
       machine.storage.fs.create(os.editor.path, 1, new TextEncoder().encode(os.editor.text));
       writeStr(machine, CONSOLE, `saved ${os.editor.path}`);
-    } else if (key >= 32) os.editor.text += String.fromCharCode(key);
+    } else if (key === 13) os.editor.text += '\n';
+    else if (key === 8) os.editor.text = os.editor.text.slice(0, -1);
+    else if (key >= 32) os.editor.text += String.fromCharCode(key);
   }
-  if (app === 7 && (key === 13 || key === 89)) machine.resetDevices();
+  if (app === 7 && (key === 13 || key === 89 || key === 121)) machine.resetDevices();
 }
 
 export function noteGuestExit(machine) {
-  const running = [...(machine.os?.processes || [])].reverse().find((item) => item.state === 'running');
+  const running = [...(machine.os?.processes || [])].reverse().find((item) => item.state === 'running' && item.pid !== 0);
   if (running) running.state = 'exited';
 }

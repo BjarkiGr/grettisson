@@ -2,6 +2,50 @@
 
 This note records the functional-completion and visual-hardware phase. The Web Worker architecture remains the simulation foundation.
 
+## Site version
+
+The public BATCOMPUTER pages show **v1.4.0**. The source of that number is `projects/batcomputer/js/version.js`. Bump `VERSION` there when shipping the next visible release.
+
+## Desktop display failure
+
+### Cause
+
+The machine did boot to stage 4 and BAT-VISION did present frames. The desktop looked blank for two kernel/GPU reasons:
+
+1. `draw_desktop`, `draw_icons`, and `draw_window` issued TEXT commands without writing the GPU colour register at offset 20. After each submit the command slot was cleared, so colour stayed 0. BAT-VISION then painted every glyph black. Icon letters and START became black marks on dark grey or amber, and the rest of the 320×200 frame was a flat clear.
+2. Stage 4 only drew that sparse test screen: seven grey rectangles, a one-pixel pointer, and a generic GOTHAM window. Reaching stage 4 did not mean the desktop application layer was complete.
+
+The icons, START bar, and pointer were GPU output on the monitor canvas. They were not HTML overlays.
+
+### Framebuffer immediately after the failed boot
+
+- Dimensions: 320×200, 256000 bytes.
+- Non-background pixels against `#16181C`: 7798.
+- Colour distribution: `#16181C` 56202, `#272B31` 3789, `#FFB020` 3722, `#000000` 286, `#FFFFFF` 1.
+- Last command: PRESENT.
+- Last presentation: front and back buffers matched.
+- Frame number after boot wait: 1, then the kernel continued presenting.
+- GPU queue: empty after each submit, because BAT-VISION processes one command immediately.
+- Display controller: presenting the front buffer.
+- Framebuffer hash: `238b3f3f6f6ae0c2`.
+
+### Repair
+
+- BAT-VISION now treats an unset TEXT colour as visible, and the kernel writes colour for every TEXT command.
+- The kernel draws a graphite wallpaper, labelled icons, windows, START menu, taskbar, clock, and pointer through GPU commands.
+- Terminal, calculator, file manager, editor, process list, machine status, and shutdown open real guest windows.
+- An expandable display diagnostic panel reports boot stage, GPU, framebuffer, display controller, last frame, renderer, mouse, focus, and worker connection.
+
+### Verification
+
+```
+node test/batcomputer-engine.mjs
+node test/batcomputer-functional.mjs
+node test/batcomputer-smoke.mjs
+```
+
+Browser acceptance on the local hub: POWER ON, full desktop, mouse move, Terminal HELP, calculator 7+8=15, BATVAULT listing, editor save to NOTE, machine status, window close and taskbar switch. BATMONITOR showed the same BAT-VISION framebuffer.
+
 ## Investigation
 
 ### 1. NORMAL batch size and reported instructions per second

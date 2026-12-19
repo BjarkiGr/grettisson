@@ -34,9 +34,11 @@ const machine = createMachine();
 machine.powerOn();
 const boot = machine.runUntilDesktop();
 machine.run(20000);
-const taskbar = machine.gpu.getPixel(4, 192);
+const start = machine.gpu.getPixel(6, 190);
+const letter = machine.gpu.getPixel(20, 24);
 check('BIOS reaches desktop stage', boot.stage === 4 && !boot.fault, JSON.stringify(boot));
-check('kernel presents amber taskbar', taskbar && taskbar.hex === '#ffb020', taskbar && taskbar.hex);
+check('kernel presents amber START control', start && start.hex === '#ffb020', start && start.hex);
+check('desktop icon letters are visible', letter && letter.hex !== '#000000' && letter.hex !== '#16181c', letter && letter.hex);
 check('framebuffer frame advanced', machine.gpu.frame > 0, `frame=${machine.gpu.frame}`);
 
 const hello = compile('print "HELLO"\nlet a = 6\nlet b = 7\nprint a * b\n');

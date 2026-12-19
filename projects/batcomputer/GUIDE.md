@@ -6,7 +6,7 @@ This is the short guide. The same page is published at `/projects/batcomputer/gu
 
 1. Open `/projects/batcomputer/`.
 2. Press **POWER ON BATCOMPUTER**.
-3. Wait for the GOTHAM desktop: icons `T C F E P M S` and the amber START bar.
+3. Wait for the GOTHAM desktop: labelled icons, wallpaper, taskbar, clock, and the amber START control.
 
 The machine stays on while you open other BATCOMPUTER pages.
 
@@ -24,7 +24,7 @@ Click the monitor, then click an icon.
 | M | Machine status |
 | S | Shutdown |
 
-Click START to close a window.
+Click START to open the application menu. Click a taskbar button to switch windows. Click the window X to close the focused window.
 
 ## Terminal
 

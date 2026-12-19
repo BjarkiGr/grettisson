@@ -44,7 +44,11 @@ function summary() {
     console: machine.consoleText(),
     irqPending: machine.cpu.irqPending,
     app: machine.ram.read(0x00038230),
-    os: machine.os
+    os: machine.os,
+    display: machine.displayDiagnostics(),
+    gpu: machine.gpu.inspect(),
+    mouse: machine.mouse.inspect(),
+    keyboard: machine.keyboard.inspect()
   };
 }
 

@@ -207,8 +207,8 @@ export class Mouse extends Component {
   }
 
   move(x, y, buttons) {
-    this.x = x | 0;
-    this.y = y | 0;
+    this.x = Math.max(0, Math.min(319, x | 0));
+    this.y = Math.max(0, Math.min(199, y | 0));
     this.buttons = buttons | 0;
     this.irq.raise(IRQ.MOUSE, 'mouse');
     this.status = STATUS.ACTIVE;

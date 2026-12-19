@@ -62,7 +62,16 @@ export function bindMonitor(canvas) {
   });
   canvas.addEventListener('keydown', (event) => {
     if (!client.state.powered) return;
-    const code = event.key === 'Enter' ? 13 : event.key === 'Backspace' ? 8 : event.key.length === 1 ? event.key.toUpperCase().charCodeAt(0) : 0;
+    let code = 0;
+    if (event.key === 'Enter') code = 13;
+    else if (event.key === 'Backspace') code = 8;
+    else if (event.key === 'Escape') code = 27;
+    else if (event.key === 'ArrowLeft') code = 37;
+    else if (event.key === 'ArrowUp') code = 38;
+    else if (event.key === 'ArrowRight') code = 39;
+    else if (event.key === 'ArrowDown') code = 40;
+    else if (event.ctrlKey && (event.key === 's' || event.key === 'S')) code = 19;
+    else if (event.key.length === 1) code = event.key.charCodeAt(0);
     if (!code) return;
     event.preventDefault();
     client.key(code);
@@ -118,6 +127,35 @@ function createCanvasPresenterSafe(canvas) {
       ctx.putImageData(image, 0, 0);
     }
   };
+}
+
+export function bindDiagnostics(root) {
+  if (!root) return;
+  const client = getClient();
+  const render = () => {
+    const display = client.state.display || {};
+    const mouse = display.mouse || client.state.mouse || {};
+    const focusNames = ['Desktop', 'Terminal', 'Calculator', 'File Manager', 'Text Editor', 'Process List', 'Machine Status', 'Shutdown'];
+    root.innerHTML = `
+      <details class="display-diag">
+        <summary>Display diagnostics</summary>
+        <div class="state-grid">
+          <div><dt>CPU boot stage</dt><dd>${client.state.stage ?? 0}</dd></div>
+          <div><dt>GPU initialisation</dt><dd>${display.gpu || (client.state.powered ? 'initialising' : 'offline')}</dd></div>
+          <div><dt>Framebuffer status</dt><dd>${display.framebuffer || '320x200'} · ${display.framebufferHash || '--------'}</dd></div>
+          <div><dt>Display controller</dt><dd>${display.display || 'waiting'}</dd></div>
+          <div><dt>Last frame presented</dt><dd>${display.lastPresent || client.state.frame || 0}</dd></div>
+          <div><dt>Renderer backend</dt><dd>${client.backend || 'none'}</dd></div>
+          <div><dt>Mouse coordinates</dt><dd>${mouse.x ?? 0}, ${mouse.y ?? 0}</dd></div>
+          <div><dt>Keyboard focus</dt><dd>${focusNames[display.focus || 0] || 'Desktop'}</dd></div>
+          <div><dt>Worker connection</dt><dd>${client.shared ? 'SharedWorker batcomputer' : 'Dedicated worker'}</dd></div>
+        </div>
+      </details>
+    `;
+  };
+  client.on(EVT.CPU_STATE_CHANGED, render);
+  client.on(EVT.GPU_FRAME_READY, render);
+  render();
 }
 
 export function bindDashboard(root) {

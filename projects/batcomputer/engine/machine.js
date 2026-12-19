@@ -107,6 +107,7 @@ export class Machine {
     }
     this.storage.disk.set(this.firmware.bootSector, 0);
     this.storage.disk.set(this.firmware.kernelImage, 512);
+    try { this.storage.fs.create('KERNEL', 1, this.firmware.kernel.bytes); } catch { /* keep the booted image even if the directory is full */ }
     this.cpu.setLineMap([
       ...this.firmware.bios.lineMap,
       ...this.firmware.boot.lineMap,
@@ -205,7 +206,7 @@ export class Machine {
 
   snapshot() {
     return {
-      version: 2,
+      version: 3,
       powered: this.powered,
       fault: this.fault,
       stage: this.system.stage,
@@ -399,7 +400,27 @@ export class Machine {
       timer: this.timer.inspect(),
       irq: this.irq.inspect(),
       dma: this.dma.inspect(),
-      os: this.os
+      os: this.os,
+      display: this.displayDiagnostics()
+    };
+  }
+
+  displayDiagnostics() {
+    const gpu = this.gpu.inspect();
+    return {
+      stage: this.system.stage,
+      gpu: this.powered ? (this.gpu.frame ? 'ready' : 'initialising') : 'offline',
+      framebuffer: `${this.gpu.width}x${this.gpu.height}`,
+      framebufferHash: gpu.hash,
+      display: this.gpu.frame ? 'presenting BAT-VISION front buffer' : 'waiting for first present',
+      lastFrame: this.gpu.frame,
+      lastPresent: this.gpu.lastPresent,
+      queue: this.gpu.queue.length,
+      lastCommand: this.gpu.lastCommand,
+      mouse: { x: this.mouse.x, y: this.mouse.y, buttons: this.mouse.buttons },
+      focus: this.powered ? this.ram.read(0x00038230) : 0,
+      menu: this.powered ? this.ram.read(0x0003824c) : 0,
+      openMask: this.powered ? this.ram.read(0x00038250) : 0
     };
   }
 

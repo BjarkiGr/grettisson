@@ -143,7 +143,7 @@ export class MachineClient {
     }
     if (!attached.powered) {
       const snap = await loadState('machine');
-      if (snap?.powered && snap.version >= 2 && !snap.fault) {
+      if (snap?.powered && snap.version >= 3 && !snap.fault) {
         await this.command(CMD.LOAD_STATE, snap);
         this.state = await this.command(CMD.ATTACH);
       }

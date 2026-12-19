@@ -25,17 +25,21 @@ function runShell(command) {
 
 function click(x, y) {
   machine.pointer(x, y, 1);
-  for (let i = 0; i < 4000; i += 1) machine.step();
+  for (let i = 0; i < 8000; i += 1) machine.step();
   machine.pointer(x, y, 0);
-  for (let i = 0; i < 4000; i += 1) machine.step();
+  for (let i = 0; i < 8000; i += 1) machine.step();
 }
 
-click(20, 24);
+click(20, 28);
 check('terminal icon opens from the visible T button', machine.ram.read(0x00038230) === 1, String(machine.ram.read(0x00038230)));
-click(60, 24);
+click(60, 28);
 check('calculator icon opens from the visible C button', machine.ram.read(0x00038230) === 2, String(machine.ram.read(0x00038230)));
-click(20, 194);
-check('START bar closes the open window', machine.ram.read(0x00038230) === 0, String(machine.ram.read(0x00038230)));
+click(286, 62);
+check('window close control dismisses the focused window', machine.ram.read(0x00038230) !== 2, String(machine.ram.read(0x00038230)));
+click(20, 190);
+check('START opens the desktop menu', machine.ram.read(0x0003824c) === 1, String(machine.ram.read(0x0003824c)));
+const letter = machine.gpu.getPixel(20, 24);
+check('desktop text is drawn in a visible colour', letter && letter.hex !== '#000000', letter && letter.hex);
 
 check('HELP lists advertised commands', runShell('HELP').includes('MKDIR') && machine.consoleText().includes('SHUTDOWN'));
 check('LS reads the live filesystem', runShell('LS').includes('README'));
