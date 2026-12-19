@@ -1,0 +1,7 @@
+.gate-pick.on, .place-pick.on, .challenge-pick.on { border-color: var(--amber); }
+#circuit-svg { min-height: 320px; cursor: crosshair; }
+.node-label { fill: #f5f5f7; font: 12px "IBM Plex Sans", sans-serif; }
+.wire { fill: none; stroke-width: 3; }
+.wire.high { stroke: #7ad7f0; }
+.wire.low { stroke: #5b6470; }
+.pin { fill: #1a1e26; stroke: #9aa3af; }

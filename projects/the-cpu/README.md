@@ -42,6 +42,7 @@ From repo root after build: `npx serve .` → `/projects/the-cpu/`.
 - Dense / sparse: `?cores=4|8|16|32`  
 - Cinematic 3D: `?view=cinematic`
 - 8-bit breadboard sub-page: `/projects/the-cpu/8-bit/` — DIY CPU, click a labeled part to open it down to gates and transistors. The main floorplan app is unchanged.
+- Museum hub: `/projects/the-cpu/museum/` — laboratories for logic gates, GPU, memory, silicon, thermal, complete computer, code-to-silicon, history, academy, benchmarks, and experiments. Existing processor URLs are unchanged.
 
 ## Controls
 

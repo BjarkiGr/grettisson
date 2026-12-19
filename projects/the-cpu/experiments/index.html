@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>What Happens When…? — The CPU — Grettisson</title>
+  <meta name="description" content="Pause everyday computer activities and inspect each system step.">
+  <meta name="theme-color" content="#08090B">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/projects/the-cpu/shared/css/museum.css">
+</head>
+<body>
+  <div data-museum-chrome></div>
+  <main class="wrap stack">
+    <p class="kicker">Experience 05 · Experiment</p>
+    <h1>What Happens When…?</h1>
+    <p class="lede">Choose an everyday activity. Each step names the parts that actually take part. Pause and inspect whenever you like.</p>
+    <div class="row" id="picks"></div>
+    <section class="panel stack">
+      <div class="row">
+        <button type="button" id="play">Play</button>
+        <button type="button" id="pause">Pause</button>
+        <button type="button" id="step">Step</button>
+        <button type="button" id="reset">Reset</button>
+      </div>
+      <p id="active" class="stat"></p>
+      <div id="timeline" class="timeline"></div>
+    </section>
+  </main>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
