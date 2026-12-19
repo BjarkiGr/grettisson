@@ -6,7 +6,7 @@ Wayne Enterprises Advanced Systems Division.
 
 ## Status
 
-The virtual machine is installed. Current site version: **v1.4.0**. POWER ON resets WAYNE-32, executes WAYNE BIOS from ROM, loads the GOTHAM OS bootloader and kernel from BATVAULT, and presents the desktop from the BAT-VISION framebuffer.
+The virtual machine is installed. Current site version: **v1.4.1**. POWER ON resets WAYNE-32, executes WAYNE BIOS from ROM, loads the GOTHAM OS bootloader and kernel from BATVAULT, and presents the desktop from the BAT-VISION framebuffer. SHUTDOWN powers the machine off and keeps BATVAULT files.
 
 The CPU museum under `/projects/batcomputer/cpu/` remains a separate set of teaching exhibits.
 
@@ -14,7 +14,7 @@ The CPU museum under `/projects/batcomputer/cpu/` remains a separate set of teac
 
 | Route | Role |
 | --- | --- |
-| `/projects/batcomputer/` | BATBOARD hub, POWER ON, and component inspector |
+| `/projects/batcomputer/` | BATBOARD hub, POWER ON, SHUTDOWN, and component inspector |
 | `/projects/batcomputer/guide/` | Simple guide for starting the machine and using GOTHAM OS |
 | `/projects/batcomputer/components/` | Drawings of every installed component |
 | `/projects/batcomputer/architecture/` | Complete architecture drawing, memory map, and device registers |

@@ -1,6 +1,6 @@
 import { labById } from './catalog.js';
 import { mountChrome } from './chrome.js';
-import { getMachine, powerOn, bindMonitor, bindDiagnostics } from './runtime.js';
+import { getMachine, powerOn, shutdown, bindMonitor, bindDiagnostics, bindPowerControls } from './runtime.js';
 import { renderArchitecture, renderConnections, renderInspector } from './visual.js';
 import { COMPONENTS, componentById } from '../engine/manifest.js';
 
@@ -55,7 +55,8 @@ if (!root) {
     <h1>Component visuals</h1>
     <p class="lede">Each drawing is the installed virtual hardware. POWER ON, then open a component to watch live registers, buffers, and connections.</p>
     <div class="board-toolbar">
-      <button type="button" id="lab-power">POWER ON BATCOMPUTER</button>
+      <button type="button" id="lab-power" data-off-label="POWER ON BATCOMPUTER" data-on-label="BATCOMPUTER IS ON">POWER ON BATCOMPUTER</button>
+      <button type="button" class="shutdown-btn" id="lab-shutdown" disabled>SHUTDOWN</button>
       <a class="primary-link" href="/projects/batcomputer/guide/">Open the user guide</a>
     </div>
     <div id="gallery" class="visual-gallery"></div>
@@ -63,6 +64,14 @@ if (!root) {
   document.getElementById('lab-power').addEventListener('click', async () => {
     await powerOn();
     paintGallery();
+  });
+  document.getElementById('lab-shutdown').addEventListener('click', async () => {
+    await shutdown();
+    paintGallery();
+  });
+  bindPowerControls({
+    onButton: document.getElementById('lab-power'),
+    offButton: document.getElementById('lab-shutdown')
   });
   async function paintGallery() {
     const machine = await getMachine();
@@ -94,7 +103,8 @@ if (!root) {
     <p class="lede">${id === 'component' ? `${def?.name || componentId} laboratory. This drawing reads the running simulation.` : (lab?.summary || 'This laboratory inspects the live virtual component.')}</p>
     ${pickerHtml(componentId)}
     <div class="board-toolbar">
-      <button type="button" id="lab-power">POWER ON BATCOMPUTER</button>
+      <button type="button" id="lab-power" data-off-label="POWER ON BATCOMPUTER" data-on-label="BATCOMPUTER IS ON">POWER ON BATCOMPUTER</button>
+      <button type="button" class="shutdown-btn" id="lab-shutdown" disabled>SHUTDOWN</button>
       <button type="button" data-view="architecture">Architecture</button>
       <button type="button" data-view="internal">Internal</button>
       <button type="button" data-view="connections">Connections</button>
@@ -124,6 +134,14 @@ if (!root) {
   document.getElementById('lab-power').addEventListener('click', async () => {
     await powerOn();
     refresh();
+  });
+  document.getElementById('lab-shutdown').addEventListener('click', async () => {
+    await shutdown();
+    refresh();
+  });
+  bindPowerControls({
+    onButton: document.getElementById('lab-power'),
+    offButton: document.getElementById('lab-shutdown')
   });
   async function refresh() {
     const machine = await getMachine();

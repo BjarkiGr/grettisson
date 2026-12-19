@@ -103,7 +103,7 @@ The kernel copies Enter to the shell mailbox at `0x00038508`. The machine then r
 | RUN | Loads a file as a guest image, compiling BATScript source when the file is text. |
 | CLEAR | Clears the console. |
 | REBOOT | Restarts firmware from the current disk. |
-| SHUTDOWN | Powers the machine off. |
+| SHUTDOWN | Powers the machine off. The SHUTDOWN button on BATBOARD and BATMONITOR does the same. |
 
 Desktop icons `T C F E P M S` open the terminal, calculator, file manager, editor, process list, machine status, and shutdown prompt. BATVAULT starts with files `README` and `KERNEL`.
 

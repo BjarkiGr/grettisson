@@ -1,5 +1,5 @@
 import { mountChrome } from './chrome.js';
-import { powerOn, getMachine, bindMonitor } from './runtime.js';
+import { powerOn, shutdown, getMachine, bindMonitor, bindPowerControls } from './runtime.js';
 
 mountChrome(document.body.dataset.lab || 'debugger');
 const root = document.getElementById('lab-root');
@@ -9,7 +9,8 @@ root.innerHTML = `
   <h1>${title}</h1>
   <p class="lede">These views read the same running BATCOMPUTER. Pause freezes WAYNE-32. Selecting a register or bus endpoint highlights the matching laboratory.</p>
   <div class="board-toolbar">
-    <button type="button" id="power">POWER ON</button>
+    <button type="button" id="power" data-off-label="POWER ON" data-on-label="BATCOMPUTER IS ON">POWER ON</button>
+    <button type="button" class="shutdown-btn" id="shutdown" disabled>SHUTDOWN</button>
     <button type="button" id="pause">Pause</button>
     <button type="button" id="resume">Resume</button>
     <button type="button" id="step">Step instruction</button>
@@ -66,6 +67,11 @@ async function refresh() {
 }
 
 document.getElementById('power').addEventListener('click', async () => { await powerOn(); refresh(); });
+document.getElementById('shutdown').addEventListener('click', async () => { await shutdown(); refresh(); });
+bindPowerControls({
+  onButton: document.getElementById('power'),
+  offButton: document.getElementById('shutdown')
+});
 document.getElementById('pause').addEventListener('click', async () => { await (await getMachine()).pause(); refresh(); });
 document.getElementById('resume').addEventListener('click', async () => { await powerOn(); refresh(); });
 document.getElementById('step').addEventListener('click', async () => { await (await getMachine()).step(); refresh(); });

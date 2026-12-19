@@ -18,7 +18,8 @@
     <h1>Performance dashboard</h1>
     <p class="lede">Virtual computer telemetry and host browser timing are reported separately. The simulation worker owns the machine. This page only presents measurements.</p>
     <div class="board-toolbar">
-      <button type="button" id="power">POWER ON</button>
+      <button type="button" id="power" data-off-label="POWER ON" data-on-label="BATCOMPUTER IS ON">POWER ON</button>
+      <button type="button" class="shutdown-btn" id="shutdown" disabled>SHUTDOWN</button>
       <button type="button" id="pause">Pause</button>
       <button type="button" id="resume">Resume</button>
       <label>Preset

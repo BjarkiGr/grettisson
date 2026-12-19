@@ -159,6 +159,12 @@ export class MachineClient {
     return this.command(CMD.POWER_ON, payload);
   }
 
+  async powerOff() {
+    await this.ready;
+    const result = await this.command(CMD.POWER_OFF);
+    this.state = { ...this.state, ...result };
+    return result;
+  }
   pause() { return this.command(CMD.PAUSE); }
   resume() { return this.command(CMD.RESUME); }
   step() { return this.command(CMD.STEP); }

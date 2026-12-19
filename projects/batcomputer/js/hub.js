@@ -1,7 +1,7 @@
 import { COMPONENTS, LABS, componentById } from './catalog.js';
 import { mountChrome } from './chrome.js';
 import { VERSION_LABEL } from './version.js';
-import { powerOn, getMachine, bindMonitor, bindDashboard, bindDiagnostics } from './runtime.js';
+import { powerOn, shutdown, getMachine, bindMonitor, bindDashboard, bindDiagnostics, bindPowerControls } from './runtime.js';
 import { renderArchitecture } from './visual.js';
 
 mountChrome('hub');
@@ -12,6 +12,8 @@ document.querySelectorAll('[data-bat-version]').forEach((node) => {
 const board = document.getElementById('batboard');
 const inspector = document.getElementById('inspector');
 const powerBtn = document.getElementById('power-on');
+const shutdownBtn = document.getElementById('power-off');
+const shutdownPanelBtn = document.getElementById('power-off-panel');
 const powerPanel = document.getElementById('power-panel');
 const labGrid = document.getElementById('lab-grid');
 const zoomIn = document.getElementById('zoom-in');
@@ -138,17 +140,44 @@ board.addEventListener('keydown', (event) => {
   selectComponent(target.getAttribute('data-component'));
 });
 
-powerBtn.addEventListener('click', async () => {
+function setBoardPowerLabel(live) {
+  document.querySelector('#batboard .silk:nth-of-type(2)')?.replaceChildren(
+    document.createTextNode(live ? 'REV A · LIVE' : 'REV A · OFFLINE')
+  );
+}
+
+function showPowerPanel(title, copy) {
   powerPanel.hidden = false;
   powerPanel.focus();
+  document.getElementById('power-title').textContent = title;
+  document.getElementById('power-copy').textContent = copy;
+}
+
+async function startMachine() {
+  showPowerPanel('Starting BATCOMPUTER', 'POWER ON resets WAYNE-32 and executes WAYNE BIOS from ROM.');
   const machine = await powerOn();
   window.__batMachine = machine;
-  document.getElementById('power-title').textContent = machine.state.fault ? 'BATCOMPUTER fault' : 'BATCOMPUTER is running';
-  document.getElementById('power-copy').textContent = machine.state.fault
-    ? machine.state.fault
-    : 'WAYNE BIOS executed on WAYNE-32, loaded GOTHAM OS from BATVAULT, and the kernel drew the desktop into the BAT-VISION framebuffer.';
+  showPowerPanel(
+    machine.state.fault ? 'BATCOMPUTER fault' : 'BATCOMPUTER is running',
+    machine.state.fault
+      ? machine.state.fault
+      : 'WAYNE BIOS executed on WAYNE-32, loaded GOTHAM OS from BATVAULT, and the kernel drew the desktop into the BAT-VISION framebuffer.'
+  );
+  setBoardPowerLabel(!machine.state.fault);
   selectComponent(selectedId);
-});
+}
+
+async function stopMachine() {
+  const machine = await shutdown();
+  window.__batMachine = machine;
+  showPowerPanel('BATCOMPUTER is off', 'The machine is powered down. BATVAULT files stay on disk. Press POWER ON to boot again.');
+  setBoardPowerLabel(false);
+  selectComponent(selectedId);
+}
+
+powerBtn.addEventListener('click', startMachine);
+shutdownBtn.addEventListener('click', stopMachine);
+shutdownPanelBtn.addEventListener('click', stopMachine);
 
 document.getElementById('power-close').addEventListener('click', () => {
   powerPanel.hidden = true;
@@ -228,14 +257,26 @@ document.getElementById('preset')?.addEventListener('change', (event) => {
 selectComponent(selectedId);
 bindMonitor(document.getElementById('monitor'));
 bindDiagnostics(document.getElementById('display-diag'));
+bindPowerControls({
+  onButton: powerBtn,
+  offButton: shutdownBtn,
+  onPowered: () => {
+    shutdownPanelBtn.disabled = false;
+    setBoardPowerLabel(true);
+  },
+  onOffline: () => {
+    shutdownPanelBtn.disabled = true;
+    setBoardPowerLabel(false);
+  }
+});
+bindPowerControls({ offButton: shutdownPanelBtn });
 getMachine().then((machine) => {
   window.__batMachine = machine;
   if (machine.state.powered) {
-    powerBtn.textContent = 'BATCOMPUTER IS ON';
     powerPanel.hidden = false;
     document.getElementById('power-title').textContent = 'BATCOMPUTER is running';
     document.getElementById('power-copy').textContent = 'The shared machine stayed powered while this page attached.';
-    document.querySelector('#batboard .silk:nth-of-type(2)')?.replaceChildren(document.createTextNode('REV A · LIVE'));
+    setBoardPowerLabel(true);
     selectComponent(selectedId);
   }
   machine.on('CPU_STATE_CHANGED', () => {

@@ -1,6 +1,6 @@
 import { mountChrome } from './chrome.js';
 import { compile, EXAMPLES, tokenize } from '../engine/batscript.js';
-import { powerOn, getMachine, bindMonitor, persistMachine } from './runtime.js';
+import { powerOn, shutdown, getMachine, bindMonitor, persistMachine, bindPowerControls } from './runtime.js';
 
 mountChrome('studio');
 const root = document.getElementById('lab-root');
@@ -16,6 +16,7 @@ root.innerHTML = `
       <div class="board-toolbar">
         <button type="button" id="compile">Compile</button>
         <button type="button" id="run">Compile and run</button>
+        <button type="button" class="shutdown-btn" id="shutdown" disabled>SHUTDOWN</button>
         <button type="button" id="pause">Pause</button>
         <button type="button" id="step">Step</button>
         <button type="button" id="resume">Resume</button>
@@ -106,5 +107,10 @@ document.getElementById('run').addEventListener('click', async () => {
 document.getElementById('pause').addEventListener('click', async () => { await (await getMachine()).pause(); });
 document.getElementById('step').addEventListener('click', async () => { await (await getMachine()).step(); });
 document.getElementById('resume').addEventListener('click', async () => { await (await getMachine()).resume(); });
+document.getElementById('shutdown').addEventListener('click', async () => {
+  await shutdown();
+  output.textContent = 'BATCOMPUTER is off.';
+});
+bindPowerControls({ offButton: document.getElementById('shutdown') });
 
 getMachine();

@@ -77,6 +77,23 @@ check('offline machine is not reported powered after reset', (() => {
   const other = createMachine();
   return other.inspectComponent('cpu').powered === false;
 })());
+check('resetDevices powers the machine off and keeps BATVAULT files', (() => {
+  const other = createMachine();
+  other.powerOn();
+  other.runUntilDesktop();
+  other.resetDevices();
+  return other.powered === false && !!other.storage.fs.find('README');
+})());
+check('shell SHUTDOWN powers the machine off', (() => {
+  const other = createMachine();
+  other.powerOn();
+  other.runUntilDesktop();
+  for (let i = 0; i < 8; i += 1) other.ram.write(0x00038310 + i, 'SHUTDOWN'.charCodeAt(i), 1);
+  other.ram.write(0x00038310 + 8, 0, 1);
+  other.ram.write(0x00038508, 1);
+  other.step();
+  return other.powered === false;
+})());
 
 console.log(failures === 0 ? '\nBATCOMPUTER functional checks passed.' : `\n${failures} check(s) failed.`);
 process.exit(failures === 0 ? 0 : 1);

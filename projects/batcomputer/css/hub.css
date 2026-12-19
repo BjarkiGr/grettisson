@@ -131,6 +131,17 @@ h3 { font-weight: 500; font-size: 0.95rem; margin: 0.9rem 0 0.3rem; color: var(-
   letter-spacing: 0.08em;
   font-weight: 600;
 }
+.shutdown-btn {
+  background: #2a1717;
+  border-color: #8a3a3a;
+  color: #ffc9c9;
+  letter-spacing: 0.08em;
+  font-weight: 600;
+}
+.shutdown-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
 .board-viewport {
   height: min(68vh, 640px);
   overflow: hidden;

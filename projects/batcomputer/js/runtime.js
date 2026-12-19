@@ -23,10 +23,36 @@ export async function powerOn() {
   return client;
 }
 
+export async function shutdown() {
+  const client = getClient();
+  await client.ready;
+  if (client.state.powered) await client.powerOff();
+  await client.save();
+  return client;
+}
+
 export async function persistMachine() {
   const client = getClient();
   await client.ready;
-  if (client.state.powered) await client.save();
+  await client.save();
+}
+
+export function bindPowerControls({ onButton, offButton, onPowered, onOffline } = {}) {
+  const client = getClient();
+  const apply = () => {
+    const powered = !!client.state.powered;
+    if (onButton) {
+      const onLabel = onButton.dataset.onLabel || onButton.textContent;
+      const offLabel = onButton.dataset.offLabel || onLabel;
+      onButton.textContent = powered ? onLabel : offLabel;
+    }
+    if (offButton) offButton.disabled = !powered;
+    if (powered) onPowered?.(client);
+    else onOffline?.(client);
+  };
+  client.on(EVT.CPU_STATE_CHANGED, apply);
+  client.ready.then(apply);
+  return apply;
 }
 
 export function bindMonitor(canvas) {

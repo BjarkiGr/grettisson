@@ -165,9 +165,10 @@
 
     <section class="panel" id="live-machine">
       <h2>Live machine</h2>
-      <p class="muted">POWER ON runs the boot sequence above. The panel then shows stage, console text, and the current traced instruction when tracing is enabled.</p>
+      <p class="muted">POWER ON runs the boot sequence above. SHUTDOWN powers the machine off. The panel then shows stage, console text, and the current traced instruction when tracing is enabled.</p>
       <div class="board-toolbar">
-        <button type="button" id="lab-power">POWER ON BATCOMPUTER</button>
+        <button type="button" id="lab-power" data-off-label="POWER ON BATCOMPUTER" data-on-label="BATCOMPUTER IS ON">POWER ON BATCOMPUTER</button>
+        <button type="button" class="shutdown-btn" id="lab-shutdown" disabled>SHUTDOWN</button>
       </div>
       <canvas id="monitor" class="monitor"></canvas>
       <pre id="live-state" class="trace">Power on the machine to inspect GOTHAM OS.</pre>

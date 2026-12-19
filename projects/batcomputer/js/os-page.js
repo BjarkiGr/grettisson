@@ -1,5 +1,5 @@
 import { mountChrome } from './chrome.js';
-import { getMachine, powerOn, bindMonitor } from './runtime.js';
+import { getMachine, powerOn, shutdown, bindMonitor, bindPowerControls } from './runtime.js';
 
 mountChrome('os');
 bindMonitor(document.getElementById('monitor'));
@@ -28,6 +28,14 @@ async function refresh() {
 document.getElementById('lab-power').addEventListener('click', async () => {
   await powerOn();
   refresh();
+});
+document.getElementById('lab-shutdown').addEventListener('click', async () => {
+  await shutdown();
+  refresh();
+});
+bindPowerControls({
+  onButton: document.getElementById('lab-power'),
+  offButton: document.getElementById('lab-shutdown')
 });
 
 setInterval(refresh, 500);

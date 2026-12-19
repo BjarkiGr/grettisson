@@ -7,8 +7,9 @@ This is the short guide. The same page is published at `/projects/batcomputer/gu
 1. Open `/projects/batcomputer/`.
 2. Press **POWER ON BATCOMPUTER**.
 3. Wait for the GOTHAM desktop: labelled icons, wallpaper, taskbar, clock, and the amber START control.
+4. Press **SHUTDOWN** when you want the machine off. BATVAULT files stay on disk.
 
-The machine stays on while you open other BATCOMPUTER pages.
+The machine stays on while you open other BATCOMPUTER pages. SHUTDOWN on BATBOARD or BATMONITOR powers it off.
 
 ## Desktop
 

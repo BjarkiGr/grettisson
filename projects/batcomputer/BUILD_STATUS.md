@@ -4,7 +4,11 @@ This note records the functional-completion and visual-hardware phase. The Web W
 
 ## Site version
 
-The public BATCOMPUTER pages show **v1.4.0**. The source of that number is `projects/batcomputer/js/version.js`. Bump `VERSION` there when shipping the next visible release.
+The public BATCOMPUTER pages show **v1.4.1**. The source of that number is `projects/batcomputer/js/version.js`. Bump `VERSION` there when shipping the next visible release.
+
+## Shutdown control
+
+BATBOARD, BATMONITOR, GOTHAM OS, BATDEBUG, WAYNE LABS, and the performance dashboard now have a SHUTDOWN button beside POWER ON. The button sends `POWER_OFF` to the shared worker, stops WAYNE-32, and saves an unpowered snapshot so a later page load does not restore the previous session. BATVAULT files stay on disk.
 
 ## Desktop display failure
 
@@ -111,6 +115,6 @@ node test/batcomputer-functional.mjs
 node test/batcomputer-smoke.mjs
 ```
 
-Open `/projects/batcomputer/`, POWER ON, then open a laboratory. The machine should stay on.
+Open `/projects/batcomputer/`, POWER ON, then open a laboratory. The machine should stay on. SHUTDOWN powers it off.
 
 The short visitor instructions are in `GUIDE.md` and `/projects/batcomputer/guide/`. Every installed component drawing is listed at `/projects/batcomputer/components/`.

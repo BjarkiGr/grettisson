@@ -1,5 +1,5 @@
 import { mountChrome } from './chrome.js';
-import { powerOn, getMachine, bindMonitor } from './runtime.js';
+import { powerOn, shutdown, getMachine, bindMonitor, bindPowerControls } from './runtime.js';
 import { EVT } from '../engine/protocol.js';
 
 mountChrome('performance');
@@ -34,6 +34,11 @@ function render(client) {
 }
 
 document.getElementById('power').addEventListener('click', () => powerOn());
+document.getElementById('shutdown').addEventListener('click', () => shutdown());
+bindPowerControls({
+  onButton: document.getElementById('power'),
+  offButton: document.getElementById('shutdown')
+});
 document.getElementById('pause').addEventListener('click', async () => (await getMachine()).pause());
 document.getElementById('resume').addEventListener('click', async () => (await getMachine()).resume());
 document.getElementById('preset').addEventListener('change', async (event) => {

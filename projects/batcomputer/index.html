@@ -14,14 +14,15 @@
 <body>
   <div data-bat-chrome></div>
   <main class="wrap">
-    <p class="kicker">Wayne Enterprises · Advanced Systems Division · <span id="bat-version" data-bat-version>v1.4.0</span></p>
+    <p class="kicker">Wayne Enterprises · Advanced Systems Division · <span id="bat-version" data-bat-version>v1.4.1</span></p>
     <h1>BATCOMPUTER</h1>
-    <p class="lede">A computer built from first principles. POWER ON, then use the monitor. Select a BATBOARD component to see its drawing. The <a href="/projects/batcomputer/guide/">user guide</a> lists every step. All drawings are also on the <a href="/projects/batcomputer/components/">component visuals</a> page.</p>
+    <p class="lede">A computer built from first principles. POWER ON, then use the monitor. SHUTDOWN powers the machine off. Select a BATBOARD component to see its drawing. The <a href="/projects/batcomputer/guide/">user guide</a> lists every step. All drawings are also on the <a href="/projects/batcomputer/components/">component visuals</a> page.</p>
 
     <div class="hero">
       <section class="board-shell" aria-label="BATBOARD architecture map">
         <div class="board-toolbar">
-          <button type="button" class="power-btn" id="power-on">POWER ON BATCOMPUTER</button>
+          <button type="button" class="power-btn" id="power-on" data-off-label="POWER ON BATCOMPUTER" data-on-label="BATCOMPUTER IS ON">POWER ON BATCOMPUTER</button>
+          <button type="button" class="shutdown-btn" id="power-off" disabled>SHUTDOWN</button>
           <button type="button" id="zoom-out">Zoom out</button>
           <button type="button" id="zoom-in">Zoom in</button>
           <button type="button" id="zoom-reset">Reset view</button>
@@ -183,7 +184,10 @@
     <canvas id="monitor" class="monitor" width="320" height="200"></canvas>
     <div id="display-diag"></div>
     <p><a class="primary-link" href="/projects/batcomputer/monitor/">Open BATMONITOR</a></p>
-    <p><button type="button" class="ghost" id="power-close">Close</button></p>
+    <p>
+      <button type="button" class="shutdown-btn" id="power-off-panel" disabled>SHUTDOWN</button>
+      <button type="button" class="ghost" id="power-close">Close</button>
+    </p>
   </aside>
 
   <noscript>
