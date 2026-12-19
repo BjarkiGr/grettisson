@@ -1,82 +1,86 @@
-import { applyGate, classicalSearch, createState, grover, ket, probabilities } from './quantum.js';
-import { NET, TENSOR_A, TENSOR_B, forward, multiply, transfer } from './engines.js';
+import { applyGate, blochVector, classicalSearch, cloneState, createState, grover, ket, measure, probabilities } from './quantum.js';
+import { NET, TENSOR_A, TENSOR_B, forward, multiply, neuronDetail, transfer } from './engines.js';
+import { createDie } from './die.js';
 
 const ZONES = {
   classical: {
     title: 'Classical compute cluster',
-    what: 'General-purpose cores prepare data, run ordinary arithmetic, and collect results from the other zones.',
-    why: 'Most programs still need ordinary control flow, memory addresses, and exact integer arithmetic.',
-    calc: 'Additions, branches, scheduling, and the final combination of partial results.',
-    talk: 'It hands work to a specialist zone, then reads the result back through the interconnect and memory.',
-    interesting: 'This is the familiar CPU idea, kept here as the coordinator of a mixed machine.',
-    limits: 'A classical core is the wrong tool for a huge matrix or a quantum state. Those jobs belong elsewhere when the hardware exists.',
-    deep: 'In this model each classical step is an ordinary JavaScript calculation. The zone lights only when the selected workload actually uses it.'
+    reality: 'established',
+    what: 'Ordinary cores for control, addresses, and exact arithmetic.',
+    does: 'They prepare work, run familiar programs, and collect results from the other regions.',
+    how: 'Each step is a normal instruction: read values, compute, write a result.',
+    why: 'A mixed machine still needs a coordinator that can branch, schedule, and keep exact integers.',
+    check: 'Established. General-purpose cores are shipping technology. Joining them to every other Oracle region is the speculative part.'
+  },
+  control: {
+    title: 'Control and coordination',
+    reality: 'speculative',
+    what: 'The region that decides which specialist runs next.',
+    does: 'It routes a workload to classical, tensor, quantum, or neural hardware and waits for the result.',
+    how: 'In this model the route is the selected workload. Only the regions that stage actually uses become active.',
+    why: 'Heterogeneous machines need a place that understands the whole job, not only one kind of arithmetic.',
+    check: 'Speculative as a single Oracle controller. Real systems already schedule work across CPUs and accelerators, but not as this package.'
   },
   qpu: {
     title: 'Quantum processing unit',
-    what: 'A small simulated quantum processor with 2 to 4 qubits, gates, and a measurement step.',
-    why: 'Some search and sampling problems can be written as quantum circuits whose amplitudes interfere.',
-    calc: 'Unitary gates update a state vector. Measurement returns one classical outcome.',
-    talk: 'The classical cluster sends a circuit. The QPU returns a measured bit string.',
-    interesting: 'Superposition and entanglement are visible as amplitudes and correlated measurements.',
-    limits: 'This is not a real quantum computer. Noise, error correction, and scaling are omitted. Quantum hardware is not useful for every stage of a workload.',
-    deep: 'The state is a vector of 2^n complex amplitudes. Probabilities are the squared magnitudes. A gate is a matrix action, implemented directly on the amplitudes.'
+    reality: 'emerging',
+    what: 'A small simulated quantum processor with gates and measurement.',
+    does: 'It updates a state vector and returns one classical outcome.',
+    how: 'A gate is a reversible change to amplitudes. Measurement samples one outcome from the squared amplitudes.',
+    why: 'Some problems can be written so that wrong answers interfere away. That is not useful for every task.',
+    check: 'Emerging. Small quantum processors exist. This page is an educational state-vector model, not a physical QPU, and it is not joined to the other regions in a product.'
   },
   ai: {
     title: 'AI tensor engine',
-    what: 'A matrix unit that multiplies tiles and accumulates partial sums.',
-    why: 'Machine-learning layers are mostly repeated multiply-accumulate operations.',
-    calc: 'Dot products for each output cell, shown one multiply at a time.',
-    talk: 'Input tiles arrive from memory. Finished cells return through the interconnect.',
-    interesting: 'The same arithmetic appears in graphics, science, and neural networks.',
-    limits: 'This engine does not run a trained model from the internet. The matrices are small and defined on the page.',
-    deep: 'Each output cell is sum over k of A[i,k] * B[k,j]. The operation count is rows × columns × inner dimension.'
+    reality: 'emerging',
+    what: 'A matrix unit built around multiply-accumulate operations.',
+    does: 'It calculates each output cell as a dot product of a row and a column.',
+    how: 'C[i,j] = sum over k of A[i,k] × B[k,j]. The animation follows those products and partial sums.',
+    why: 'Graphics, science, and neural networks spend much of their time on this arithmetic.',
+    check: 'Emerging to established. Tensor accelerators are used in real machines. This grid is a teaching model of that arithmetic.'
   },
   neuro: {
     title: 'Neuromorphic network',
-    what: 'A small network of artificial neurons. Signals travel along weighted connections.',
-    why: 'Brain-inspired machines compute by passing spikes or activations, rather than by fetching one instruction at a time.',
-    calc: 'Each neuron sums weighted inputs, adds a bias, and keeps the value if it is positive.',
-    talk: 'Inputs enter the first layer. Activations become the inputs of the next layer.',
-    interesting: 'The calculation is local to each neuron, which is a different picture from a clocked CPU.',
-    limits: 'This is a tiny feed-forward model, not biological tissue and not a spiking chip.',
-    deep: 'Activation is max(0, bias + sum of weight × input). Changing a slider recomputes every layer from the inputs.'
+    reality: 'emerging',
+    what: 'Artificial neurons connected by weighted pathways.',
+    does: 'Inputs propagate forward. Each neuron sums its inputs and keeps a positive activation.',
+    how: 'activation = max(0, bias + sum of weight × input). The drawing uses those values.',
+    why: 'The calculation is local to each neuron, unlike a clocked instruction stream.',
+    check: 'Emerging. Neuromorphic chips are research and early products. This network is a tiny feed-forward model, not biological tissue.'
   },
   photonic: {
     title: 'Photonic interconnect',
-    what: 'Optical channels carry data between zones as light pulses.',
-    why: 'Moving large tiles electrically costs energy and can become the bottleneck.',
-    calc: 'A transfer has a payload size and a simulated travel time.',
-    talk: 'The sender places a payload on a channel. The receiver accepts it when the pulse arrives.',
-    interesting: 'Light can carry many wavelengths at once, which is attractive for wide data movement.',
-    limits: 'Lasers, detectors, and packaging are hard. The timing comparison on this page is illustrative, not a benchmark.',
-    deep: 'The model uses time = setup + bytes / rate, with a higher rate and a higher setup cost for the optical path.'
+    reality: 'emerging',
+    what: 'Optical paths that carry data between regions.',
+    does: 'A sender places a payload on a channel. The receiver accepts it when the pulse arrives.',
+    how: 'The model time is setup + bytes / rate. The optical path uses a higher rate and a higher setup cost.',
+    why: 'Moving large tiles can cost more energy than computing on them.',
+    check: 'Emerging. Optical links exist in data centres. The comparison on this page is illustrative, not a measured benchmark, and on-package photonics is still difficult.'
   },
   memory: {
     title: 'High-bandwidth memory',
-    what: 'Shared memory holds inputs, partial results, and measured outputs.',
-    why: 'Specialist zones still need a place to read and write data.',
-    calc: 'Loads and stores. The telemetry counts bytes actually moved by the current workload.',
-    talk: 'Every zone reads from this memory and writes its result back.',
-    interesting: 'A future package may stack memory beside the compute tiles to shorten that path.',
-    limits: 'Bandwidth, heat, and coherence remain engineering problems. The numbers here are simulated.',
-    deep: 'Memory usage rises when a workload stages matrices, circuits, or neuron activations, and falls when the run is reset.'
+    reality: 'established',
+    what: 'Shared memory for inputs, partial results, and measured outputs.',
+    does: 'Every region reads staged data and writes results back.',
+    how: 'The monitor counts bytes staged by the current workload.',
+    why: 'Specialist regions still need a common place to exchange data.',
+    check: 'Established as a memory idea. Stacking very wide memory beside every Oracle region is the speculative packaging.'
   }
 };
 
 const WORKLOADS = {
-  traditional: { name: 'Traditional calculation', zones: ['classical', 'memory'], blurb: '25 + 17 runs on the classical cluster.' },
-  ai: { name: 'AI inference', zones: ['classical', 'photonic', 'memory', 'ai'], blurb: 'The classical cores stage a matrix, the optical link moves it, and the tensor engine multiplies it.' },
-  quantum: { name: 'Quantum search', zones: ['classical', 'photonic', 'qpu', 'memory'], blurb: 'A small search is sent to the simulated QPU. This does not claim a speedup for every search.' },
-  neural: { name: 'Neural signal processing', zones: ['neuro', 'memory'], blurb: 'An input pattern propagates through the neuromorphic network.' },
-  hybrid: { name: 'Hybrid workload', zones: ['classical', 'memory', 'photonic', 'ai', 'qpu', 'classical'], blurb: 'Several zones cooperate. Quantum search is one stage, not the whole job.' }
+  traditional: { name: 'Traditional calculation', zones: ['classical', 'control', 'memory'] },
+  ai: { name: 'AI inference', zones: ['classical', 'memory', 'photonic', 'ai'] },
+  quantum: { name: 'Quantum search', zones: ['classical', 'photonic', 'qpu', 'memory'] },
+  neural: { name: 'Neural signal processing', zones: ['neuro', 'memory'] },
+  hybrid: { name: 'Hybrid workload', zones: ['classical', 'memory', 'photonic', 'ai', 'qpu', 'control'] }
 };
 
 const canvas = document.getElementById('die');
-const ctx = canvas.getContext('2d');
-const panel = document.getElementById('zone-panel');
+const die = createDie(canvas, (id) => showZone(id));
 let qubits = 2;
 let state = createState(qubits);
+let readyState = cloneState(state);
 let circuit = [];
 let lastMeasure = null;
 let selected = 'classical';
@@ -88,145 +92,93 @@ let speed = 700;
 let log = [];
 let telemetry = emptyTelemetry();
 let pulse = 0;
-let deep = false;
 let marked = 2;
 let neuroIn = [0.4, 0.8, 0.2];
+let hoodLevel = 'simple';
+let hood = idleHood();
+let history = [];
+let flow = null;
+let tensorAnim = null;
+let selectedCell = { i: 0, j: 0 };
+let measureFlash = 0;
+let photoPulse = 0;
 
 function emptyTelemetry() {
   return { classical: 0, ai: 0, quantum: 'idle', qubits: 0, neuro: 0, photonic: 0, memory: 0, active: 0, done: 0, probs: '' };
 }
 
-function resize() {
-  const rect = canvas.getBoundingClientRect();
-  const dpr = Math.min(devicePixelRatio || 1, 2);
-  canvas.width = Math.floor(rect.width * dpr);
-  canvas.height = Math.floor(rect.height * dpr);
-  draw();
-}
-
-function zones() {
-  const w = canvas.clientWidth;
-  const h = canvas.clientHeight;
+function idleHood() {
   return {
-    memory: { x: w * 0.08, y: h * 0.08, w: w * 0.84, h: h * 0.12 },
-    classical: { x: w * 0.08, y: h * 0.28, w: w * 0.28, h: h * 0.58 },
-    photonic: { x: w * 0.40, y: h * 0.28, w: w * 0.16, h: h * 0.58 },
-    ai: { x: w * 0.60, y: h * 0.28, w: w * 0.32, h: h * 0.26 },
-    qpu: { x: w * 0.60, y: h * 0.58, w: w * 0.18, h: h * 0.28 },
-    neuro: { x: w * 0.80, y: h * 0.58, w: w * 0.12, h: h * 0.28 }
+    simple: 'Choose a workload and run it. Only the regions that job uses will light up.',
+    technical: 'The controller maps the workload onto classical, tensor, quantum, or neural steps.',
+    engineering: 'Each step updates real values: registers of ordinary arithmetic, matrix accumulators, state amplitudes, or neuron activations.'
   };
 }
 
 function activeZones() {
-  const spec = WORKLOADS[workload];
-  if (!running && stepIndex === 0) return [];
-  return spec.zones.slice(0, Math.max(1, stepIndex));
+  if (stepIndex === 0 || stepIndex >= stages.length) return [];
+  return WORKLOADS[workload].zones.slice(0, Math.max(1, stepIndex));
 }
 
-function draw() {
-  const w = canvas.clientWidth;
-  const h = canvas.clientHeight;
-  const dpr = canvas.width / Math.max(1, w);
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.fillStyle = '#12141a';
-  ctx.fillRect(0, 0, w, h);
-  const boxes = zones();
-  const live = new Set(activeZones());
-  for (const [id, box] of Object.entries(boxes)) {
-    ctx.fillStyle = id === selected ? '#2a3140' : '#1b2029';
-    ctx.strokeStyle = live.has(id) ? '#7fd0e6' : '#3c4658';
-    ctx.lineWidth = live.has(id) ? 2 : 1;
-    round(box);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#e7edf5';
-    ctx.font = '600 14px "IBM Plex Sans", sans-serif';
-    const short = { memory: 'Memory', classical: 'Classical cores', photonic: 'Photonic link', ai: 'AI tensor engine', qpu: 'QPU', neuro: 'Neuromorphic' };
-    ctx.font = '600 13px "IBM Plex Sans", sans-serif';
-    ctx.fillText(short[id], box.x + 12, box.y + 24);
-  }
-  drawCores(boxes.classical, live.has('classical'));
-  drawQubits(boxes.qpu);
-  drawTensor(boxes.ai, live.has('ai'));
-  drawNeuro(boxes.neuro);
-  drawPhotonic(boxes.photonic, live.has('photonic'));
-  ctx.fillStyle = '#9aabbd';
-  ctx.font = '12px "IBM Plex Sans", sans-serif';
-  ctx.fillText(`memory staged ${telemetry.memory} bytes · simulated`, boxes.memory.x + 12, boxes.memory.y + 48);
-}
-
-function drawCores(box, live) {
-  for (let i = 0; i < 8; i++) {
-    const x = box.x + 16 + (i % 4) * 42;
-    const y = box.y + 48 + Math.floor(i / 4) * 42;
-    ctx.fillStyle = live && i < 4 ? '#d7b56d' : '#2c3442';
-    ctx.fillRect(x, y, 32, 32);
-  }
-}
-
-function drawQubits(box) {
-  const probs = probabilities(state);
-  for (let q = 0; q < state.qubits; q++) {
-    const x = box.x + 28 + q * 28;
-    const y = box.y + 70;
-    ctx.beginPath();
-    ctx.fillStyle = `rgba(168, 140, 255, ${0.35 + probs[1 << q] * 0.6})`;
-    ctx.arc(x, y, 10, 0, Math.PI * 2);
-    ctx.fill();
-  }
-}
-
-function drawTensor(box, live) {
-  for (let i = 0; i < 6; i++) {
-    ctx.fillStyle = live ? '#6ec6d9' : '#2c3442';
-    ctx.fillRect(box.x + 16 + i * 28, box.y + 56, 20, 36);
-  }
-}
-
-function drawNeuro(box) {
+function paintDie() {
   const layers = forward(neuroIn, NET);
-  layers.forEach((layer, li) => {
-    layer.forEach((value, ni) => {
-      ctx.beginPath();
-      ctx.fillStyle = `rgba(125, 206, 160, ${0.25 + Math.min(1, Math.abs(value)) * 0.7})`;
-      ctx.arc(box.x + 22 + li * 28, box.y + 58 + ni * 28, 8, 0, Math.PI * 2);
-      ctx.fill();
-    });
+  die.setModel({
+    selected,
+    live: activeZones(),
+    flow,
+    memory: telemetry.memory,
+    pulse,
+    state,
+    tensorHot: !!tensorAnim,
+    neuro: layers
   });
-}
-
-function drawPhotonic(box, live) {
-  ctx.strokeStyle = live ? '#8be0ff' : '#345066';
-  ctx.beginPath();
-  ctx.moveTo(box.x + box.w / 2, box.y + 40);
-  ctx.lineTo(box.x + box.w / 2, box.y + box.h - 20);
-  ctx.stroke();
-  if (live) {
-    const y = box.y + 40 + ((pulse % 40) / 40) * (box.h - 70);
-    ctx.fillStyle = '#e7fbff';
-    ctx.beginPath();
-    ctx.arc(box.x + box.w / 2, y, 4, 0, Math.PI * 2);
-    ctx.fill();
-  }
-}
-
-function round(box) {
-  ctx.beginPath();
-  ctx.roundRect(box.x, box.y, box.w, box.h, 12);
 }
 
 function showZone(id) {
   selected = id;
   const z = ZONES[id];
-  panel.innerHTML = `<h2>${z.title}</h2>
-    <p>${z.what}</p>
-    <p><strong>Why it exists.</strong> ${z.why}</p>
-    <p><strong>Calculations.</strong> ${z.calc}</p>
-    <p><strong>Communication.</strong> ${z.talk}</p>
-    <p><strong>What is interesting.</strong> ${z.interesting}</p>
-    <p><strong>Limits.</strong> ${z.limits}</p>
-    <p class="deep">${deep ? z.deep : ''}</p>`;
-  draw();
+  document.getElementById('zone-panel').innerHTML = `<h2>${z.title}</h2>
+    <span class="tag ${z.reality}">${z.reality}</span>
+    <h3>What is it?</h3><p>${z.what}</p>
+    <h3>What does it do?</h3><p>${z.does}</p>
+    <h3>How does it work?</h3><p>${z.how}</p>
+    <h3>Why does it matter?</h3><p>${z.why}</p>
+    <h3>Reality check</h3><p>${z.check}</p>`;
+  drawDiagram(id);
+  paintDie();
+}
+
+function drawDiagram(id) {
+  const c = document.getElementById('zone-diagram');
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, c.width, c.height);
+  g.fillStyle = '#12151b';
+  g.fillRect(0, 0, c.width, c.height);
+  g.strokeStyle = '#8aa0b8';
+  g.fillStyle = '#d5deea';
+  g.font = '12px "IBM Plex Sans", sans-serif';
+  if (id === 'ai') {
+    g.fillText('row · column → partial sum', 12, 24);
+    g.fillRect(16, 44, 36, 36);
+    g.fillRect(70, 44, 36, 36);
+    g.fillText('×', 112, 68);
+    g.fillRect(140, 44, 48, 36);
+  } else if (id === 'qpu') {
+    g.beginPath();
+    g.arc(70, 64, 36, 0, Math.PI * 2);
+    g.stroke();
+    g.fillText('state vector', 120, 68);
+  } else if (id === 'neuro') {
+    g.beginPath(); g.arc(40, 60, 10, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.arc(120, 40, 10, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.arc(120, 84, 10, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.moveTo(50, 60); g.lineTo(110, 40); g.moveTo(50, 60); g.lineTo(110, 84); g.stroke();
+  } else if (id === 'photonic') {
+    g.beginPath(); g.moveTo(20, 64); g.lineTo(250, 64); g.stroke();
+    g.beginPath(); g.arc(40 + (pulse % 20) * 10, 64, 4, 0, Math.PI * 2); g.fill();
+  } else {
+    g.fillText(ZONES[id].does, 12, 64);
+  }
 }
 
 function renderCircuit() {
@@ -236,8 +188,21 @@ function renderCircuit() {
     return mag < 1e-6 ? '' : `${re.toFixed(3)}${state.im[i] < 0 ? '' : '+'}${state.im[i].toFixed(3)}i ${ket(i, state.qubits)}`;
   }).filter(Boolean).join('  ');
   document.getElementById('q-probs').textContent = probs.map((p, i) => `${ket(i, state.qubits)} ${(p * 100).toFixed(1)}%`).join(' · ');
-  document.getElementById('q-measure').textContent = lastMeasure == null ? 'No measurement yet.' : `Measured ${lastMeasure} (${lastMeasure.toString(2).padStart(state.qubits, '0')}).`;
-  document.getElementById('circuit').textContent = circuit.map((g) => g.type === 'CNOT' ? `CNOT ${g.control}->${g.target}` : `${g.type}${g.qubit ?? ''}`).join('  ') || 'Empty circuit. Start is |0…0⟩.';
+  document.getElementById('q-measure').textContent = lastMeasure == null
+    ? 'No measurement yet. A measurement returns one possible outcome of the current state.'
+    : `Measured ${lastMeasure} (${lastMeasure.toString(2).padStart(state.qubits, '0')}). This is one simulated outcome.`;
+  document.getElementById('circuit').textContent = circuit.map(gateLabel).join('  ') || 'Empty circuit. Start is |0…0⟩.';
+  const bloch = blochVector(state, 0);
+  document.getElementById('bloch-readout').textContent = `Qubit 0 Bloch vector x ${bloch.x.toFixed(2)}, y ${bloch.y.toFixed(2)}, z ${bloch.z.toFixed(2)}. Length ${bloch.purity.toFixed(2)}. A length below 1 means this qubit is entangled with another and its own state is mixed.`;
+  drawBloch();
+  drawCircuitView();
+  drawEntangle();
+}
+
+function gateLabel(g) {
+  if (g.type === 'CNOT') return `CNOT ${g.control}->${g.target}`;
+  if (g.type === 'ORACLE' || g.type === 'DIFFUSE') return g.type;
+  return `${g.type}${g.qubit ?? ''}`;
 }
 
 function addGate(type) {
@@ -248,19 +213,32 @@ function addGate(type) {
   const gate = type === 'CNOT' ? { type, control: qubit, target } : { type, qubit };
   circuit.push(gate);
   const measured = applyGate(state, gate);
-  if (measured != null) lastMeasure = measured;
-  telemetry.quantum = type === 'M' ? 'measured' : 'circuit updated';
+  if (measured != null) {
+    lastMeasure = measured;
+    measureFlash = 12;
+  } else {
+    readyState = cloneState(state);
+  }
+  telemetry.quantum = type === 'M' ? 'measured' : `${circuit.length} gates`;
   telemetry.qubits = state.qubits;
   telemetry.probs = probabilities(state).map((p) => p.toFixed(2)).join(', ');
+  hood = {
+    simple: type === 'M' ? 'The measurement returned one possible outcome.' : `A ${type} gate changed the quantum state.`,
+    technical: type === 'M' ? 'Probabilities collapsed onto the measured bit string.' : 'The state vector was updated. The Bloch sphere shows qubit 0.',
+    engineering: type === 'M' ? 'The simulator sampled from the squared amplitudes, then set that outcome’s amplitude to 1.' : 'Amplitudes were mixed by the gate matrix. Probabilities are the squared magnitudes.'
+  };
   renderCircuit();
+  paintHood();
   paintTelemetry();
-  draw();
+  paintDie();
 }
 
 function resetQuantum() {
   state = createState(qubits);
+  readyState = cloneState(state);
   circuit = [];
   lastMeasure = null;
+  document.getElementById('q-repeat').textContent = '';
   renderCircuit();
 }
 
@@ -271,7 +249,7 @@ function runExample(name) {
     resetQuantum();
     document.getElementById('q-count').value = '1';
     addGate('H');
-    logLine('Hadamard on |0⟩ gives equal chances of 0 and 1. Measurement returns one of them.');
+    logLine('Hadamard on |0⟩ gives equal chances of 0 and 1. The qubit is not in two places; measurement returns one outcome.');
   } else if (name === 'bell') {
     qubits = 2;
     resetQuantum();
@@ -280,20 +258,22 @@ function runExample(name) {
     applyGate(state, { type: 'H', qubit: 0 });
     circuit.push({ type: 'CNOT', control: 0, target: 1 });
     applyGate(state, { type: 'CNOT', control: 0, target: 1 });
+    readyState = cloneState(state);
     renderCircuit();
-    logLine('The Bell state correlates the two qubits. Measuring one tells you the other.');
+    logLine('The Bell state correlates the qubits. Measuring one tells you the other. The picture shows joint outcomes, not a signal flying between them.');
   } else {
     qubits = 2;
     document.getElementById('q-count').value = '2';
     const result = grover(2, marked);
     state = result.state;
-    circuit = [{ type: 'H', qubit: 0 }, { type: 'H', qubit: 1 }];
+    readyState = cloneState(state);
+    circuit = [{ type: 'H', qubit: 0 }, { type: 'H', qubit: 1 }, { type: 'ORACLE' }, { type: 'DIFFUSE' }];
     lastMeasure = null;
     renderCircuit();
     const classical = classicalSearch(4, marked);
     logLine(`Grover raised the marked answer ${marked}. Peak probability ${(Math.max(...probabilities(state)) * 100).toFixed(1)}%. Classical search checked ${classical.length} entries.`);
   }
-  draw();
+  paintDie();
 }
 
 function stagesFor(id) {
@@ -302,30 +282,40 @@ function stagesFor(id) {
       telemetry.classical = 1;
       telemetry.memory = 8;
       telemetry.done += 1;
+      flow = { from: 'classical', to: 'memory' };
+      hood = {
+        simple: 'The classical cores are adding 25 and 17.',
+        technical: 'A general-purpose core performs the addition and writes the result.',
+        engineering: `The sum is ${25 + 17}, computed directly in the classical step.`
+      };
       return `Classical result: ${25 + 17}.`;
     }];
   }
   if (id === 'ai') {
     const mac = multiply(TENSOR_A, TENSOR_B);
     return [
-      () => { telemetry.classical = 1; telemetry.memory = 32; return 'Classical cores staged the matrices.'; },
-      () => { telemetry.photonic += 1; return `Photonic link moved 32 bytes in ${transfer(32, true).time.toFixed(2)} model ticks.`; },
-      () => { telemetry.ai = 1; telemetry.done += mac.macs; return `Tensor result ${mac.out.map((r) => r.join(' ')).join(' | ')} after ${mac.macs} multiply-accumulates.`; }
+      () => { telemetry.classical = 1; telemetry.memory = 32; flow = { from: 'classical', to: 'memory' }; hood = stepHood('The classical cores stage the matrices.', 'Input tiles are written into memory.', '32 bytes are staged for the tensor engine.'); return 'Classical cores staged the matrices.'; },
+      () => { telemetry.photonic += 1; flow = { from: 'memory', to: 'ai' }; hood = stepHood('Light carries the matrix to the AI engine.', 'The photonic link moves the staged tile.', `The model transfer takes ${transfer(32, true).time.toFixed(2)} ticks.`); return `Photonic link moved 32 bytes in ${transfer(32, true).time.toFixed(2)} model ticks.`; },
+      () => { telemetry.ai = 1; telemetry.done += mac.macs; flow = { from: 'ai', to: 'memory' }; startTensor(); hood = stepHood('The AI engine is multiplying two groups of numbers.', 'The tensor engine performs multiply-accumulate operations.', 'Each output element is the dot product of a row and a column.'); return `Tensor result ${mac.out.map((r) => r.join(' ')).join(' | ')} after ${mac.macs} multiply-accumulates.`; }
     ];
   }
   if (id === 'quantum') {
     return [
-      () => { telemetry.classical = 1; return 'Classical cores named the marked answer.'; },
-      () => { telemetry.photonic += 1; return 'The circuit request crossed the photonic link.'; },
+      () => { telemetry.classical = 1; flow = { from: 'classical', to: 'control' }; hood = stepHood('The classical cores name the marked answer.', 'A classical step chooses which item the search should find.', `Marked index ${marked}.`); return 'Classical cores named the marked answer.'; },
+      () => { telemetry.photonic += 1; flow = { from: 'classical', to: 'qpu' }; hood = stepHood('The search request travels to the quantum unit.', 'The photonic link carries the circuit request.', 'This transfer is a simulated optical hop.'); return 'The circuit request crossed the photonic link.'; },
       () => {
         const result = grover(2, marked);
         state = result.state;
+        readyState = cloneState(state);
         qubits = 2;
+        circuit = [{ type: 'H', qubit: 0 }, { type: 'H', qubit: 1 }, { type: 'ORACLE' }, { type: 'DIFFUSE' }];
         telemetry.quantum = 'search complete';
         telemetry.qubits = 2;
         telemetry.probs = probabilities(state).map((p) => p.toFixed(2)).join(', ');
         const outcome = probabilities(state).indexOf(Math.max(...probabilities(state)));
         telemetry.done += 1;
+        flow = { from: 'qpu', to: 'memory' };
+        hood = stepHood('The quantum unit searches a tiny set of answers.', 'Amplitude amplification raises the marked state.', `Peak probability is on outcome ${outcome}. This is an educational circuit, not a claim that quantum search always wins.`);
         renderCircuit();
         return `QPU probabilities peak at ${outcome}. Classical search would inspect up to ${classicalSearch(4, marked).length} entries. Educational only.`;
       }
@@ -337,29 +327,41 @@ function stagesFor(id) {
       telemetry.neuro = layers.flat().length;
       telemetry.memory = 24;
       telemetry.done += 1;
+      flow = { from: 'neuro', to: 'memory' };
+      hood = stepHood('The neural network passes the input pattern forward.', 'Each neuron sums weighted inputs and keeps a positive activation.', `Output activation ${layers.at(-1)[0].toFixed(3)}.`);
+      drawNeuroView();
       return `Network output ${layers.at(-1)[0].toFixed(3)}.`;
     }];
   }
   const mac = multiply(TENSOR_A, TENSOR_B);
   return [
-    () => { telemetry.classical = 1; telemetry.memory = 40; return 'Classical cores prepared the hybrid inputs.'; },
-    () => { telemetry.photonic += 1; return 'Photonic interconnect carried the matrix tile.'; },
-    () => { telemetry.ai = 1; return `AI engine produced ${mac.out[0][0]} in the first output cell.`; },
+    () => { telemetry.classical = 1; telemetry.memory = 40; flow = { from: 'classical', to: 'memory' }; hood = stepHood('Classical cores prepare the hybrid inputs.', 'Ordinary cores stage the data.', '40 bytes are staged.'); return 'Classical cores prepared the hybrid inputs.'; },
+    () => { telemetry.photonic += 1; flow = { from: 'memory', to: 'ai' }; hood = stepHood('The matrix tile travels on the optical link.', 'Photonic transfer moves the tile.', 'Illustrative optical hop.'); return 'Photonic interconnect carried the matrix tile.'; },
+    () => { telemetry.ai = 1; startTensor(); flow = { from: 'ai', to: 'control' }; hood = stepHood('The AI engine multiplies the matrix.', 'Multiply-accumulate operations fill the output.', `First output cell ${mac.out[0][0]}.`); return `AI engine produced ${mac.out[0][0]} in the first output cell.`; },
     () => {
       const result = grover(2, marked);
       state = result.state;
+      readyState = cloneState(state);
       telemetry.quantum = 'hybrid search';
       telemetry.qubits = 2;
       telemetry.probs = probabilities(state).map((p) => p.toFixed(2)).join(', ');
+      flow = { from: 'control', to: 'qpu' };
+      hood = stepHood('The quantum unit runs only the small search stage.', 'Grover amplification is one part of the hybrid job.', 'Quantum hardware is not required for the matrix step.');
       renderCircuit();
       return 'QPU ran the small search stage only.';
     },
     () => {
       telemetry.classical = 1;
       telemetry.done += 1;
+      flow = { from: 'qpu', to: 'classical' };
+      hood = stepHood('Classical cores collect the hybrid result.', 'The coordinator combines the matrix and the search peak.', `Tensor cells ${mac.out.flat().join(', ')}.`);
       return `Classical cores combined tensor cell ${mac.out.flat().join(', ')} with search peak ${probabilities(state).indexOf(Math.max(...probabilities(state)))}.`;
     }
   ];
+}
+
+function stepHood(simple, technical, engineering) {
+  return { simple, technical, engineering };
 }
 
 let stages = stagesFor(workload);
@@ -373,19 +375,22 @@ function advance() {
   if (stepIndex >= stages.length) {
     running = false;
     telemetry.active = 0;
+    flow = null;
     clearInterval(timer);
     document.getElementById('status').textContent = 'Complete';
     paintTelemetry();
-    draw();
+    paintDie();
     return;
   }
   const text = stages[stepIndex]();
   stepIndex += 1;
   telemetry.active = running ? 1 : 0;
+  history.push(telemetry.done);
   logLine(text);
   document.getElementById('status').textContent = WORKLOADS[workload].name;
+  paintHood();
   paintTelemetry();
-  draw();
+  paintDie();
 }
 
 function start() {
@@ -405,45 +410,272 @@ function resetRun() {
   stepIndex = 0;
   stages = stagesFor(workload);
   telemetry = emptyTelemetry();
+  history = [];
+  flow = null;
+  hood = idleHood();
   log = [];
-  document.getElementById('timeline').textContent = WORKLOADS[workload].blurb;
+  document.getElementById('timeline').textContent = WORKLOADS[workload].name;
   document.getElementById('status').textContent = 'Idle';
+  paintHood();
   paintTelemetry();
-  draw();
+  paintDie();
+}
+
+function paintHood() {
+  document.getElementById('hood').textContent = hood[hoodLevel];
 }
 
 function paintTelemetry() {
-  document.getElementById('telemetry').textContent = [
-    `classical ${telemetry.classical}`,
-    `AI ${telemetry.ai}`,
-    `quantum ${telemetry.quantum}`,
-    `qubits ${telemetry.qubits}`,
-    `probs ${telemetry.probs || '—'}`,
-    `neuro ${telemetry.neuro}`,
-    `photonic transfers ${telemetry.photonic}`,
-    `memory ${telemetry.memory} B`,
-    `active ${telemetry.active}`,
-    `done ${telemetry.done}`
-  ].join(' · ') + ' · simulated values, not hardware readings';
+  const live = activeZones();
+  const chips = [
+    ['status', document.getElementById('status').textContent, true],
+    ['workload', WORKLOADS[workload].name, stepIndex > 0],
+    ['regions', (stepIndex >= stages.length ? WORKLOADS[workload].zones : live).join(', ') || 'quiet', stepIndex > 0],
+    ['operations', String(telemetry.done), telemetry.done > 0],
+    ['memory', `${telemetry.memory} B`, telemetry.memory > 0],
+    ['transfers', String(telemetry.photonic), telemetry.photonic > 0],
+    ['quantum', telemetry.quantum, telemetry.qubits > 0],
+    ['neuro', String(telemetry.neuro), telemetry.neuro > 0]
+  ];
+  const box = document.getElementById('monitor');
+  box.replaceChildren();
+  for (const [name, value, on] of chips) {
+    const el = document.createElement('span');
+    el.className = on ? 'chip live' : 'chip';
+    el.textContent = `${name} ${value}`;
+    box.append(el);
+  }
+  drawSpark();
 }
 
-canvas.addEventListener('click', (ev) => {
-  const rect = canvas.getBoundingClientRect();
-  const x = ev.clientX - rect.left;
-  const y = ev.clientY - rect.top;
-  for (const [id, box] of Object.entries(zones())) {
-    if (x >= box.x && y >= box.y && x <= box.x + box.w && y <= box.y + box.h) showZone(id);
+function drawSpark() {
+  const c = document.getElementById('spark');
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, c.width, c.height);
+  g.strokeStyle = '#d7a15a';
+  g.beginPath();
+  const max = Math.max(1, ...history);
+  history.forEach((v, i) => {
+    const x = history.length < 2 ? 8 : 8 + (i / (history.length - 1)) * (c.width - 16);
+    const y = c.height - 8 - (v / max) * (c.height - 16);
+    if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+  });
+  g.stroke();
+}
+
+function drawBloch() {
+  const c = document.getElementById('bloch');
+  const g = c.getContext('2d');
+  const v = blochVector(state, 0);
+  g.clearRect(0, 0, c.width, c.height);
+  g.strokeStyle = '#7ec8e3';
+  g.beginPath();
+  g.arc(110, 110, 78, 0, Math.PI * 2);
+  g.stroke();
+  g.beginPath();
+  g.ellipse(110, 110, 78, 28, 0, 0, Math.PI * 2);
+  g.stroke();
+  const x = 110 + v.x * 70;
+  const y = 110 - v.z * 70;
+  g.strokeStyle = '#f4f7fb';
+  g.beginPath();
+  g.moveTo(110, 110);
+  g.lineTo(x, y);
+  g.stroke();
+  g.fillStyle = measureFlash > 0 ? '#ffffff' : '#7ec8e3';
+  g.beginPath();
+  g.arc(x, y, 5, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = '#d5deea';
+  g.font = '12px "IBM Plex Sans", sans-serif';
+  g.fillText('|0⟩', 100, 24);
+  g.fillText('|1⟩', 100, 208);
+}
+
+function drawCircuitView() {
+  const c = document.getElementById('circuit-view');
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, c.width, c.height);
+  const wires = Math.max(1, state.qubits);
+  for (let q = 0; q < wires; q++) {
+    const y = 28 + q * 36;
+    g.strokeStyle = '#7ec8e3';
+    g.beginPath();
+    g.moveTo(16, y);
+    g.lineTo(c.width - 12, y);
+    g.stroke();
+    g.fillStyle = '#d5deea';
+    g.fillText(`q${q}`, 18, y - 6);
   }
-});
+  circuit.forEach((gate, i) => {
+    const x = 56 + i * 42;
+    const q = gate.qubit ?? gate.control ?? 0;
+    const y = 28 + q * 36;
+    g.fillStyle = i === circuit.length - 1 ? '#d7a15a' : '#24343c';
+    g.fillRect(x, y - 12, 28, 24);
+    g.fillStyle = '#f4f7fb';
+    g.fillText(gate.type === 'CNOT' ? '⊕' : gate.type[0], x + 8, y + 4);
+    if (gate.type === 'CNOT') {
+      const y2 = 28 + gate.target * 36;
+      g.strokeStyle = '#f4f7fb';
+      g.beginPath();
+      g.moveTo(x + 14, y);
+      g.lineTo(x + 14, y2);
+      g.stroke();
+    }
+  });
+}
+
+function drawEntangle() {
+  const c = document.getElementById('entangle');
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, c.width, c.height);
+  const probs = probabilities(state);
+  g.fillStyle = '#d5deea';
+  g.font = '12px "IBM Plex Sans", sans-serif';
+  g.fillText('Joint outcomes', 10, 18);
+  probs.forEach((p, i) => {
+    const y = 32 + i * 28;
+    g.fillStyle = '#24343c';
+    g.fillRect(10, y, 180, 16);
+    g.fillStyle = '#7ec8e3';
+    g.fillRect(10, y, 180 * p, 16);
+    g.fillStyle = '#0e1014';
+    g.fillText(ket(i, state.qubits), 14, y + 12);
+  });
+}
+
+function renderMatrices() {
+  const mac = multiply(TENSOR_A, TENSOR_B);
+  const step = tensorAnim ? tensorAnim.step : mac.ops.length;
+  const op = tensorAnim ? mac.ops[Math.min(Math.max(step - 1, 0), mac.ops.length - 1)] : { i: selectedCell.i, j: selectedCell.j, k: TENSOR_B.length - 1, product: 0, partial: 0 };
+  const root = document.getElementById('matrix-grid');
+  root.replaceChildren();
+  root.append(matrixEl('A', TENSOR_A, op, 'a'), matrixEl('B', TENSOR_B, op, 'b'), matrixEl('C', partialC(mac, step), op, 'c'));
+  const cell = selectedCell;
+  const terms = TENSOR_A[cell.i].map((v, k) => `${v}×${TENSOR_B[k][cell.j]}`).join(' + ');
+  const active = tensorAnim ? ` Active product ${op.product}, partial sum ${op.partial} for C[${op.i},${op.j}].` : '';
+  document.getElementById('tensor-cell').textContent = `Cell C[${cell.i},${cell.j}] = ${terms} = ${mac.out[cell.i][cell.j]}.${active}`;
+}
+
+function partialC(mac, step) {
+  const out = mac.out.map((row) => row.map(() => ''));
+  for (let n = 0; n < step && n < mac.ops.length; n++) {
+    const op = mac.ops[n];
+    out[op.i][op.j] = op.partial;
+  }
+  return out;
+}
+
+function matrixEl(name, data, op, kind) {
+  const wrap = document.createElement('div');
+  const title = document.createElement('strong');
+  title.textContent = name;
+  wrap.append(title);
+  const grid = document.createElement('div');
+  grid.className = 'matrix';
+  grid.style.gridTemplateColumns = `repeat(${data[0].length}, 48px)`;
+  data.forEach((row, i) => row.forEach((value, j) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = value === '' ? '·' : String(value);
+    const hot = kind === 'a' ? i === op.i : kind === 'b' ? j === op.j : i === op.i && j === op.j;
+    if (hot) b.className = 'hot';
+    if (kind === 'c') {
+      b.classList.add('out');
+      b.addEventListener('click', () => { selectedCell = { i, j }; renderMatrices(); });
+    }
+    grid.append(b);
+  }));
+  wrap.append(grid);
+  return wrap;
+}
+
+function startTensor() {
+  const mac = multiply(TENSOR_A, TENSOR_B);
+  const parallel = document.getElementById('tensor-parallel').checked;
+  tensorAnim = { step: parallel ? mac.ops.length : 0 };
+  const tick = () => {
+    if (!tensorAnim) return;
+    renderMatrices();
+    if (!parallel && tensorAnim.step < mac.ops.length) {
+      tensorAnim.step += 1;
+      setTimeout(tick, 280);
+    } else {
+      document.getElementById('tensor-out').textContent = `Result ${mac.out.map((r) => r.join(' ')).join(' | ')} · ${mac.macs} operations`;
+      tensorAnim = parallel ? tensorAnim : null;
+      renderMatrices();
+      paintDie();
+    }
+  };
+  tick();
+}
+
+function drawNeuroView() {
+  const c = document.getElementById('neuro-view');
+  const g = c.getContext('2d');
+  const layers = forward(neuroIn, NET);
+  g.clearRect(0, 0, c.width, c.height);
+  layers.forEach((layer, li) => {
+    layer.forEach((value, ni) => {
+      const x = 40 + li * 150;
+      const y = 36 + ni * 58;
+      if (li < layers.length - 1) {
+        layers[li + 1].forEach((_, nj) => {
+          g.strokeStyle = 'rgba(201,160,255,0.45)';
+          g.beginPath();
+          g.moveTo(x, y);
+          g.lineTo(40 + (li + 1) * 150, 36 + nj * 58);
+          g.stroke();
+        });
+      }
+      g.beginPath();
+      g.fillStyle = `rgba(201,160,255,${0.25 + Math.min(1, Math.abs(value)) * 0.7})`;
+      g.arc(x, y, 14, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = '#e7edf5';
+      g.fillText(value.toFixed(2), x + 18, y + 4);
+    });
+  });
+  document.getElementById('neuro-out').textContent = `Hidden ${layers[1].map((v) => v.toFixed(2)).join(', ')} · output ${layers[2][0].toFixed(3)}`;
+}
+
+function drawPhotoView() {
+  const c = document.getElementById('photo-view');
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, c.width, c.height);
+  g.strokeStyle = '#f4f7fb';
+  g.beginPath();
+  g.moveTo(24, 60);
+  g.lineTo(c.width - 24, 60);
+  g.stroke();
+  if (photoPulse > 0) {
+    const x = 24 + ((40 - photoPulse) / 40) * (c.width - 48);
+    g.fillStyle = '#ffffff';
+    g.beginPath();
+    g.arc(x, 60, 6, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.fillStyle = '#d5deea';
+  g.fillText('memory', 24, 28);
+  g.fillText('AI engine', c.width - 90, 28);
+}
 
 document.getElementById('btn-run').addEventListener('click', start);
 document.getElementById('btn-pause').addEventListener('click', () => { running = false; clearInterval(timer); telemetry.active = 0; paintTelemetry(); });
 document.getElementById('btn-step').addEventListener('click', () => { running = false; clearInterval(timer); advance(); });
 document.getElementById('btn-reset').addEventListener('click', () => { resetQuantum(); resetRun(); });
+document.getElementById('btn-fit').addEventListener('click', () => die.fit());
 document.getElementById('speed').addEventListener('change', (ev) => { speed = Number(ev.target.value); if (running) start(); });
 document.getElementById('workload').addEventListener('change', (ev) => { workload = ev.target.value; resetRun(); });
-document.getElementById('deep').addEventListener('click', () => { deep = !deep; showZone(selected); });
-document.getElementById('q-count').addEventListener('change', (ev) => { qubits = Number(ev.target.value); resetQuantum(); draw(); });
+document.getElementById('hood-levels').addEventListener('click', (ev) => {
+  const level = ev.target.dataset?.level;
+  if (!level) return;
+  hoodLevel = level;
+  for (const b of document.querySelectorAll('#hood-levels button')) b.classList.toggle('on', b.dataset.level === level);
+  paintHood();
+});
+document.getElementById('q-count').addEventListener('change', (ev) => { qubits = Number(ev.target.value); resetQuantum(); paintDie(); });
 for (const type of ['X', 'H', 'Z', 'CNOT', 'M']) {
   document.getElementById(`gate-${type}`).addEventListener('click', () => addGate(type));
 }
@@ -451,32 +683,59 @@ document.getElementById('ex-super').addEventListener('click', () => runExample('
 document.getElementById('ex-bell').addEventListener('click', () => runExample('bell'));
 document.getElementById('ex-grover').addEventListener('click', () => runExample('grover'));
 document.getElementById('marked').addEventListener('change', (ev) => { marked = Number(ev.target.value); });
+document.getElementById('btn-repeat').addEventListener('click', () => {
+  const counts = Array(1 << readyState.qubits).fill(0);
+  for (let n = 0; n < 24; n++) {
+    const sample = cloneState(readyState);
+    counts[measure(sample)] += 1;
+  }
+  document.getElementById('q-repeat').textContent = `24 fresh measurements of the prepared state: ${counts.map((c, i) => `${ket(i, readyState.qubits)} × ${c}`).join(', ')}. Each trial is one possible outcome.`;
+});
 document.getElementById('btn-tensor').addEventListener('click', () => {
-  const mac = multiply(TENSOR_A, TENSOR_B);
-  document.getElementById('tensor-out').textContent = mac.ops.map((op) => `cell ${op.i},${op.j}: ${op.product} → partial ${op.partial}`).join('\n') + `\nResult ${mac.out.map((r) => r.join(' ')).join(' | ')} · ${mac.macs} operations`;
+  telemetry.ai = 1;
+  startTensor();
+  paintDie();
 });
 document.getElementById('btn-photo').addEventListener('click', () => {
   const bytes = Number(document.getElementById('photo-bytes').value) || 64;
   const light = transfer(bytes, true);
   const wire = transfer(bytes, false);
-  document.getElementById('photo-out').textContent = `Payload ${bytes} bytes. Photonic model ${light.time.toFixed(2)} ticks. Electrical model ${wire.time.toFixed(2)} ticks. Illustrative comparison, not a hardware benchmark.`;
   telemetry.photonic += 1;
+  photoPulse = 40;
+  flow = { from: 'memory', to: 'ai' };
+  document.getElementById('photo-out').textContent = `Source memory, destination AI engine. Payload ${bytes} bytes. Transfers ${telemetry.photonic}. Photonic model ${light.time.toFixed(2)} ticks, status arrived. Electrical model ${wire.time.toFixed(2)} ticks. Illustrative comparison, not a hardware benchmark.`;
   paintTelemetry();
+  paintDie();
 });
 for (const id of ['n0', 'n1', 'n2']) {
   document.getElementById(id).addEventListener('input', () => {
     neuroIn = ['n0', 'n1', 'n2'].map((key) => Number(document.getElementById(key).value));
-    const layers = forward(neuroIn, NET);
-    document.getElementById('neuro-out').textContent = `Hidden ${layers[1].map((v) => v.toFixed(2)).join(', ')} · output ${layers[2][0].toFixed(3)}`;
-    telemetry.neuro = layers.flat().length;
+    telemetry.neuro = forward(neuroIn, NET).flat().length;
+    drawNeuroView();
     paintTelemetry();
-    draw();
+    paintDie();
   });
 }
+document.getElementById('neuro-view').addEventListener('click', () => {
+  const detail = neuronDetail(neuroIn, NET, 0, 0);
+  document.getElementById('neuron-inspect').textContent = `Hidden neuron 0 inputs ${detail.inputs.map((v) => v.toFixed(2)).join(', ')}. Weights ${detail.weights.join(', ')}. Bias ${detail.bias}. Sum ${detail.sum.toFixed(2)}. Activation ${detail.activation.toFixed(2)}.`;
+});
 
-window.addEventListener('resize', resize);
+window.addEventListener('resize', () => die.resize());
 showZone('classical');
 renderCircuit();
+renderMatrices();
+drawNeuroView();
+drawPhotoView();
 resetRun();
-resize();
-setInterval(() => { if (running) { pulse += 1; draw(); } }, 80);
+die.resize();
+setInterval(() => {
+  pulse += 1;
+  if (measureFlash > 0) measureFlash -= 1;
+  if (photoPulse > 0) photoPulse -= 1;
+  if (running || photoPulse > 0 || measureFlash > 0) {
+    paintDie();
+    drawPhotoView();
+    if (measureFlash > 0) drawBloch();
+  }
+}, 80);

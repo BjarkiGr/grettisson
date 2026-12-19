@@ -137,6 +137,31 @@ function swap(state, i, j) {
   state.im[j] = im;
 }
 
+/** Reduced Bloch vector for one qubit. Mixed reduced states sit inside the sphere. */
+export function blochVector(state, qubit) {
+  const dim = state.re.length;
+  let r00 = 0;
+  let r11 = 0;
+  let r01re = 0;
+  let r01im = 0;
+  for (let i = 0; i < dim; i++) {
+    if ((i >> qubit) & 1) continue;
+    const j = i | (1 << qubit);
+    const a0r = state.re[i];
+    const a0i = state.im[i];
+    const a1r = state.re[j];
+    const a1i = state.im[j];
+    r00 += a0r * a0r + a0i * a0i;
+    r11 += a1r * a1r + a1i * a1i;
+    r01re += a0r * a1r + a0i * a1i;
+    r01im += a0i * a1r - a0r * a1i;
+  }
+  const x = 2 * r01re;
+  const y = -2 * r01im;
+  const z = r00 - r11;
+  return { x, y, z, purity: Math.hypot(x, y, z) };
+}
+
 export function classicalSearch(size, marked) {
   const checks = [];
   for (let i = 0; i < size; i++) {
