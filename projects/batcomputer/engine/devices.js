@@ -162,15 +162,18 @@ export class Keyboard extends Component {
     super({ id: 'keyboard', name: 'Keyboard', type: 'input' });
     this.irq = irq;
     this.buffer = [];
+    this.last = 0;
   }
 
   reset() {
     super.reset();
     this.buffer = [];
+    this.last = 0;
   }
 
   press(code) {
-    this.buffer.push(code & 0xff);
+    this.last = code & 0xff;
+    this.buffer.push(this.last);
     if (this.buffer.length > 64) this.buffer.shift();
     this.irq.raise(IRQ.KEYBOARD, 'keyboard');
     this.status = STATUS.ACTIVE;
@@ -186,7 +189,7 @@ export class Keyboard extends Component {
   write() {}
 
   inspect() {
-    return { ...super.inspect(), buffered: this.buffer.length };
+    return { ...super.inspect(), buffered: this.buffer.length, buffer: this.buffer.slice(0, 16), last: this.last, capacity: 64 };
   }
 }
 
@@ -260,7 +263,7 @@ export class AudioDevice extends Component {
   }
 
   inspect() {
-    return { ...super.inspect(), last: this.queue[this.queue.length - 1] || null };
+    return { ...super.inspect(), last: this.queue[this.queue.length - 1] || null, queued: this.queue.length, capacity: 32 };
   }
 }
 

@@ -80,8 +80,16 @@ export class Memory extends Component {
       size: this.size,
       reads: this.reads,
       writes: this.writes,
-      lastAddr: this.lastAddr
+      lastAddr: this.lastAddr,
+      window: this.window(this.lastAddr || this.base, 32)
     };
+  }
+
+  window(addr, length = 32) {
+    const start = Math.max(this.base, Math.min(addr >>> 0, this.base + this.size - length));
+    const bytes = [];
+    for (let i = 0; i < length; i += 1) bytes.push(this.data[start - this.base + i] || 0);
+    return { addr: start, bytes };
   }
 }
 

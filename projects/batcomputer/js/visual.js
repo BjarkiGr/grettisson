@@ -9,6 +9,15 @@ const KIND_COLOR = {
   clock: '#d7dde6'
 };
 
+const GPU_OPS = [
+  [1, 'CLEAR'], [2, 'PIXEL'], [3, 'LINE'], [4, 'RECT'], [5, 'FILL'],
+  [6, 'TRI'], [7, 'FILLTRI'], [9, 'TEXT'], [10, 'GLYPH'], [11, 'PRESENT']
+];
+
+const IRQ_VECTORS = [
+  [0, 'TIMER'], [1, 'KEY'], [2, 'MOUSE'], [3, 'DISK'], [4, 'GPU'], [5, 'OTHER']
+];
+
 export function hex(value) {
   return `0x${(value >>> 0).toString(16)}`;
 }
@@ -16,417 +25,582 @@ export function hex(value) {
 export function renderArchitecture(id, inspect) {
   const live = inspect?.live || {};
   const def = inspect?.definition || { id, name: id, config: {} };
-  if (id === 'cpu') return cpuView(live, def);
-  if (id === 'gpu' || id === 'vram' || id === 'framebuffer' || id === 'monitor' || id === 'display-controller') return gpuView(live, def, inspect, id);
-  if (id === 'ram' || id === 'rom' || id === 'memory-controller') return memoryView(id, live, def);
-  if (id === 'batvault' || id === 'ssd' || id === 'storage-controller') return storageView(live, def, id);
-  if (id === 'power' || id === 'cooling' || id === 'fan' || id === 'thermal') return powerView(id, live, def);
-  if (id === 'batboard' || id === 'motherboard' || id === 'address-bus' || id === 'data-bus' || id === 'control-bus' || id === 'bus-controller' || id === 'clock' || id === 'system-bus') {
-    return busView(id, live, inspect);
-  }
-  if (id === 'keyboard') return keyboardView(live, def);
-  if (id === 'mouse') return mouseView(live, def);
-  if (id === 'timer') return timerView(live, def);
-  if (id === 'irq') return irqView(live, def);
-  if (id === 'dma') return dmaView(live, def);
-  if (id === 'audio') return audioView(live, def);
-  if (id === 'network') return networkView(live, def);
-  if (id === 'system') return systemView(live, def);
-  return deviceView(id, live, def);
+  const views = {
+    cpu: cpuView,
+    gpu: gpuView,
+    vram: vramView,
+    framebuffer: framebufferView,
+    'display-controller': displayView,
+    monitor: monitorView,
+    ram: ramView,
+    rom: romView,
+    'memory-controller': memoryControllerView,
+    batvault: storageView,
+    ssd: storageView,
+    'storage-controller': storageControllerView,
+    batboard: boardView,
+    motherboard: boardView,
+    'system-bus': boardView,
+    'address-bus': addressBusView,
+    'data-bus': dataBusView,
+    'control-bus': controlBusView,
+    'bus-controller': busControllerView,
+    clock: clockView,
+    keyboard: keyboardView,
+    mouse: mouseView,
+    timer: timerView,
+    irq: irqView,
+    dma: dmaView,
+    audio: audioView,
+    network: networkView,
+    power: powerView,
+    cooling: coolingView,
+    fan: fanView,
+    thermal: thermalView,
+    system: systemView
+  };
+  const draw = views[id] || deviceView;
+  return draw(live, def, inspect, id);
 }
 
-function frame(title, body, notes) {
+function esc(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[ch]));
+}
+
+function pins() {
+  const marks = [];
+  for (let i = 0; i < 18; i += 1) {
+    const x = 48 + i * 48;
+    marks.push(`<rect class="hw-pin" x="${x}" y="4" width="10" height="14" rx="1"></rect>`);
+    marks.push(`<rect class="hw-pin" x="${x}" y="542" width="10" height="14" rx="1"></rect>`);
+  }
+  for (let i = 0; i < 10; i += 1) {
+    const y = 48 + i * 46;
+    marks.push(`<rect class="hw-pin" x="4" y="${y}" width="14" height="10" rx="1"></rect>`);
+    marks.push(`<rect class="hw-pin" x="942" y="${y}" width="14" height="10" rx="1"></rect>`);
+  }
+  return marks.join('');
+}
+
+function die(title, body, notes) {
   return `
-    <svg class="hw-svg" viewBox="0 0 760 360" role="img" aria-label="${title}">
-      <rect x="8" y="8" width="744" height="344" rx="12" class="hw-board"></rect>
-      <text x="24" y="32" class="hw-silk">${title}</text>
+    <svg class="hw-svg" viewBox="0 0 960 560" role="img" aria-label="${esc(title)}">
+      ${pins()}
+      <rect x="22" y="22" width="916" height="516" rx="10" class="hw-package"></rect>
+      <rect x="36" y="36" width="888" height="488" rx="6" class="hw-board"></rect>
+      <text x="52" y="62" class="hw-silk">${esc(title)}</text>
       ${body}
     </svg>
-    <p class="muted">${notes}</p>
+    <p class="muted">${esc(notes)}</p>
   `;
+}
+
+function block(x, y, w, h, region, lines, active = false) {
+  const text = lines.map((line, i) => `<text x="${x + 12}" y="${y + 24 + i * 18}">${esc(line)}</text>`).join('');
+  return `<g class="hw-block ${active ? 'active' : ''}" data-region="${esc(region)}">
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5"></rect>
+    ${text}
+  </g>`;
+}
+
+function cell(x, y, w, h, region, title, value, active = false) {
+  return `<g class="hw-cell ${active ? 'active' : ''}" data-region="${esc(region)}">
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4"></rect>
+    <text x="${x + 8}" y="${y + 16}">${esc(title)}</text>
+    <text x="${x + 8}" y="${y + 34}">${esc(value)}</text>
+  </g>`;
+}
+
+function trace(kind, d) {
+  return `<path class="hw-trace ${kind}" d="${d}"></path>`;
+}
+
+function flagsText(flags = 0) {
+  return ['Z', 'N', 'C', 'V', 'I', 'S'].map((name, bit) => `${name}${(flags >> bit) & 1}`).join(' ');
+}
+
+function bytesText(bytes = []) {
+  return bytes.slice(0, 16).map((byte) => (byte >>> 0).toString(16).padStart(2, '0')).join(' ');
+}
+
+function previewGrid(preview, x, y, w, h) {
+  if (!preview?.pixels?.length) {
+    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" class="hw-screen"></rect>
+      <text x="${x + 12}" y="${y + 24}">no presented frame</text>`;
+  }
+  const cw = w / preview.cols;
+  const ch = h / preview.rows;
+  const pixels = preview.pixels.map((rgb, i) => {
+    const col = i % preview.cols;
+    const row = Math.floor(i / preview.cols);
+    return `<rect x="${x + col * cw}" y="${y + row * ch}" width="${cw + 0.15}" height="${ch + 0.15}" fill="rgb(${rgb[0]},${rgb[1]},${rgb[2]})"></rect>`;
+  }).join('');
+  return `<g data-region="preview">${pixels}<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" class="hw-screen-edge"></rect></g>`;
 }
 
 function cpuView(live, def) {
   const regs = live.registers || Array(def.config?.registers || 16).fill(0);
-  const cells = regs.map((value, i) => {
-    const x = 28 + (i % 8) * 88;
-    const y = 168 + Math.floor(i / 8) * 52;
-    const active = live.current && !live.halted;
-    return `<g class="hw-cell ${active ? 'active' : ''}" data-region="r${i}">
-      <rect x="${x}" y="${y}" width="80" height="44" rx="4"></rect>
-      <text x="${x + 8}" y="${y + 18}">r${i}</text>
-      <text x="${x + 8}" y="${y + 34}">${hex(value)}</text>
-    </g>`;
-  }).join('');
-  return frame('WAYNE-32 · SINGLE ARCHITECTURAL CORE', `
-    <g class="hw-block ${live.halted ? '' : 'active'}" data-region="fetch">
-      <rect x="28" y="52" width="150" height="90" rx="6"></rect>
-      <text x="40" y="78">FETCH</text>
-      <text x="40" y="100">PC ${hex(live.pc || 0)}</text>
-      <text x="40" y="120">IR ${hex(live.ir || 0)}</text>
-    </g>
-    <g class="hw-block" data-region="decode">
-      <rect x="198" y="52" width="150" height="90" rx="6"></rect>
-      <text x="210" y="78">DECODE</text>
-      <text x="210" y="100">${live.mode || 'offline'}</text>
-      <text x="210" y="120">SP ${hex(live.sp || 0)}</text>
-    </g>
-    <g class="hw-block ${live.current ? 'active' : ''}" data-region="alu">
-      <rect x="368" y="52" width="170" height="90" rx="6"></rect>
-      <text x="380" y="78">ALU / EXECUTE</text>
-      <text x="380" y="100">${live.current?.text || 'idle'}</text>
-      <text x="380" y="120">FLAGS ${hex(live.flags || 0)}</text>
-    </g>
-    <g class="hw-block" data-region="bus">
-      <rect x="558" y="52" width="170" height="90" rx="6"></rect>
-      <text x="570" y="78">BATBOARD PORT</text>
-      <text x="570" y="100">cycles ${live.cycles || 0}</text>
-      <text x="570" y="120">retired ${live.retired || 0}</text>
-    </g>
+  const cells = regs.map((value, i) => cell(
+    52 + (i % 8) * 108,
+    292 + Math.floor(i / 8) * 70,
+    100,
+    60,
+    `r${i}`,
+    `r${i}`,
+    hex(value),
+    live.current && ((live.ir >>> 22) & 15) === i
+  )).join('');
+  return die('WAYNE-32 · ONE CORE · 16 REGISTERS · 32-BIT ISA', `
+    ${block(52, 80, 200, 88, 'fetch', ['FETCH', `PC ${hex(live.pc || 0)}`, `IR ${hex(live.ir || 0)}`], !live.halted)}
+    ${block(268, 80, 200, 88, 'decode', ['DECODE', live.mode || 'offline', `SP ${hex(live.sp || 0)}`], !!live.mode)}
+    ${block(484, 80, 200, 88, 'alu', ['ALU / EXECUTE', live.current?.text || 'idle', flagsText(live.flags || 0)], !!live.current)}
+    ${block(700, 80, 208, 88, 'control', ['CONTROL', live.halted ? 'halted' : 'running', `IRQ ${live.irqPending ?? 'none'}`], live.irqPending != null)}
+    ${trace('control', 'M252 124 H268')}
+    ${trace('data', 'M468 124 H484')}
+    ${trace('control', 'M684 124 H700')}
+    ${block(52, 184, 416, 88, 'isa', ['INSTRUCTION SET', '39 opcodes · ADD through JNC', 'LOAD/STORE go through BATBOARD'])}
+    ${block(484, 184, 424, 88, 'port', ['BATBOARD PORT', `cycles ${live.cycles || 0}`, `retired ${live.retired || 0}`], (live.cycles || 0) > 0)}
+    ${trace('address', 'M260 272 V292')}
+    <text x="52" y="284" class="hw-silk">REGISTER FILE · r0–r15</text>
     ${cells}
-  `, 'WAYNE-32 has one architectural core and the 16 general registers shown here. Cache banks are not part of this virtual CPU.');
+    <text x="52" y="500" class="hw-silk">NO CACHE BANKS · NO SECOND CORE · USER MODE STARTS AT 0x40000</text>
+  `, 'This drawing is the installed WAYNE-32: one architectural core, 16 general registers, supervisor and user modes, and the flags Z N C V I S.');
 }
 
-function gpuView(live, def, inspect, id = 'gpu') {
-  const width = def.config?.width || live.width || 320;
-  const height = def.config?.height || live.height || 200;
-  const vram = live.vram || live.size || def.config?.vram || def.config?.size || 524288;
-  const cmd = live.lastCommand ? JSON.stringify(live.lastCommand) : 'none';
-  const title = id === 'vram' ? 'BAT-VRAM' : id === 'monitor' ? 'BATMONITOR' : id === 'display-controller' ? 'DISPLAY CONTROLLER' : id === 'framebuffer' ? 'FRAMEBUFFER' : 'BAT-VISION';
-  return frame(title, `
-    <g class="hw-block ${live.queue ? 'active' : ''}" data-region="commands">
-      <rect x="28" y="52" width="200" height="100" rx="6"></rect>
-      <text x="40" y="78">COMMAND PROCESSOR</text>
-      <text x="40" y="100">queue ${live.queue || 0}</text>
-      <text x="40" y="120">frame ${live.frame || 0}</text>
-    </g>
-    <g class="hw-block" data-region="pipeline">
-      <rect x="248" y="52" width="230" height="100" rx="6"></rect>
-      <text x="260" y="78">RASTER PATH</text>
-      <text x="260" y="100">${width}×${height} RGBA32</text>
-      <text x="260" y="120">${cmd.slice(0, 28)}</text>
-    </g>
-    <g class="hw-block ${live.frame ? 'active' : ''}" data-region="vram">
-      <rect x="498" y="52" width="230" height="100" rx="6"></rect>
-      <text x="510" y="78">BAT-VRAM</text>
-      <text x="510" y="100">${vram} bytes</text>
-      <text x="510" y="120">front + back buffers</text>
-    </g>
-    <g class="hw-block" data-region="scanout">
-      <rect x="28" y="176" width="700" height="140" rx="6"></rect>
-      <text x="40" y="204">FRAMEBUFFER CONNECTION → DISPLAY CONTROLLER → BATMONITOR</text>
-      <text x="40" y="228">The GPU writes the back buffer. PRESENT copies it to the front buffer.</text>
-    </g>
-  `, 'BAT-VISION is a command-driven 2D processor. It does not contain shader cores.');
+function gpuView(live, def) {
+  const slot = live.slot || [0, 0, 0, 0, 0, 0, 0];
+  const ops = GPU_OPS.map((item, i) => cell(
+    52 + (i % 5) * 172,
+    292 + Math.floor(i / 5) * 70,
+    160,
+    60,
+    `op-${item[0]}`,
+    `OP ${item[0]}`,
+    item[1],
+    live.lastCommand?.op === item[0]
+  )).join('');
+  return die('BAT-VISION · COMMAND GPU · 320×200 RGBA32', `
+    ${block(52, 80, 280, 96, 'mmio', ['MMIO COMMAND SLOT', `op ${slot[0]}  x ${slot[1]}  y ${slot[2]}`, `submit at offset 24 · ${hex(def.mmio || 0x00f00000)}`], !!slot[0])}
+    ${block(348, 80, 280, 96, 'processor', ['COMMAND PROCESSOR', `queue ${live.queue || 0}`, live.lastCommand ? `last OP ${live.lastCommand.op}` : 'idle'], !!live.lastCommand)}
+    ${block(644, 80, 264, 96, 'present', ['PRESENT / IRQ 4', `frame ${live.frame || 0}`, `last present ${live.lastPresent || 0}`], (live.frame || 0) > 0)}
+    ${trace('control', 'M332 128 H348')}
+    ${trace('data', 'M628 128 H644')}
+    ${block(52, 192, 856, 80, 'buffers', ['BACK BUFFER → FRONT BUFFER', `${live.width || def.config?.width || 320}×${live.height || def.config?.height || 200} · ${live.frontBytes || 256000} bytes each`, `BAT-VRAM ${live.vram || def.config?.vram || 524288} bytes · hash ${live.hash || '--------'}`], (live.frame || 0) > 0)}
+    <text x="52" y="284" class="hw-silk">INSTALLED COMMAND SET</text>
+    ${ops}
+    <text x="52" y="500" class="hw-silk">NO SHADER CORES · TEXT READS A RAM POINTER FROM SLOT WORD 6</text>
+  `, 'BAT-VISION executes the command opcodes the kernel writes to GPU MMIO. PRESENT copies the back buffer to the front buffer.');
 }
 
-function memoryView(id, live, def) {
-  const size = live.size || def.config?.size || 0;
-  const banks = 8;
-  const cells = Array.from({ length: banks }, (_, i) => {
-    const addr = (live.lastAddr || live.base || 0) + i * 16;
-    const hot = live.lastAddr && Math.abs((live.lastAddr - (live.base || 0)) % banks) === i;
-    return `<g class="hw-cell ${hot ? 'active' : ''}" data-region="bank-${i}">
-      <rect x="${28 + i * 88}" y="170" width="80" height="120" rx="4"></rect>
-      <text x="${36 + i * 88}" y="196">BANK ${i}</text>
-      <text x="${36 + i * 88}" y="218">${hex(addr)}</text>
-    </g>`;
-  }).join('');
-  return frame(def.name || id.toUpperCase(), `
-    <g class="hw-block" data-region="decode">
-      <rect x="28" y="52" width="220" height="96" rx="6"></rect>
-      <text x="40" y="78">ADDRESS PATH</text>
-      <text x="40" y="100">base ${hex(live.base || def.config?.base || 0)}</text>
-      <text x="40" y="120">last ${hex(live.lastAddr || 0)}</text>
-    </g>
-    <g class="hw-block ${live.reads || live.writes ? 'active' : ''}" data-region="data">
-      <rect x="268" y="52" width="220" height="96" rx="6"></rect>
-      <text x="280" y="78">DATA PATH</text>
-      <text x="280" y="100">reads ${live.reads || live.completed || 0}</text>
-      <text x="280" y="120">writes ${live.writes || 0}</text>
-    </g>
-    <g class="hw-block" data-region="capacity">
-      <rect x="508" y="52" width="220" height="96" rx="6"></rect>
-      <text x="520" y="78">CAPACITY</text>
-      <text x="520" y="100">${size} bytes</text>
-      <text x="520" y="120">${id === 'rom' ? 'read-only' : 'configured size'}</text>
-    </g>
+function vramView(live, def) {
+  const size = live.size || live.vram || def.config?.size || 524288;
+  const banks = Array.from({ length: 8 }, (_, i) => cell(
+    52 + i * 108,
+    292,
+    100,
+    70,
+    `slice-${i}`,
+    `SLICE ${i}`,
+    `${Math.round(size / 8)} B`,
+    (live.frame || 0) > 0 && i === ((live.frame || 0) % 8)
+  )).join('');
+  return die('BAT-VRAM · 512 KB PIXEL STORE', `
+    ${block(52, 80, 280, 96, 'capacity', ['CAPACITY', `${size} bytes`, 'installed VRAM array'], size === 524288)}
+    ${block(348, 80, 280, 96, 'owner', ['OWNER', 'BAT-VISION only', 'not a command processor'])}
+    ${block(644, 80, 264, 96, 'frame', ['CURRENT FRAME', `${live.frame || 0}`, `${live.width || 320}×${live.height || 200}`], (live.frame || 0) > 0)}
+    ${block(52, 192, 856, 80, 'use', ['WHAT IT HOLDS', 'GPU working store for the 320×200 RGBA path', 'front and back buffers are separate 256000-byte arrays'])}
+    <text x="52" y="284" class="hw-silk">EIGHT EQUAL SLICES OF THE INSTALLED 524288-BYTE ARRAY</text>
+    ${banks}
+    <text x="52" y="500" class="hw-silk">THIS COMPONENT STORES PIXELS · IT DOES NOT DECODE GPU COMMANDS</text>
+  `, 'BAT-VRAM is the 512 KB array attached to BAT-VISION. The slices are equal divisions of that installed size.');
+}
+
+function framebufferView(live, def) {
+  return die('FRAMEBUFFER · FRONT AND BACK · 320×200×4', `
+    ${block(52, 80, 280, 88, 'front', ['FRONT BUFFER', `${live.bytes || 256000} bytes`, `hash ${live.hash || '--------'}`], (live.frame || 0) > 0)}
+    ${block(348, 80, 280, 88, 'back', ['BACK BUFFER', `${live.backBytes || 256000} bytes`, 'kernel draws here'])}
+    ${block(644, 80, 264, 88, 'present', ['PRESENT', `frame ${live.frame || 0}`, 'opcode 11 copies back to front'], (live.frame || 0) > 0)}
+    ${previewGrid(live.preview, 52, 188, 560, 280)}
+    ${block(628, 188, 280, 280, 'format', ['FORMAT', `${live.width || def.config?.width || 320}×${live.height || def.config?.height || 200}`, 'RGBA32', '4 bytes per pixel', 'the monitor shows this front buffer'])}
+  `, 'The preview is a sample of the live front buffer. PRESENT is the only copy from back to front.');
+}
+
+function displayView(live) {
+  return die('DISPLAY CONTROLLER · SCANOUT FROM THE FRONT BUFFER', `
+    ${block(52, 80, 280, 88, 'source', ['SOURCE', live.source || 'BAT-VISION front buffer', `frame ${live.frame || 0}`], (live.frame || 0) > 0)}
+    ${block(348, 80, 280, 88, 'timing', ['SCANOUT', `${live.width || 320}×${live.height || 200}`, `last present ${live.lastPresent || 0}`])}
+    ${block(644, 80, 264, 88, 'dest', ['DESTINATION', 'BATMONITOR', `hash ${live.hash || '--------'}`])}
+    ${trace('data', 'M332 124 H348')}
+    ${trace('data', 'M628 124 H644')}
+    ${previewGrid(live.preview, 52, 188, 856, 280)}
+  `, 'The display controller presents the BAT-VISION front buffer. It does not draw the desktop itself.');
+}
+
+function monitorView(live, def) {
+  return die('BATMONITOR · 320×200 OUTPUT PANEL', `
+    ${block(52, 80, 280, 80, 'panel', ['PANEL', `${live.width || def.config?.width || 320}×${live.height || def.config?.height || 200}`, `frame ${live.frame || 0}`], (live.frame || 0) > 0)}
+    ${block(348, 80, 280, 80, 'input', ['INPUT', 'display controller scanout', `hash ${live.hash || '--------'}`])}
+    ${block(644, 80, 264, 80, 'host', ['HOST PAGE', 'canvas copies these pixels', 'no HTML desktop overlay'])}
+    ${previewGrid(live.preview, 180, 180, 600, 300)}
+  `, 'BATMONITOR shows the presented framebuffer. The preview is sampled from that same front buffer.');
+}
+
+function ramView(live, def) {
+  const window = live.window || { addr: live.base || def.config?.base || 0x10000, bytes: [] };
+  const cells = (window.bytes || []).map((byte, i) => cell(
+    52 + (i % 16) * 54,
+    300 + Math.floor(i / 16) * 70,
+    50,
+    60,
+    `byte-${i}`,
+    hex((window.addr || 0) + i).slice(-4),
+    (byte >>> 0).toString(16).padStart(2, '0'),
+    i === 0
+  )).join('');
+  return die('RAM · 1 MB AT 0x10000', `
+    ${block(52, 80, 280, 96, 'map', ['ADDRESS MAP', `base ${hex(live.base || def.config?.base || 0x10000)}`, `size ${live.size || def.config?.size || 1048576} bytes`])}
+    ${block(348, 80, 280, 96, 'access', ['LAST ACCESS', hex(live.lastAddr || 0), `reads ${live.reads || 0} · writes ${live.writes || 0}`], !!(live.reads || live.writes))}
+    ${block(644, 80, 264, 96, 'path', ['PATH', 'CPU access via BATBOARD', 'flat byte array'])}
+    ${block(52, 192, 856, 80, 'window', ['LIVE BYTE WINDOW', `start ${hex(window.addr || 0)}`, bytesText(window.bytes)])}
+    <text x="52" y="292" class="hw-silk">32 BYTES AT THE LAST ACCESS · NOT CACHE BANKS</text>
     ${cells}
-  `, 'Banks are a conceptual map of the actual byte array. The machine stores a flat address space of the configured size.');
+  `, 'RAM is one flat 1 MB array. The cells are the live bytes around the last accessed address.');
 }
 
-function storageView(live, def, id = 'batvault') {
-  const files = live.files || [];
+function romView(live, def) {
+  const window = live.window || { addr: 0, bytes: [] };
+  const cells = (window.bytes || []).slice(0, 16).map((byte, i) => cell(
+    52 + i * 54,
+    300,
+    50,
+    60,
+    `rom-${i}`,
+    hex(i).slice(-2),
+    (byte >>> 0).toString(16).padStart(2, '0')
+  )).join('');
+  return die('WAYNE BIOS ROM · 64 KB AT 0x00000000', `
+    ${block(52, 80, 280, 96, 'map', ['ADDRESS MAP', `base ${hex(live.base || 0)}`, `size ${live.size || def.config?.size || 65536} bytes`])}
+    ${block(348, 80, 280, 96, 'protect', ['PROTECTION', 'read-only in every mode', `reads ${live.reads || 0}`], (live.reads || 0) > 0)}
+    ${block(644, 80, 264, 96, 'boot', ['BOOT ROLE', 'WAYNE-32 starts at 0', 'BIOS loads the boot sector'])}
+    ${block(52, 192, 856, 80, 'header', ['FIRST BIOS BYTES', bytesText(window.bytes), 'these bytes are the installed ROM image'])}
+    <text x="52" y="292" class="hw-silk">ROM BYTE 0–15</text>
+    ${cells}
+    <text x="52" y="500" class="hw-silk">WRITES ARE REJECTED · FIRMWARE IS LOADED AT POWER ON</text>
+  `, 'ROM holds WAYNE BIOS. The cells are the live bytes at the start of that installed image.');
+}
+
+function memoryControllerView(live, def) {
+  return die('MEMORY CONTROLLER · LATENCY AND COMPLETION COUNTS', `
+    ${block(52, 80, 280, 110, 'latency', ['LATENCY', `${live.latency ?? def.config?.latency ?? 1} cycle`, `queue ${live.queueDepth || 0}`], (live.queueDepth || 0) > 0)}
+    ${block(348, 80, 280, 110, 'done', ['COMPLETED', `${live.completed || 0}`, `errors ${live.errors || 0}`], (live.completed || 0) > 0)}
+    ${block(644, 80, 264, 110, 'path', ['INSTALLED PATH', 'records RAM traffic counts', 'CPU still uses BATBOARD'])}
+    ${block(52, 214, 856, 120, 'note', ['WHAT THIS CONTROLLER DOES', 'It stores latency, queue depth, completed accesses, and errors.', 'WAYNE-32 loads and stores still travel through BATBOARD to RAM.', 'This drawing does not invent a second memory fabric.'], (live.completed || 0) > 0)}
+    <text x="52" y="500" class="hw-silk">CONFIGURED LATENCY ${live.latency ?? def.config?.latency ?? 1}</text>
+  `, 'The memory controller records latency and completion counts. CPU accesses continue to go through BATBOARD.');
+}
+
+function storageView(live, def) {
+  const files = Array.isArray(live.files) ? live.files : [];
+  const names = files.slice(0, 8).map((item, i) => cell(
+    52 + (i % 8) * 108,
+    300,
+    100,
+    70,
+    `file-${i}`,
+    item.name || `FILE ${i}`,
+    item.type === 2 ? 'DIR' : `${item.size || 0} B`
+  )).join('');
+  return die('BATVAULT · 8 MB · 512-BYTE SECTORS', `
+    ${block(52, 80, 280, 96, 'disk', ['DISK', `${live.capacity || def.config?.capacity || 8388608} bytes`, `${live.sectors || 16384} sectors`], true)}
+    ${block(348, 80, 280, 96, 'head', ['CURRENT LBA', `${live.lba || 0}`, `count ${live.count || 1}`], !!live.busy)}
+    ${block(644, 80, 264, 96, 'files', ['DIRECTORY', `${files.length || live.files || 0} entries`, live.activity?.[live.activity.length - 1]?.detail || 'idle'])}
+    ${block(52, 192, 856, 80, 'fs', ['FILESYSTEM', 'directory starts at sector 64', 'data starts at sector 128'])}
+    <text x="52" y="292" class="hw-silk">LIVE DIRECTORY ENTRIES</text>
+    ${names || '<text x="52" y="330">no directory entries</text>'}
+    <text x="52" y="500" class="hw-silk">FILES SURVIVE SHUTDOWN · THE DISK IMAGE IS THE INSTALLED STORE</text>
+  `, 'BATVAULT is the 8 MB disk. The cells are live directory entries, not decorative NAND chips.');
+}
+
+function storageControllerView(live, def) {
   const activity = live.activity || [];
-  const chips = Array.from({ length: 8 }, (_, i) => `
-    <g class="hw-cell ${activity.length && i === activity.length % 8 ? 'active' : ''}" data-region="chip-${i}">
-      <rect x="${28 + (i % 8) * 88}" y="176" width="80" height="70" rx="4"></rect>
-      <text x="${36 + (i % 8) * 88}" y="216">NAND ${i}</text>
-    </g>`).join('');
-  return frame(id === 'storage-controller' ? 'STORAGE CONTROLLER' : 'BATVAULT', `
-    <g class="hw-block ${live.busy ? 'active' : ''}" data-region="controller">
-      <rect x="28" y="52" width="220" height="100" rx="6"></rect>
-      <text x="40" y="78">STORAGE CONTROLLER</text>
-      <text x="40" y="100">LBA ${live.lba || 0}</text>
-      <text x="40" y="120">sector ${def.config?.sector || 512}</text>
-    </g>
-    <g class="hw-block" data-region="capacity">
-      <rect x="268" y="52" width="220" height="100" rx="6"></rect>
-      <text x="280" y="78">CAPACITY</text>
-      <text x="280" y="100">${def.config?.capacity || 0} bytes</text>
-      <text x="280" y="120">${Array.isArray(files) ? files.length : live.files || 0} files</text>
-    </g>
-    <g class="hw-block ${activity.length ? 'active' : ''}" data-region="activity">
-      <rect x="508" y="52" width="220" height="100" rx="6"></rect>
-      <text x="520" y="78">LAST ACCESS</text>
-      <text x="520" y="100">${activity[activity.length - 1]?.detail || 'idle'}</text>
-    </g>
+  const rows = activity.slice(-4).map((item, i) => `<text x="64" y="${250 + i * 22}">${esc(item.op)} · ${esc(item.detail)}</text>`).join('');
+  return die('STORAGE CONTROLLER · LBA AND SECTOR TRANSFER', `
+    ${block(52, 80, 280, 110, 'lba', ['LBA', `${live.lba || 0}`, `count ${live.count || 1}`], !!live.busy)}
+    ${block(348, 80, 280, 110, 'sector', ['SECTOR', `${def.config?.sector || 512} bytes`, live.busy ? 'busy' : 'idle'], !!live.busy)}
+    ${block(644, 80, 264, 110, 'mmio', ['MMIO', hex(def.mmio || 0x00f04000), 'IRQ 3 on completion'])}
+    ${block(52, 210, 856, 160, 'activity', ['RECENT TRANSFERS', activity.length ? '' : 'idle'], activity.length > 0)}
+    ${rows}
+    <text x="52" y="500" class="hw-silk">THIS CONTROLLER MOVES SECTORS · BATVAULT HOLDS THE DISK IMAGE</text>
+  `, 'The storage controller selects an LBA and transfers 512-byte sectors to and from BATVAULT.');
+}
+
+function boardView(live, inspect) {
+  const devices = live.devices || [];
+  const chips = devices.slice(0, 12).map((id, i) => cell(
+    52 + (i % 6) * 144,
+    292 + Math.floor(i / 6) * 70,
+    136,
+    60,
+    id,
+    id,
+    'attached',
+    inspect?.lastTransaction?.dest === id
+  )).join('');
+  const last = inspect?.lastTransaction || live.last;
+  return die('BATBOARD · DECODE, TRANSACT, RECORD', `
+    ${block(52, 80, 280, 96, 'decode', ['DECODE', `${devices.length} attached devices`, `history ${live.history || 0}`])}
+    ${block(348, 80, 280, 96, 'txn', ['TRANSACTIONS', `${live.transactions || 0}`, `cycle ${live.cycle || 0}`], (live.transactions || 0) > 0)}
+    ${block(644, 80, 264, 96, 'last', ['LAST ACCESS', last ? `${last.op} ${last.dest}` : 'idle', last ? hex(last.addr) : '—'], !!last)}
+    ${block(52, 192, 856, 80, 'role', ['MOTHERBOARD ROLE', 'every CPU read and write is a BATBOARD transaction', 'address, data, and control are fields of that transaction'])}
+    <text x="52" y="284" class="hw-silk">ATTACHED DEVICES</text>
     ${chips}
-  `, 'NAND blocks are a visual grouping of the virtual disk. File and sector data come from BATVAULT.');
+  `, 'BATBOARD is the installed interconnect. The chips are the devices currently attached to the bus.');
 }
 
-function powerView(id, live) {
-  const temp = live.temperature ?? 0;
-  const watts = live.power ?? 0;
-  const cooler = live.cooler ?? 0;
-  return frame(id.toUpperCase(), `
-    <g class="hw-block ${live.powered === false ? '' : 'active'}" data-region="rails">
-      <rect x="28" y="52" width="220" height="120" rx="6"></rect>
-      <text x="40" y="78">POWER RAILS</text>
-      <text x="40" y="100">${watts} W simulated</text>
-      <text x="40" y="120">${live.throttled ? 'THROTTLED' : 'IN RANGE'}</text>
-    </g>
-    <g class="hw-block" data-region="thermal">
-      <rect x="268" y="52" width="220" height="120" rx="6"></rect>
-      <text x="280" y="78">THERMAL SENSOR</text>
-      <text x="280" y="100">${temp} °C simulated</text>
-      <text x="280" y="120">threshold 90</text>
-    </g>
-    <g class="hw-block ${cooler > 0 ? 'active' : ''}" data-region="cooler">
-      <rect x="508" y="52" width="220" height="120" rx="6"></rect>
-      <text x="520" y="78">COOLER SETTING</text>
-      <text x="520" y="100">${cooler}</text>
-      <text x="520" y="120">fan follows this value</text>
-    </g>
-    <path class="hw-trace power" d="M80 250 H680"></path>
-    <text x="28" y="280" class="hw-silk">CPU · GPU · RAM RAILS FOLLOW THE SIMULATED POWER MODEL</text>
-  `, 'Temperature, watts, and cooler values are the PowerThermal model. There is no separate physical fan device.');
-}
-
-function busView(id, live, inspect) {
+function addressBusView(live, inspect) {
   const last = inspect?.lastTransaction;
-  return frame(id.toUpperCase(), `
-    <g class="hw-block ${last ? 'active' : ''}" data-region="txn">
-      <rect x="28" y="52" width="700" height="80" rx="6"></rect>
-      <text x="40" y="82">LAST TRANSACTION</text>
-      <text x="40" y="106">${last ? `${last.source} ${last.op} ${last.dest} @${hex(last.addr)} = ${last.result}` : 'idle'}</text>
-    </g>
-    <path class="hw-trace address" d="M40 180 H720"></path>
-    <path class="hw-trace data" d="M40 220 H720"></path>
-    <path class="hw-trace control" d="M40 260 H720"></path>
-    <text x="40" y="172" class="hw-silk">ADDRESS</text>
-    <text x="40" y="212" class="hw-silk">DATA</text>
-    <text x="40" y="252" class="hw-silk">CONTROL</text>
-    <text x="40" y="300">${live.transactions || 0} recorded transactions · cycle ${live.cycle || live.cycles || 0}</text>
-  `, 'Address, data, and control are fields of each BATBOARD transaction, not separate physical wires.');
+  return die('ADDRESS BUS · 32-BIT TRANSACTION FIELD', `
+    ${block(52, 80, 856, 100, 'addr', ['LAST ADDRESS', hex(live.lastAddr ?? last?.addr ?? 0), `from ${live.lastSource || last?.source || '—'} to ${live.lastDest || last?.dest || '—'}`], live.lastAddr != null || !!last)}
+    ${block(52, 200, 416, 140, 'width', ['WIDTH', '32 bits', 'selects ROM, RAM, or MMIO'])}
+    ${block(484, 200, 424, 140, 'decode', ['DECODE RESULT', live.lastDest || last?.dest || 'none', 'BATBOARD uses this field to pick a device'])}
+    ${trace('address', 'M80 400 H880')}
+    <text x="52" y="500" class="hw-silk">THIS IS THE ADDRESS FIELD OF A BATBOARD TRANSACTION · NOT A SEPARATE WIRE MODEL</text>
+  `, 'The address bus is the 32-bit address field on each BATBOARD transaction.');
+}
+
+function dataBusView(live, inspect) {
+  const last = inspect?.lastTransaction;
+  return die('DATA BUS · PAYLOAD AND RESULT FIELD', `
+    ${block(52, 80, 416, 120, 'payload', ['PAYLOAD', hex(live.lastPayload ?? last?.payload ?? 0), `size ${live.lastSize ?? last?.size ?? 0} bytes`], live.lastPayload != null || !!last)}
+    ${block(484, 80, 424, 120, 'result', ['RESULT', hex(live.lastResult ?? last?.result ?? 0), last ? `${last.op} ${last.dest}` : 'idle'])}
+    ${block(52, 220, 856, 120, 'role', ['WHAT MOVES HERE', 'write payload or read result of the last transaction', '32-bit words, with byte size recorded on the transaction'])}
+    ${trace('data', 'M80 400 H880')}
+    <text x="52" y="500" class="hw-silk">THIS IS THE DATA FIELD OF A BATBOARD TRANSACTION · NOT A SEPARATE WIRE MODEL</text>
+  `, 'The data bus is the payload and result field on each BATBOARD transaction.');
+}
+
+function controlBusView(live, inspect) {
+  const last = inspect?.lastTransaction;
+  return die('CONTROL BUS · READ OR WRITE', `
+    ${block(52, 80, 856, 110, 'op', ['LAST OPERATION', live.lastOp || last?.op || 'idle', `${live.lastSource || last?.source || '—'} → ${live.lastDest || last?.dest || '—'}`], !!(live.lastOp || last))}
+    ${block(52, 210, 416, 140, 'ops', ['INSTALLED OPS', 'read', 'write'])}
+    ${block(484, 210, 424, 140, 'source', ['SOURCE', live.lastSource || last?.source || 'none', 'CPU, DMA, or another master'])}
+    ${trace('control', 'M80 400 H880')}
+    <text x="52" y="500" class="hw-silk">THIS IS THE OPERATION FIELD OF A BATBOARD TRANSACTION · NOT A SEPARATE WIRE MODEL</text>
+  `, 'The control bus is the read or write field on each BATBOARD transaction.');
+}
+
+function busControllerView(live) {
+  const routes = live.routes || live.devices || [];
+  const chips = routes.slice(0, 12).map((id, i) => cell(
+    52 + (i % 6) * 144,
+    292 + Math.floor(i / 6) * 70,
+    136,
+    60,
+    id,
+    id,
+    'route'
+  )).join('');
+  return die('BUS CONTROLLER · ROUTE EACH TRANSACTION', `
+    ${block(52, 80, 856, 96, 'route', ['ROUTING', `${routes.length} decode routes`, `transactions ${live.transactions || 0}`], (live.transactions || 0) > 0)}
+    ${block(52, 192, 856, 80, 'job', ['JOB', 'match the address to one attached device', 'record the completed or failed transaction'])}
+    <text x="52" y="284" class="hw-silk">DECODE ROUTES</text>
+    ${chips}
+  `, 'The bus controller is the BATBOARD decode path that routes each transaction to one device.');
+}
+
+function clockView(live) {
+  return die('CLOCK · INSTRUCTION-STEP COUNTER', `
+    ${block(52, 80, 280, 120, 'cycles', ['CYCLES', `${live.cycles || 0}`, live.unit || 'instruction-step'], (live.cycles || 0) > 0)}
+    ${block(348, 80, 280, 120, 'retired', ['RETIRED', `${live.retired || 0}`, 'completed instructions'])}
+    ${block(644, 80, 264, 120, 'cpu', ['DRIVES', 'WAYNE-32', 'one step per counted cycle group'])}
+    ${block(52, 220, 856, 140, 'note', ['WHAT THIS CLOCK IS', 'The installed clock counts WAYNE-32 instruction steps.', 'It is not a separate crystal oscillator model.', 'System control can also read the CPU cycle count.'], (live.cycles || 0) > 0)}
+  `, 'The clock is the instruction-step count of WAYNE-32.');
 }
 
 function keyboardView(live, def) {
-  const last = live.last ?? live.code ?? live.key ?? '—';
-  const buffered = live.buffered ?? live.buffer ?? live.pending ?? 0;
-  return frame('KEYBOARD CONTROLLER', `
-    <g class="hw-block ${buffered ? 'active' : ''}" data-region="buffer">
-      <rect x="28" y="52" width="220" height="110" rx="6"></rect>
-      <text x="40" y="78">SCAN BUFFER</text>
-      <text x="40" y="102">queued ${buffered}</text>
-      <text x="40" y="124">last ${last}</text>
-    </g>
-    <g class="hw-block" data-region="irq">
-      <rect x="268" y="52" width="220" height="110" rx="6"></rect>
-      <text x="280" y="78">INTERRUPT</text>
-      <text x="280" y="102">vector 1</text>
-      <text x="280" y="124">MMIO ${hex(def.mmio || 0x00f01000)}</text>
-    </g>
-    <g class="hw-block" data-region="path">
-      <rect x="508" y="52" width="220" height="110" rx="6"></rect>
-      <text x="520" y="78">GOTHAM PATH</text>
-      <text x="520" y="102">kernel polls buffer</text>
-      <text x="520" y="124">guest uses KEY/READ</text>
-    </g>
-    <text x="28" y="210" class="hw-silk">VISITOR KEYS ENTER ONLY THROUGH THIS VIRTUAL DEVICE</text>
-  `, 'The keyboard controller stores scan codes and raises IRQ 1. Guest programs never read the browser page directly.');
+  const buffer = live.buffer || [];
+  const cells = Array.from({ length: 16 }, (_, i) => cell(
+    52 + (i % 8) * 108,
+    292 + Math.floor(i / 8) * 70,
+    100,
+    60,
+    `key-${i}`,
+    `SLOT ${i}`,
+    buffer[i] != null ? String(buffer[i]) : 'empty',
+    buffer[i] != null
+  )).join('');
+  return die('KEYBOARD CONTROLLER · 64-CODE BUFFER · IRQ 1', `
+    ${block(52, 80, 280, 96, 'buffer', ['SCAN BUFFER', `queued ${live.buffered || 0} / ${live.capacity || 64}`, `last ${live.last || 0}`], (live.buffered || 0) > 0)}
+    ${block(348, 80, 280, 96, 'mmio', ['MMIO', hex(def.mmio || 0x00f01000), 'offset 0 length · offset 4 pop'])}
+    ${block(644, 80, 264, 96, 'irq', ['INTERRUPT', 'vector 1', 'raised on each press'])}
+    ${block(52, 192, 856, 80, 'path', ['GOTHAM PATH', 'the kernel polls this buffer in the desktop loop', 'guest programs use KEY or READ syscalls'])}
+    <text x="52" y="284" class="hw-silk">FIRST 16 QUEUED CODES</text>
+    ${cells}
+  `, 'Visitor keys enter only through this controller. The cells are the live scan-code buffer.');
 }
 
 function mouseView(live, def) {
-  return frame('MOUSE CONTROLLER', `
-    <g class="hw-block ${live.buttons ? 'active' : ''}" data-region="pointer">
-      <rect x="28" y="52" width="220" height="110" rx="6"></rect>
-      <text x="40" y="78">POINTER</text>
-      <text x="40" y="102">x ${live.x ?? 0}</text>
-      <text x="40" y="124">y ${live.y ?? 0}</text>
-    </g>
-    <g class="hw-block" data-region="buttons">
-      <rect x="268" y="52" width="220" height="110" rx="6"></rect>
-      <text x="280" y="78">BUTTONS</text>
-      <text x="280" y="102">${live.buttons ? 'pressed' : 'released'}</text>
-      <text x="280" y="124">IRQ 2</text>
-    </g>
-    <g class="hw-block" data-region="mmio">
-      <rect x="508" y="52" width="220" height="110" rx="6"></rect>
-      <text x="520" y="78">MMIO</text>
-      <text x="520" y="102">${hex(def.mmio || 0x00f02000)}</text>
-      <text x="520" y="124">x, y, buttons</text>
-    </g>
-  `, 'GOTHAM OS reads mouse registers in the desktop loop and draws a white pointer pixel.');
+  const x = live.x ?? 0;
+  const y = live.y ?? 0;
+  const px = 80 + (x / 319) * 520;
+  const py = 200 + (y / 199) * 260;
+  return die('MOUSE CONTROLLER · 320×200 · IRQ 2', `
+    ${block(52, 80, 220, 88, 'x', ['X', `${x}`, 'clamped 0–319'], true)}
+    ${block(288, 80, 220, 88, 'y', ['Y', `${y}`, 'clamped 0–199'])}
+    ${block(524, 80, 180, 88, 'btn', ['BUTTONS', live.buttons ? 'pressed' : 'released', `mask ${live.buttons || 0}`], !!live.buttons)}
+    ${block(720, 80, 188, 88, 'mmio', ['MMIO', hex(def.mmio || 0x00f02000), 'IRQ 2'])}
+    <rect x="80" y="200" width="520" height="260" rx="4" class="hw-screen"></rect>
+    <circle cx="${px}" cy="${py}" r="6" class="hw-pointer"></circle>
+    ${block(620, 200, 288, 260, 'path', ['GOTHAM PATH', 'kernel polls x, y, buttons', 'draws one white pointer pixel', 'guest uses MOUSE syscall', `live ${x}, ${y}`], true)}
+  `, 'The mouse controller stores the clamped 320×200 pointer. The marker is that live coordinate on the panel.');
 }
 
 function timerView(live, def) {
-  return frame('SYSTEM TIMER', `
-    <g class="hw-block ${live.enabled === false ? '' : 'active'}" data-region="ticks">
-      <rect x="28" y="52" width="220" height="110" rx="6"></rect>
-      <text x="40" y="78">TICK COUNTER</text>
-      <text x="40" y="102">${live.ticks ?? 0}</text>
-      <text x="40" y="124">period ${live.period ?? def.config?.period ?? 100}</text>
-    </g>
-    <g class="hw-block" data-region="irq">
-      <rect x="268" y="52" width="220" height="110" rx="6"></rect>
-      <text x="280" y="78">IRQ 0</text>
-      <text x="280" y="102">${live.enabled === false ? 'stopped' : 'armed after stage 3'}</text>
-      <text x="280" y="124">MMIO ${hex(def.mmio || 0x00f03000)}</text>
-    </g>
-    <g class="hw-block" data-region="kernel">
-      <rect x="508" y="52" width="220" height="110" rx="6"></rect>
-      <text x="520" y="78">KERNEL HANDLER</text>
-      <text x="520" y="102">irq_timer</text>
-      <text x="520" y="124">increments 0x38400</text>
-    </g>
-  `, 'The timer counts machine steps. BATScript sleep waits until this tick changes.');
+  const period = live.period ?? def.config?.period ?? 100;
+  const ticks = live.ticks ?? 0;
+  const phase = period ? (ticks % period) / period : 0;
+  return die('SYSTEM TIMER · TICKS, PERIOD, IRQ 0', `
+    ${block(52, 80, 280, 110, 'ticks', ['TICK COUNTER', `${ticks}`, `period ${period}`], live.enabled !== false)}
+    ${block(348, 80, 280, 110, 'enable', ['ENABLE', live.enabled === false ? 'stopped' : 'running', 'armed after boot stage 3'], live.enabled !== false)}
+    ${block(644, 80, 264, 110, 'irq', ['IRQ 0', 'raised every period', hex(def.mmio || 0x00f03000)])}
+    ${block(52, 210, 856, 80, 'kernel', ['KERNEL HANDLER', 'irq_timer increments RAM 0x00038400', 'BATScript SLEEP waits for the next tick'])}
+    <rect x="52" y="320" width="856" height="28" rx="4" class="hw-meter"></rect>
+    <rect x="52" y="320" width="${Math.max(4, 856 * phase)}" height="28" rx="4" class="hw-meter-fill"></rect>
+    <text x="52" y="380" class="hw-silk">POSITION IN THE CURRENT PERIOD · ${ticks % period} / ${period}</text>
+  `, 'The timer counts machine steps and raises IRQ 0 when the tick count reaches the period.');
 }
 
 function irqView(live, def) {
-  return frame('INTERRUPT CONTROLLER', `
-    <g class="hw-block ${live.pending ? 'active' : ''}" data-region="pending">
-      <rect x="28" y="52" width="220" height="110" rx="6"></rect>
-      <text x="40" y="78">PENDING</text>
-      <text x="40" y="102">${hex(live.pending || 0)}</text>
-      <text x="40" y="124">mask ${hex(live.mask || 0)}</text>
-    </g>
-    <g class="hw-block" data-region="vectors">
-      <rect x="268" y="52" width="220" height="110" rx="6"></rect>
-      <text x="280" y="78">VECTORS</text>
-      <text x="280" y="102">0 timer · 1 key · 2 mouse</text>
-      <text x="280" y="124">3 storage · 4 GPU · 5 other</text>
-    </g>
-    <g class="hw-block" data-region="cpu">
-      <rect x="508" y="52" width="220" height="110" rx="6"></rect>
-      <text x="520" y="78">WAYNE-32 DELIVERY</text>
-      <text x="520" y="102">BIOS stubs at 0x100</text>
-      <text x="520" y="124">MMIO ${hex(def.mmio || 0x00f07000)}</text>
-    </g>
-  `, 'The interrupt controller collects device requests and delivers them to WAYNE-32 when the interrupt flag allows it.');
+  const pending = live.pending || 0;
+  const mask = live.mask || 0;
+  const cells = IRQ_VECTORS.map((item, i) => cell(
+    52 + i * 144,
+    292,
+    136,
+    70,
+    `irq-${item[0]}`,
+    `IRQ ${item[0]}`,
+    item[1],
+    (pending & (1 << item[0])) !== 0
+  )).join('');
+  const queue = (live.queue || []).slice(-4).map((item, i) => `<text x="64" y="${420 + i * 20}">vector ${esc(item.vector)} from ${esc(item.source)}</text>`).join('');
+  return die('INTERRUPT CONTROLLER · 6 VECTORS', `
+    ${block(52, 80, 280, 96, 'pending', ['PENDING', hex(pending), `mask ${hex(mask)}`], pending !== 0)}
+    ${block(348, 80, 280, 96, 'cpu', ['WAYNE-32', 'BIOS stubs at 0x100', `MMIO ${hex(def.mmio || 0x00f07000)}`])}
+    ${block(644, 80, 264, 96, 'count', ['VECTORS', `${def.config?.vectors || 6}`, 'timer key mouse disk GPU other'])}
+    ${block(52, 192, 856, 80, 'queue', ['RECENT RAISES', `${(live.queue || []).length} recorded in the live queue`], (live.queue || []).length > 0)}
+    <text x="52" y="284" class="hw-silk">PENDING BITS</text>
+    ${cells}
+    ${queue}
+  `, 'The interrupt controller collects the six installed vectors and delivers them to WAYNE-32.');
 }
 
 function dmaView(live, def) {
-  return frame('DMA CONTROLLER', `
-    <g class="hw-block ${live.busy || live.jobs?.length ? 'active' : ''}" data-region="job">
-      <rect x="28" y="52" width="220" height="110" rx="6"></rect>
-      <text x="40" y="78">CURRENT JOB</text>
-      <text x="40" y="102">src ${hex(live.src || 0)}</text>
-      <text x="40" y="124">dst ${hex(live.dst || 0)}</text>
-    </g>
-    <g class="hw-block" data-region="chunk">
-      <rect x="268" y="52" width="220" height="110" rx="6"></rect>
-      <text x="280" y="78">TRANSFER</text>
-      <text x="280" y="102">length ${live.len || 0}</text>
-      <text x="280" y="124">${def.config?.chunk || 64} bytes per step</text>
-    </g>
-    <g class="hw-block" data-region="boot">
-      <rect x="508" y="52" width="220" height="110" rx="6"></rect>
-      <text x="520" y="78">BOOT USE</text>
-      <text x="520" y="102">BIOS copies sector 0</text>
-      <text x="520" y="124">MMIO ${hex(def.mmio || 0x00f08000)}</text>
-    </g>
-  `, 'DMA copies blocks of bytes without a CPU instruction per byte. WAYNE BIOS uses it during boot.');
+  const jobs = live.jobs || [];
+  const rows = jobs.slice(-4).map((job, i) => `<text x="64" y="${360 + i * 22}">${hex(job.from || job.src || 0)} → ${hex(job.to || job.dst || 0)} · ${esc(job.bytes || job.len || 0)} bytes</text>`).join('');
+  return die('DMA CONTROLLER · BLOCK COPY · 64-BYTE STEPS', `
+    ${block(52, 80, 280, 110, 'job', ['CURRENT JOB', `src ${hex(live.src || 0)}`, `dst ${hex(live.dst || 0)}`], !!live.busy)}
+    ${block(348, 80, 280, 110, 'len', ['LENGTH', `${live.len || 0} bytes`, `${def.config?.chunk || 64} bytes per step`], !!live.len)}
+    ${block(644, 80, 264, 110, 'mmio', ['MMIO', hex(def.mmio || 0x00f08000), live.busy ? 'busy' : 'idle'], !!live.busy)}
+    ${block(52, 210, 856, 100, 'boot', ['BOOT USE', 'WAYNE BIOS copies sector 0 from 0x00018000 to 0x00020000', 'DMA writes BATBOARD directly, one chunk at a time'])}
+    ${rows || '<text x="52" y="360">no recorded DMA jobs</text>'}
+  `, 'DMA copies blocks of bytes without a CPU instruction per byte. BIOS uses it during boot.');
 }
 
 function audioView(live, def) {
-  return frame('AUDIO CONTROLLER', `
-    <g class="hw-block ${live.last ? 'active' : ''}" data-region="tone">
-      <rect x="28" y="52" width="220" height="110" rx="6"></rect>
-      <text x="40" y="78">TONE REQUEST</text>
-      <text x="40" y="102">freq ${live.last?.frequency || live.last?.freq || live.frequency || 0}</text>
-      <text x="40" y="124">last ${live.last ? 'tone queued' : 'idle'}</text>
-    </g>
-    <g class="hw-block" data-region="mmio">
-      <rect x="268" y="52" width="220" height="110" rx="6"></rect>
-      <text x="280" y="78">MMIO</text>
-      <text x="280" y="102">${hex(def.mmio || 0x00f05000)}</text>
-      <text x="280" y="124">syscall 12 AUDIO</text>
-    </g>
-    <g class="hw-block" data-region="host">
-      <rect x="508" y="52" width="220" height="110" rx="6"></rect>
-      <text x="520" y="78">HOST PLAYBACK</text>
-      <text x="520" y="102">starts after a gesture</text>
-      <text x="520" y="124">educational tone model</text>
-    </g>
-  `, 'Guest programs request tones through GOTHAM OS. The browser plays them only after a visitor gesture.');
+  return die('AUDIO CONTROLLER · TONE QUEUE', `
+    ${block(52, 80, 280, 120, 'tone', ['LAST TONE', `freq ${live.last?.frequency || 0}`, live.last ? `${live.last.waveform || 'square'} · ${live.last.duration || 0} ms` : 'idle'], !!live.last)}
+    ${block(348, 80, 280, 120, 'queue', ['QUEUE', `${live.queued || 0} / ${live.capacity || 32}`, 'oldest tone drops when full'], (live.queued || 0) > 0)}
+    ${block(644, 80, 264, 120, 'mmio', ['MMIO', hex(def.mmio || 0x00f05000), 'syscall 12 AUDIO'])}
+    ${block(52, 220, 856, 140, 'host', ['HOST PLAYBACK', 'the browser plays a tone only after a visitor gesture', 'this device stores the request; it is not a separate sound card model', `volume ${live.last?.volume ?? '—'}`], !!live.last)}
+  `, 'Guest programs request tones through GOTHAM OS. The controller queues those tone requests.');
 }
 
 function networkView(live, def) {
-  return frame('ISOLATED NETWORK ADAPTER', `
-    <g class="hw-block ${live.tx || live.rx ? 'active' : ''}" data-region="queues">
-      <rect x="28" y="52" width="220" height="110" rx="6"></rect>
-      <text x="40" y="78">QUEUES</text>
-      <text x="40" y="102">tx ${live.tx?.length ?? live.tx ?? 0}</text>
-      <text x="40" y="124">rx ${live.rx?.length ?? live.rx ?? 0}</text>
-    </g>
-    <g class="hw-block" data-region="isolate">
-      <rect x="268" y="52" width="220" height="110" rx="6"></rect>
-      <text x="280" y="78">ISOLATION</text>
-      <text x="280" y="102">internal loopback only</text>
-      <text x="280" y="124">no public internet</text>
-    </g>
-    <g class="hw-block" data-region="mmio">
-      <rect x="508" y="52" width="220" height="110" rx="6"></rect>
-      <text x="520" y="78">MMIO</text>
-      <text x="520" y="102">${hex(def.mmio || 0x00f06000)}</text>
-      <text x="520" y="124">IRQ 5</text>
-    </g>
-  `, 'The adapter stays on an isolated internal network. Guest programs do not receive unrestricted internet access.');
+  return die('NETWORK ADAPTER · ISOLATED LOOPBACK', `
+    ${block(52, 80, 280, 120, 'mac', ['MAC', hex(live.mac || 0x42415401), 'installed adapter address'])}
+    ${block(348, 80, 280, 120, 'tx', ['TX QUEUE', `${live.tx ?? 0}`, 'internal frames only'], (live.tx || 0) > 0)}
+    ${block(644, 80, 264, 120, 'rx', ['RX QUEUE', `${live.rx ?? 0}`, 'looped back locally'], (live.rx || 0) > 0)}
+    ${block(52, 220, 856, 140, 'isolate', ['ISOLATION', 'no public internet path', `MMIO ${hex(def.mmio || 0x00f06000)}`, 'IRQ 5'], true)}
+  `, 'The adapter stays on an isolated internal network. Frames loop back inside the machine.');
+}
+
+function powerView(live) {
+  return die('POWER CONTROLLER · SIMULATED RAILS', `
+    ${block(52, 80, 280, 120, 'watts', ['SIMULATED POWER', `${live.power ?? 0} W`, live.throttled ? 'throttled' : 'in range'], (live.power || 0) > 0)}
+    ${block(348, 80, 280, 120, 'cpu', ['CPU LOAD', 'derived from machine activity', 'feeds the watt model'])}
+    ${block(644, 80, 264, 120, 'gpu', ['GPU LOAD', 'derived from presented frames', hex(0x00f09000)])}
+    ${trace('power', 'M80 280 H880')}
+    ${block(52, 310, 856, 120, 'rails', ['RAILS', 'CPU · GPU · RAM follow this simulated model', 'MMIO reports temperature, throttle, and watts'], true)}
+  `, 'Power values are the PowerThermal model. They are simulated watts, not a measured supply.');
+}
+
+function coolingView(live) {
+  return die('COOLING SYSTEM · COOLER SETTING AND THRESHOLD', `
+    ${block(52, 80, 280, 120, 'cooler', ['COOLER', `${live.cooler ?? 0}`, 'writable at power MMIO offset 12'], (live.cooler || 0) > 0)}
+    ${block(348, 80, 280, 120, 'limit', ['THRESHOLD', '90 °C simulated', live.throttled ? 'THROTTLED' : 'below limit'], !!live.throttled)}
+    ${block(644, 80, 264, 120, 'temp', ['TEMPERATURE', `${live.temperature ?? 0} °C`, 'same PowerThermal sensor'])}
+    ${block(52, 220, 856, 140, 'note', ['WHAT COOLING IS', 'Cooling is the cooler setting on the power and thermal model.', 'There is no separate physical cooler device.', 'The fan view follows this same cooler value.'], true)}
+  `, 'Cooling is the cooler setting and 90 °C threshold on the simulated PowerThermal model.');
+}
+
+function fanView(live) {
+  const cooler = live.cooler ?? 0;
+  return die('FAN CONTROLLER · FOLLOWS THE COOLER SETTING', `
+    ${block(52, 80, 856, 100, 'source', ['SOURCE', live.source || 'PowerThermal.cooler', `cooler ${cooler}`], cooler > 0)}
+    <circle cx="240" cy="340" r="90" class="hw-fan"></circle>
+    <path class="hw-fan-blade" d="M240 340 L240 270 A70 70 0 0 1 300 370 Z"></path>
+    <path class="hw-fan-blade" d="M240 340 L310 340 A70 70 0 0 1 200 400 Z"></path>
+    <path class="hw-fan-blade" d="M240 340 L170 340 A70 70 0 0 1 280 270 Z"></path>
+    ${block(400, 250, 460, 180, 'note', ['NO SEPARATE FAN DEVICE', 'This drawing follows the cooler setting.', `speed follows ${cooler}`, 'simulated only'], cooler > 0)}
+  `, 'The fan controller has no independent hardware. It follows PowerThermal.cooler.');
+}
+
+function thermalView(live) {
+  const temp = live.temperature ?? 0;
+  const width = Math.max(8, Math.min(856, (temp / 100) * 856));
+  return die('THERMAL MONITORING · SIMULATED SENSOR', `
+    ${block(52, 80, 280, 110, 'temp', ['TEMPERATURE', `${temp} °C`, 'simulated'], temp > 0)}
+    ${block(348, 80, 280, 110, 'limit', ['THRESHOLD', '90 °C', live.throttled ? 'throttled' : 'normal'], !!live.throttled)}
+    ${block(644, 80, 264, 110, 'cool', ['COOLER', `${live.cooler ?? 0}`, 'affects the same model'])}
+    <rect x="52" y="230" width="856" height="36" rx="4" class="hw-meter"></rect>
+    <rect x="52" y="230" width="${width}" height="36" rx="4" class="hw-meter-fill"></rect>
+    ${block(52, 290, 856, 120, 'note', ['SENSOR PATH', 'Temperature comes from PowerThermal.', 'The meter is that live reading against a 100 °C scale.', 'This is not a second thermometer device.'], true)}
+  `, 'Thermal monitoring reads the simulated PowerThermal temperature.');
 }
 
 function systemView(live, def) {
-  return frame('SYSTEM CONTROL', `
-    <g class="hw-block ${live.stage ? 'active' : ''}" data-region="stage">
-      <rect x="28" y="52" width="220" height="110" rx="6"></rect>
-      <text x="40" y="78">BOOT STAGE</text>
-      <text x="40" y="102">${live.stage ?? 0}</text>
-      <text x="40" y="124">0 reset · 4 desktop</text>
-    </g>
-    <g class="hw-block" data-region="irqflag">
-      <rect x="268" y="52" width="220" height="110" rx="6"></rect>
-      <text x="280" y="78">INTERRUPT ENABLE</text>
-      <text x="280" y="102">offset 4</text>
-      <text x="280" y="124">kernel writes 1 at stage 3</text>
-    </g>
-    <g class="hw-block" data-region="cycles">
-      <rect x="508" y="52" width="220" height="110" rx="6"></rect>
-      <text x="520" y="78">CYCLE READ</text>
-      <text x="520" y="102">${live.cycles || 0}</text>
-      <text x="520" y="124">MMIO ${hex(def.mmio || 0x00f0a000)}</text>
-    </g>
+  const stages = ['0 RESET', '1 BIOS', '2 BOOT', '3 KERNEL', '4 DESKTOP'];
+  const cells = stages.map((label, i) => cell(
+    52 + i * 172,
+    292,
+    160,
+    70,
+    `stage-${i}`,
+    label,
+    (live.stage ?? 0) === i ? 'current' : '—',
+    (live.stage ?? 0) === i
+  )).join('');
+  return die('SYSTEM CONTROL · BOOT STAGE AND INTERRUPT ENABLE', `
+    ${block(52, 80, 280, 96, 'stage', ['BOOT STAGE', `${live.stage ?? 0}`, 'firmware writes offset 0'], (live.stage || 0) > 0)}
+    ${block(348, 80, 280, 96, 'irq', ['INTERRUPT ENABLE', 'offset 4', 'kernel writes 1 at stage 3'])}
+    ${block(644, 80, 264, 96, 'cycles', ['CYCLE READ', `${live.cycles || 0}`, hex(def.mmio || 0x00f0a000)])}
+    ${block(52, 192, 856, 80, 'role', ['WHO WRITES THIS', 'BIOS writes 1, bootloader writes 2, kernel writes 3 then 4', 'the host waits for stage 4 and the first PRESENT'])}
+    <text x="52" y="284" class="hw-silk">INSTALLED BOOT STAGES</text>
+    ${cells}
   `, 'System control records the boot stage, enables interrupts, and exposes the CPU cycle count.');
 }
 
-function deviceView(id, live, def) {
-  const entries = Object.entries(live).filter(([key]) => !['config', 'inputs', 'outputs'].includes(key)).slice(0, 8);
-  const rows = entries.map((entry, i) => `<text x="40" y="${80 + i * 24}">${entry[0]}: ${formatValue(entry[1])}</text>`).join('');
-  return frame((def.name || id).toUpperCase(), `
-    <g class="hw-block ${live.status === 'Active' ? 'active' : ''}" data-region="device">
-      <rect x="28" y="52" width="700" height="250" rx="6"></rect>
-      ${rows}
-    </g>
-  `, `${def.name || id} is drawn from its live inspect data and configured MMIO region ${def.mmio ? hex(def.mmio) : 'none'}.`);
+function deviceView(live, def, inspect, id) {
+  const entries = Object.entries(live).filter(([key]) => !['config', 'inputs', 'outputs', 'preview', 'window'].includes(key)).slice(0, 8);
+  const rows = entries.map((entry, i) => `<text x="64" y="${120 + i * 28}">${esc(entry[0])}: ${esc(formatValue(entry[1]))}</text>`).join('');
+  return die((def.name || id).toUpperCase(), `
+    ${block(52, 80, 856, 360, 'device', [def.name || id], live.status === 'Active')}
+    ${rows}
+  `, `${def.name || id} is drawn from its live inspect data.`);
 }
 
 function formatValue(value) {

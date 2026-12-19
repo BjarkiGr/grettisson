@@ -182,12 +182,21 @@ h3 { font-weight: 500; font-size: 0.95rem; margin: 0.9rem 0 0.3rem; color: var(-
 #batboard .trace.address { stroke: #6a5a28; }
 #batboard .trace.hot, #batboard .power-trace.hot { stroke: #7ad7f0; stroke-width: 3; }
 #batboard [data-component].busy rect { stroke: #ffb020; }
-.hw-svg { width: 100%; height: auto; display: block; background: #121418; border: 1px solid var(--line); border-radius: 12px; }
-.hw-board { fill: #14171c; stroke: #3a414b; }
+.hw-svg { width: 100%; height: auto; display: block; background: #0e1014; border: 1px solid var(--line); border-radius: 12px; }
+.hw-package { fill: #1a1d22; stroke: #5a6270; }
+.hw-board { fill: #12151a; stroke: #3a414b; }
+.hw-pin { fill: #8b929b; }
 .hw-silk { fill: #8b929b; font-family: var(--mono); font-size: 11px; letter-spacing: 0.12em; }
 .hw-svg text { fill: var(--text); font-family: var(--mono); font-size: 11px; }
 .hw-block rect, .hw-cell rect { fill: #1b1e24; stroke: #4a515c; }
 .hw-block.active rect, .hw-cell.active rect { stroke: #ffb020; fill: #242018; }
+.hw-screen { fill: #0b0c0f; stroke: #4a515c; }
+.hw-screen-edge { fill: none; stroke: #7ad7f0; }
+.hw-pointer { fill: #ffffff; stroke: #16181c; }
+.hw-meter { fill: #1b1e24; stroke: #4a515c; }
+.hw-meter-fill { fill: #ffb020; }
+.hw-fan { fill: #1b1e24; stroke: #7ad7f0; }
+.hw-fan-blade { fill: #2a313a; stroke: #7ad7f0; }
 .hw-trace { fill: none; stroke-width: 3; }
 .hw-trace.power { stroke: #c98a18; }
 .hw-trace.address { stroke: #c9a227; }
@@ -224,7 +233,7 @@ h3 { font-weight: 500; font-size: 0.95rem; margin: 0.9rem 0 0.3rem; color: var(-
 .state-grid dd { margin: 0.15rem 0 0; }
 .inspector-links { display: flex; flex-wrap: wrap; gap: 0.8rem; margin-top: 1rem; }
 .inspector-visual { margin: 0.8rem 0 1rem; }
-.inspector-visual .hw-svg { max-height: 280px; }
+.inspector-visual .hw-svg { max-height: 420px; }
 .component-picker {
   display: flex;
   flex-wrap: wrap;

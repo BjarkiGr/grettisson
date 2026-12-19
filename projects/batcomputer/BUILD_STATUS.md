@@ -4,7 +4,11 @@ This note records the functional-completion and visual-hardware phase. The Web W
 
 ## Site version
 
-The public BATCOMPUTER pages show **v1.4.1**. The source of that number is `projects/batcomputer/js/version.js`. Bump `VERSION` there when shipping the next visible release.
+The public BATCOMPUTER pages show **v1.5.0**. The source of that number is `projects/batcomputer/js/version.js`. Bump `VERSION` there when shipping the next visible release.
+
+## Component visuals
+
+Every installed component now has its own die-style drawing. The drawing uses that component's live inspect data: WAYNE-32 registers, BAT-VISION command slots, RAM bytes, BATVAULT directory entries, IRQ vectors, and a sample of the presented framebuffer. Shared placeholder pictures are no longer reused across GPU, VRAM, framebuffer, monitor, power, cooling, and the buses.
 
 ## Shutdown control
 

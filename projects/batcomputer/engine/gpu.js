@@ -350,8 +350,27 @@ export class BatVision extends Component {
       resolution: `${this.width}x${this.height}`,
       hash: this.frameHash(),
       dirty: this.dirty,
-      display: this.frame ? 'presenting' : 'blank'
+      display: this.frame ? 'presenting' : 'blank',
+      width: this.width,
+      height: this.height,
+      slot: this.slot.slice(),
+      colorSet: this.colorSet,
+      frontBytes: this.front.length,
+      backBytes: this.back.length
     };
+  }
+
+  preview(cols = 40, rows = 25) {
+    const pixels = [];
+    for (let y = 0; y < rows; y += 1) {
+      for (let x = 0; x < cols; x += 1) {
+        const sx = Math.min(this.width - 1, Math.floor((x + 0.5) * this.width / cols));
+        const sy = Math.min(this.height - 1, Math.floor((y + 0.5) * this.height / rows));
+        const i = (sy * this.width + sx) * 4;
+        pixels.push([this.front[i], this.front[i + 1], this.front[i + 2]]);
+      }
+    }
+    return { cols, rows, pixels };
   }
 }
 

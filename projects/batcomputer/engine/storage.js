@@ -206,6 +206,15 @@ export class Batvault extends Component {
   }
 
   inspect() {
-    return { ...super.inspect(), files: this.fs.entries().length, activity: this.activity.slice(-8) };
+    return {
+      ...super.inspect(),
+      files: this.fs.entries().length,
+      activity: this.activity.slice(-8),
+      lba: this.lba,
+      count: this.count,
+      busy: this.busy,
+      capacity: this.disk.length,
+      sectors: this.disk.length / SECTOR_SIZE
+    };
   }
 }
