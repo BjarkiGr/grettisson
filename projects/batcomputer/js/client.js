@@ -1,6 +1,16 @@
 import { CMD, EVT } from '../engine/protocol.js';
 import { loadState, saveState } from '../engine/persist.js';
 
+function unionDirty(current, next, width, height) {
+  if (!next) return current || { x: 0, y: 0, w: width, h: height };
+  if (!current) return next;
+  const x = Math.min(current.x, next.x);
+  const y = Math.min(current.y, next.y);
+  const r = Math.max(current.x + current.w, next.x + next.w);
+  const b = Math.max(current.y + current.h, next.y + next.h);
+  return { x, y, w: r - x, h: b - y };
+}
+
 let client = null;
 
 export function getClient() {
@@ -98,16 +108,17 @@ export class MachineClient {
     this.frameHeight = height;
     this.dirtyPixels = payload.dirty ? payload.dirty.w * payload.dirty.h : (payload.dirtyPixels || 0);
     this.frameBytes = payload.bytes || payload.pixels?.byteLength || 0;
+    const incoming = payload.dirty || { x: 0, y: 0, w: width, h: height };
     if (payload.partial && payload.dirty && this.frame.length === needed) {
       const { x, y, w, h } = payload.dirty;
       for (let row = 0; row < h; row += 1) {
         const dest = ((y + row) * width + x) * 4;
         this.frame.set(payload.pixels.subarray(row * w * 4, (row + 1) * w * 4), dest);
       }
-      this.dirty = payload.dirty;
+      this.dirty = unionDirty(this.dirty, incoming, width, height);
     } else if (payload.pixels) {
       this.frame.set(payload.pixels);
-      this.dirty = payload.dirty || { x: 0, y: 0, w: width, h: height };
+      this.dirty = unionDirty(this.dirty, incoming, width, height);
     }
     this.frameSerial += 1;
   }

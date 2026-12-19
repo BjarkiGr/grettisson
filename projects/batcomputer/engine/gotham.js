@@ -125,16 +125,16 @@ function isText(bytes) {
 }
 
 function clockText(machine) {
-  const period = Math.max(1, machine.timer.period || 100);
-  const seconds = Math.floor((machine.timer.ticks || 0) / period);
-  const mm = String(Math.floor(seconds / 60) % 60).padStart(2, '0');
+  const started = machine.poweredAt || Date.now();
+  const seconds = Math.max(0, Math.floor((Date.now() - started) / 1000));
+  const mm = String(Math.floor(seconds / 60)).padStart(2, '0');
   const ss = String(seconds % 60).padStart(2, '0');
-  return `${mm}:${ss}`;
+  return `${mm}:${ss}`.slice(0, 7);
 }
 
 function notify(machine, os, text) {
   os.notify = text;
-  os.notifyUntil = (machine.timer.ticks || 0) + 180;
+  os.notifyUntil = Date.now() + 2500;
   writeStr(machine, NOTIFY, text, 40);
 }
 
@@ -467,7 +467,7 @@ function refreshApps(machine, os) {
 
   const focus = machine.ram.read(APP);
   writeStr(machine, TITLE, APPS[focus]?.title || 'GOTHAM', 24);
-  if (os.notify && (machine.timer.ticks || 0) > os.notifyUntil) {
+  if (os.notify && Date.now() > os.notifyUntil) {
     os.notify = '';
     writeStr(machine, NOTIFY, '', 40);
   }

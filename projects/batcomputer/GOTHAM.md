@@ -87,7 +87,7 @@ The guest places the call number in `r0` and arguments in `r1` onward, then exec
 
 ## Desktop and shell
 
-The desktop is 320×200. The kernel draws a graphite grid wallpaper, labelled application icons, a taskbar with START, running apps, clock, and power, application windows, menus, notifications, and a pointer. Every desktop pixel is a BAT-VISION command issued by the kernel.
+The desktop is 320×200. The kernel draws a graphite grid wallpaper, labelled application icons, a taskbar with START, running apps, clock, and power, application windows, menus, notifications, and a pointer. Every desktop pixel is a BAT-VISION command issued by the kernel. The taskbar clock is real elapsed time since POWER ON.
 
 The kernel owns window hit-testing, focus, move, minimise, maximise, and close. Application content is prepared by host-assisted services in `engine/gotham.js` after the kernel writes mailboxes. Those services write text buffers that the kernel then draws. Calculator arithmetic is requested through `0x00038520` and executed by WAYNE-32.
 

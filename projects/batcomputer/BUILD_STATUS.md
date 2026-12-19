@@ -4,7 +4,7 @@ This note records the functional-completion and visual-hardware phase. The Web W
 
 ## Site version
 
-The public BATCOMPUTER pages show **v1.6.0**. The source of that number is `projects/batcomputer/js/version.js`. Bump `VERSION` there when shipping the next visible release.
+The public BATCOMPUTER pages show **v1.6.1**. The source of that number is `projects/batcomputer/js/version.js`. Bump `VERSION` there when shipping the next visible release.
 
 ## GOTHAM OS desktop overhaul
 
@@ -22,7 +22,9 @@ node test/batcomputer-visuals.mjs
 node test/batcomputer-desktop.mjs
 ```
 
-Those checks passed in this session. Browser acceptance on the local hub covered POWER ON, welcome skip, START, Terminal `HELP` and `LS`, File Manager folder creation, editor save, calculator `7+8=15`, Process Manager, System Monitor, Hardware Explorer, WAYNE LABS compile/run, shutdown, and a second POWER ON. Two defects found in that pass were repaired: lowercase `p` no longer opens Help, and BATVAULT now reserves every sector of a multi-sector file so a rewritten `KERNEL` image cannot overwrite saved documents or `GOTHAM.CFG`. Files created before that storage repair may have unreadable contents and need to be written again. Remaining limits: the desktop stays 320×200, window resize is maximise/restore rather than free drag-resize, Hardware Explorer draws a live component list and opens the existing laboratory pages, and some OS services remain host-assisted through kernel mailboxes.
+Those checks passed in this session. Browser acceptance on the local hub covered POWER ON, welcome skip, START, Terminal `HELP` and `LS`, File Manager folder creation, editor save, calculator `7+8=15`, Process Manager, System Monitor, Hardware Explorer, WAYNE LABS compile/run, shutdown, and a second POWER ON. Two defects found in that pass were repaired: lowercase `p` no longer opens Help, and BATVAULT now reserves every sector of a multi-sector file so a rewritten `KERNEL` image cannot overwrite saved documents or `GOTHAM.CFG`. Files created before that storage repair may have unreadable contents and need to be written again.
+
+v1.6.1 repairs the desktop UI: calculator keys are labelled, calculator multiply and divide no longer overflow milles arithmetic, a held mouse button no longer fires a second click, the monitor keeps every dirty framebuffer region until paint, and the taskbar clock shows real time since POWER ON. Remaining limits: the desktop stays 320×200, window resize is maximise/restore rather than free drag-resize, Hardware Explorer draws a live component list and opens the existing laboratory pages, and some OS services remain host-assisted through kernel mailboxes.
 
 ## Component visuals
 

@@ -136,6 +136,7 @@ export function bindMonitor(canvas) {
       }
       client.presentMs = performance.now() - start;
       client.presentedSerial = client.frameSerial;
+      client.dirty = null;
       paintedSerial = client.frameSerial;
       client.uiFrames += 1;
       fpsCount += 1;

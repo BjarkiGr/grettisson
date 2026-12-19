@@ -31,6 +31,8 @@ Click an icon, or press START.
 
 Window controls: drag the title bar to move, `-` minimises, `+` maximises, `X` closes. Taskbar buttons restore open apps. Right-click the desktop for a short menu.
 
+Calculator keys are labelled. Click them or type an expression. The taskbar clock is real time since POWER ON.
+
 Shortcuts: Alt+Tab switches windows, Alt+F4 closes the focused window, Ctrl+Esc or the Windows key opens START, Escape closes menus.
 
 ## Terminal

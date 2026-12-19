@@ -122,6 +122,20 @@ calc_mul:
   MOVI r3, 3
   CMP r2, r3
   JNZ calc_div
+  MOVI r3, 1000
+  MOD r4, r5, r3
+  MOVI r2, 0
+  CMP r4, r2
+  JNZ calc_mul_right
+  MOD r4, r6, r3
+  CMP r4, r2
+  JNZ calc_mul_right
+  DIV r5, r5, r3
+  DIV r6, r6, r3
+  MUL r7, r5, r6
+  MUL r7, r7, r3
+  JMP calc_store
+calc_mul_right:
   MUL r7, r5, r6
   MOVI r3, 1000
   DIV r7, r7, r3
@@ -139,6 +153,14 @@ calc_div:
   RET
 calc_div_ok:
   MOVI r3, 1000
+  MOD r4, r6, r3
+  MOVI r2, 0
+  CMP r4, r2
+  JNZ calc_div_frac
+  DIV r6, r6, r3
+  DIV r7, r5, r6
+  JMP calc_store
+calc_div_frac:
   MUL r5, r5, r3
   DIV r7, r5, r6
 calc_store:
@@ -192,6 +214,8 @@ poll_mouse:
   STORE r5, r6, 0
   CALL on_click
 poll_right:
+  LI r4, 0x00038218
+  LOAD r3, r4, 0
   MOVI r5, 2
   AND r6, r3, r5
   CMP r6, r5
@@ -205,6 +229,8 @@ poll_right:
   CALL on_right
   RET
 poll_release:
+  LI r4, 0x00038218
+  LOAD r3, r4, 0
   MOVI r5, 1
   AND r6, r3, r5
   MOVI r2, 0
@@ -1263,6 +1289,23 @@ wt12:
   JMP gpu_text
 
 draw_calc:
+  LI r2, 0x000387e0
+  LOAD r1, r2, 0
+  ADDI r1, r1, 4
+  LOAD r2, r2, 4
+  ADDI r2, r2, 14
+  MOVI r3, 240
+  MOVI r4, 24
+  LI r5, 0x0016181c
+  CALL gpu_fill
+  LI r2, 0x000387e0
+  LOAD r1, r2, 0
+  ADDI r1, r1, 8
+  LOAD r2, r2, 4
+  ADDI r2, r2, 15
+  LI r5, 0x00ffb020
+  LI r4, 0x0003b180
+  CALL gpu_text
   MOVI r8, 0
 calc_loop:
   MOV r1, r8
@@ -1281,10 +1324,28 @@ calc_loop:
   LOAD r2, r2, 4
   ADD r2, r2, r3
   ADDI r2, r2, 40
+  LI r9, 0x000387f0
+  STORE r1, r9, 0
+  STORE r2, r9, 4
   MOVI r3, 32
   MOVI r4, 16
   LI r5, 0x00272b31
   CALL gpu_fill
+  LA r5, calc_keys
+  ADD r5, r5, r8
+  LOADB r6, r5, 0
+  LI r4, 0x000387f8
+  STOREB r6, r4, 0
+  MOVI r6, 0
+  STOREB r6, r4, 1
+  LI r9, 0x000387f0
+  LOAD r1, r9, 0
+  ADDI r1, r1, 12
+  LOAD r2, r9, 4
+  ADDI r2, r2, 4
+  LI r5, 0x00e8eaed
+  LI r4, 0x000387f8
+  CALL gpu_text
   ADDI r8, r8, 1
   MOVI r1, 16
   CMP r8, r1
@@ -1824,6 +1885,8 @@ msg_m1:
 .ascii "TERMINAL"
 msg_m2:
 .ascii "CALCULATOR"
+calc_keys:
+.ascii "789/456*123-C0=+"
 msg_m3:
 .ascii "FILES"
 msg_m4:

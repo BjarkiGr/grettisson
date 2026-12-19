@@ -62,6 +62,7 @@ export class Machine {
     this.storage.machine = this;
     this.gpu.machine = this;
     this.powered = false;
+    this.poweredAt = 0;
     this.fault = null;
     this.firmware = null;
     this.cycleBudget = 0;
@@ -91,6 +92,7 @@ export class Machine {
     this.cpu.reset();
     this.memory.reset();
     this.powered = false;
+    this.poweredAt = 0;
     this.fault = null;
     this.os = createOsState();
   }
@@ -122,6 +124,7 @@ export class Machine {
     this.installFirmware(diskImage);
     this.os = createOsState();
     this.powered = true;
+    this.poweredAt = Date.now();
     this.cpu.boot(0, 0x00010f000);
     this.bus.status = STATUS.ACTIVE;
     return this.inspect();
@@ -211,6 +214,7 @@ export class Machine {
     return {
       version: 4,
       powered: this.powered,
+      poweredAt: this.poweredAt || 0,
       fault: this.fault,
       stage: this.system.stage,
       cpu: {
@@ -270,6 +274,7 @@ export class Machine {
     if (!snap) return;
     if (!this.firmware) this.installFirmware(snap.disk);
     this.powered = !!snap.powered;
+    this.poweredAt = snap.poweredAt || (this.powered ? Date.now() : 0);
     this.fault = snap.fault || null;
     this.system.stage = snap.stage || 0;
     if (snap.ram) this.ram.data.set(snap.ram);
