@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Architecture — BATCOMPUTER</title>
-  <meta name="description" content="BATCOMPUTER architecture map and laboratory index.">
+  <meta name="description" content="Full BATCOMPUTER architecture drawing: hardware, firmware, GOTHAM OS, BATScript, memory map, and device fabric.">
   <meta name="theme-color" content="#16181C">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,19 +13,216 @@
 </head>
 <body data-page="architecture">
   <div data-bat-chrome></div>
-  <main class="wrap stack">
+  <main class="wrap docs">
     <p class="kicker">Wayne Enterprises · Advanced Systems Division</p>
     <h1>Architecture</h1>
-    <p class="lede">BATCOMPUTER is planned as one virtual machine: WAYNE-32, BATBOARD, BAT-VISION, BATVAULT, GOTHAM OS, and BATScript. None of that engine is running yet. The CPU museum already contains working processor exhibits and teaching laboratories.</p>
-    <section class="panel">
-      <h2>Naming</h2>
-      <p>Complete machine: BATCOMPUTER. CPU architecture: WAYNE-32. Operating system: GOTHAM OS. Language: BATScript. GPU: BAT-VISION. Motherboard: BATBOARD. Firmware: WAYNE BIOS. Storage: BATVAULT. Graphics memory: BAT-VRAM. Studio: WAYNE LABS. Diagnostics: BATSCAN. Monitor: BATMONITOR. Debugger: BATDEBUG.</p>
+    <p class="lede">BATCOMPUTER is one virtual machine. WAYNE-32 executes firmware and GOTHAM OS. BATScript guest programs reach devices only through system calls. The drawing below is the complete component map of the installed engine.</p>
+    <nav class="toc" aria-label="Architecture sections">
+      <a href="#drawing">Full drawing</a>
+      <a href="#software">Software stack</a>
+      <a href="#memory">Memory map</a>
+      <a href="#mmio">Device registers</a>
+      <a href="#components">Component index</a>
+      <a href="/projects/batcomputer/os/">GOTHAM OS manual</a>
+      <a href="/projects/batcomputer/language/">BATScript manual</a>
+    </nav>
+
+    <section class="panel arch-map" id="drawing">
+      <h2>Full machine drawing</h2>
+      <p class="muted">Every installed hardware block, firmware stage, and software layer. Select a named laboratory from the index below for live inspection after POWER ON.</p>
+      <svg class="arch-board" viewBox="0 0 1100 980" role="img" aria-label="Complete BATCOMPUTER architecture drawing">
+        <rect class="layer" x="20" y="20" width="1060" height="940" rx="16"></rect>
+        <text class="silk" x="40" y="48">BATCOMPUTER · COMPLETE ARCHITECTURE · REV A</text>
+
+        <text class="silk" x="40" y="78">SOFTWARE</text>
+        <rect class="box" x="40" y="90" width="240" height="70" rx="6"></rect>
+        <text x="58" y="118">WAYNE LABS</text>
+        <text x="58" y="138">BATScript guest programs</text>
+        <rect class="box" x="300" y="90" width="240" height="70" rx="6"></rect>
+        <text x="318" y="118">GOTHAM OS</text>
+        <text x="318" y="138">kernel, shell, syscalls</text>
+        <rect class="box" x="560" y="90" width="240" height="70" rx="6"></rect>
+        <text x="578" y="118">BATMONITOR / LABS</text>
+        <text x="578" y="138">browser presentation</text>
+        <rect class="box" x="820" y="90" width="240" height="70" rx="6"></rect>
+        <text x="838" y="118">SIMULATION WORKER</text>
+        <text x="838" y="138">owns machine state</text>
+        <path class="trace" d="M160 160 V190 H420 V160"></path>
+        <path class="trace" d="M420 160 V190 H680"></path>
+
+        <text class="silk" x="40" y="214">FIRMWARE</text>
+        <rect class="box" x="40" y="226" width="240" height="64" rx="6"></rect>
+        <text x="58" y="252">WAYNE BIOS</text>
+        <text x="58" y="272">ROM 0x00000000</text>
+        <rect class="box" x="300" y="226" width="240" height="64" rx="6"></rect>
+        <text x="318" y="252">BOOTLOADER</text>
+        <text x="318" y="272">BATVAULT sector 0</text>
+        <rect class="box" x="560" y="226" width="240" height="64" rx="6"></rect>
+        <text x="578" y="252">KERNEL IMAGE</text>
+        <text x="578" y="272">loaded at 0x00030000</text>
+        <path class="trace" d="M280 258 H300"></path>
+        <path class="trace" d="M540 258 H560"></path>
+
+        <text class="silk" x="40" y="318">PROCESSOR AND FABRIC</text>
+        <rect class="box" x="40" y="330" width="200" height="90" rx="6"></rect>
+        <text x="58" y="364">WAYNE-32 CPU</text>
+        <text x="58" y="384">16 registers · 32-bit</text>
+        <text x="58" y="402">user / supervisor</text>
+        <rect class="box" x="270" y="330" width="250" height="90" rx="6"></rect>
+        <text x="288" y="364">BATBOARD</text>
+        <text x="288" y="384">address, data, control</text>
+        <text x="288" y="402">transaction fabric</text>
+        <rect class="box" x="550" y="330" width="160" height="90" rx="6"></rect>
+        <text x="568" y="364">IRQ CTRL</text>
+        <text x="568" y="384">vectors 0–5</text>
+        <text x="568" y="402">0x00F07000</text>
+        <rect class="box" x="740" y="330" width="150" height="90" rx="6"></rect>
+        <text x="758" y="364">DMA</text>
+        <text x="758" y="384">block copy</text>
+        <text x="758" y="402">0x00F08000</text>
+        <rect class="box" x="920" y="330" width="140" height="90" rx="6"></rect>
+        <text x="938" y="364">TIMER</text>
+        <text x="938" y="384">IRQ 0</text>
+        <text x="938" y="402">0x00F03000</text>
+        <path class="trace" d="M240 375 H270"></path>
+        <path class="trace" d="M520 375 H550"></path>
+        <path class="trace" d="M710 375 H740"></path>
+        <path class="trace" d="M890 375 H920"></path>
+
+        <text class="silk" x="40" y="448">MEMORY</text>
+        <rect class="box" x="40" y="460" width="180" height="80" rx="6"></rect>
+        <text x="58" y="492">ROM</text>
+        <text x="58" y="512">64 KB WAYNE BIOS</text>
+        <rect class="box" x="240" y="460" width="180" height="80" rx="6"></rect>
+        <text x="258" y="492">RAM</text>
+        <text x="258" y="512">1 MB at 0x00010000</text>
+        <rect class="box" x="440" y="460" width="180" height="80" rx="6"></rect>
+        <text x="458" y="492">MEM CTRL</text>
+        <text x="458" y="512">latency model</text>
+        <rect class="box" x="640" y="460" width="200" height="80" rx="6"></rect>
+        <text x="658" y="492">BATVAULT SSD</text>
+        <text x="658" y="512">8 MB · 512-byte sectors</text>
+        <rect class="box" x="860" y="460" width="200" height="80" rx="6"></rect>
+        <text x="878" y="492">BAT-VRAM</text>
+        <text x="878" y="512">512 KB graphics memory</text>
+
+        <text class="silk" x="40" y="568">GRAPHICS AND DISPLAY</text>
+        <rect class="box" x="40" y="580" width="240" height="80" rx="6"></rect>
+        <text x="58" y="612">BAT-VISION GPU</text>
+        <text x="58" y="632">command queue · 0x00F00000</text>
+        <rect class="box" x="310" y="580" width="240" height="80" rx="6"></rect>
+        <text x="328" y="612">FRAMEBUFFER</text>
+        <text x="328" y="632">320×200 RGBA, double buffered</text>
+        <rect class="box" x="580" y="580" width="220" height="80" rx="6"></rect>
+        <text x="598" y="612">DISPLAY CTRL</text>
+        <text x="598" y="632">scanout of front buffer</text>
+        <rect class="box" x="830" y="580" width="230" height="80" rx="6"></rect>
+        <text x="848" y="612">BATMONITOR</text>
+        <text x="848" y="632">WebGPU / WebGL / Canvas2D</text>
+        <path class="trace" d="M280 620 H310"></path>
+        <path class="trace" d="M550 620 H580"></path>
+        <path class="trace" d="M800 620 H830"></path>
+
+        <text class="silk" x="40" y="688">INPUT, SOUND, NETWORK</text>
+        <rect class="box" x="40" y="700" width="180" height="70" rx="6"></rect>
+        <text x="58" y="728">KEYBOARD</text>
+        <text x="58" y="748">IRQ 1 · 0x00F01000</text>
+        <rect class="box" x="240" y="700" width="180" height="70" rx="6"></rect>
+        <text x="258" y="728">MOUSE</text>
+        <text x="258" y="748">IRQ 2 · 0x00F02000</text>
+        <rect class="box" x="440" y="700" width="180" height="70" rx="6"></rect>
+        <text x="458" y="728">AUDIO</text>
+        <text x="458" y="748">tone queue · 0x00F05000</text>
+        <rect class="box" x="640" y="700" width="200" height="70" rx="6"></rect>
+        <text x="658" y="728">NETWORK</text>
+        <text x="658" y="748">isolated NIC · 0x00F06000</text>
+        <rect class="box" x="860" y="700" width="200" height="70" rx="6"></rect>
+        <text x="878" y="728">SYSTEM CTRL</text>
+        <text x="878" y="748">boot stage · 0x00F0A000</text>
+
+        <text class="silk" x="40" y="798">POWER AND ENVIRONMENT</text>
+        <rect class="box" x="40" y="810" width="240" height="70" rx="6"></rect>
+        <text x="58" y="838">POWER CONTROLLER</text>
+        <text x="58" y="858">simulated watts · 0x00F09000</text>
+        <rect class="box" x="310" y="810" width="240" height="70" rx="6"></rect>
+        <text x="328" y="838">COOLING / THERMAL</text>
+        <text x="328" y="858">simulated temperature</text>
+        <rect class="box" x="580" y="810" width="240" height="70" rx="6"></rect>
+        <text x="598" y="838">BATDEBUG / BATSCAN</text>
+        <text x="598" y="858">pause, step, bus history</text>
+        <rect class="box" x="850" y="810" width="210" height="70" rx="6"></rect>
+        <text x="868" y="838">PERFORMANCE</text>
+        <text x="868" y="858">virtual vs host telemetry</text>
+
+        <path class="trace" d="M140 420 V460"></path>
+        <path class="trace" d="M395 420 V460"></path>
+        <path class="trace" d="M160 540 V580"></path>
+        <path class="trace" d="M160 660 V700"></path>
+        <path class="trace" d="M160 770 V810"></path>
+        <text class="silk" x="40" y="920">POWER ON executes BIOS from ROM. The desktop pixels come from GOTHAM OS GPU commands.</text>
+      </svg>
     </section>
-    <section class="panel">
-      <h2>What already runs</h2>
-      <p>The modern 16-core CPU, 8-bit breadboard, PROJECT ORACLE, Inside the Computer, and the CPU museum laboratories remain live under <a href="/projects/batcomputer/cpu/">/projects/batcomputer/cpu/</a>.</p>
+
+    <section class="panel" id="software">
+      <h2>Software stack</h2>
+      <table class="doc-table">
+        <thead><tr><th>Layer</th><th>Name</th><th>Role</th></tr></thead>
+        <tbody>
+          <tr><td>Guest</td><td>BATScript</td><td>Compiled to WAYNE-32 and loaded at 0x00040000. User mode. No direct MMIO.</td></tr>
+          <tr><td>Operating system</td><td>GOTHAM OS</td><td>Kernel at 0x00030000. Desktop, shell, interrupts, system calls.</td></tr>
+          <tr><td>Boot</td><td>Bootloader</td><td>Sector 0 loads the kernel from BATVAULT into RAM.</td></tr>
+          <tr><td>Firmware</td><td>WAYNE BIOS</td><td>ROM program at reset. Loads the boot sector through storage and DMA.</td></tr>
+          <tr><td>ISA</td><td>WAYNE-32</td><td>32-bit teaching processor with 16 general registers.</td></tr>
+          <tr><td>Host</td><td>Browser worker</td><td>Owns authoritative machine state. The page only presents results.</td></tr>
+        </tbody>
+      </table>
+      <p>Read the <a href="/projects/batcomputer/os/">GOTHAM OS manual</a> and the <a href="/projects/batcomputer/language/">BATScript manual</a> for the full software documentation.</p>
     </section>
-    <div id="arch-labs" class="cards"></div>
+
+    <section class="panel" id="memory">
+      <h2>Memory map</h2>
+      <dl class="mem-map">
+        <div><dt>0x00000000</dt><dd>ROM, 64 KB. WAYNE BIOS and interrupt stubs.</dd></div>
+        <div><dt>0x00000100</dt><dd>BIOS interrupt vector table, six words.</dd></div>
+        <div><dt>0x00000180</dt><dd>BIOS word pointing at the kernel syscall entry.</dd></div>
+        <div><dt>0x00010000</dt><dd>RAM, 1 MB, through 0x0010FFFF.</dd></div>
+        <div><dt>0x00010100</dt><dd>Kernel interrupt handler table.</dd></div>
+        <div><dt>0x00010F000</dt><dd>Supervisor stack top at boot.</dd></div>
+        <div><dt>0x00018000</dt><dd>BIOS scratch buffer for the boot sector.</dd></div>
+        <div><dt>0x00020000</dt><dd>Bootloader load address.</dd></div>
+        <div><dt>0x00030000</dt><dd>GOTHAM OS kernel.</dd></div>
+        <div><dt>0x00038100</dt><dd>Kernel mailboxes: spawn, exit, console flag, input, shell, timer.</dd></div>
+        <div><dt>0x0003A000</dt><dd>Kernel console text.</dd></div>
+        <div><dt>0x00040000</dt><dd>Guest program load address. User mode may access this and above, below MMIO.</dd></div>
+        <div><dt>0x00048000</dt><dd>BATScript variable slots.</dd></div>
+        <div><dt>0x00F00000</dt><dd>MMIO window. User mode cannot touch this range.</dd></div>
+      </dl>
+    </section>
+
+    <section class="panel" id="mmio">
+      <h2>Device registers</h2>
+      <table class="doc-table">
+        <thead><tr><th>Device</th><th>Base</th><th>IRQ</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>BAT-VISION</td><td>0x00F00000</td><td>4</td><td>Command words at +0…+24. Write +24 submits.</td></tr>
+          <tr><td>Keyboard</td><td>0x00F01000</td><td>1</td><td>+0 buffered count, +4 next key.</td></tr>
+          <tr><td>Mouse</td><td>0x00F02000</td><td>2</td><td>+0 x, +4 y, +8 buttons.</td></tr>
+          <tr><td>Timer</td><td>0x00F03000</td><td>0</td><td>+0 ticks, +4 period, +8 enable.</td></tr>
+          <tr><td>BATVAULT</td><td>0x00F04000</td><td>3</td><td>LBA, count, buffer, transfer command.</td></tr>
+          <tr><td>Audio</td><td>0x00F05000</td><td>—</td><td>+4 frequency starts a tone.</td></tr>
+          <tr><td>Network</td><td>0x00F06000</td><td>—</td><td>Isolated internal adapter.</td></tr>
+          <tr><td>IRQ controller</td><td>0x00F07000</td><td>—</td><td>+0 pending, +4 mask.</td></tr>
+          <tr><td>DMA</td><td>0x00F08000</td><td>—</td><td>Source, dest, length, start, done.</td></tr>
+          <tr><td>Power / thermal</td><td>0x00F09000</td><td>—</td><td>Simulated temperature, throttle, watts.</td></tr>
+          <tr><td>System control</td><td>0x00F0A000</td><td>—</td><td>+0 boot stage, +4 enable interrupts.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="panel" id="components">
+      <h2>Component index</h2>
+      <div id="arch-labs" class="cards"></div>
+    </section>
   </main>
   <script type="module" src="/projects/batcomputer/js/overview.js"></script>
 </body>

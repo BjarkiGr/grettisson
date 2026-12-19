@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PERFORMANCE — BATCOMPUTER</title>
+  <meta name="description" content="BATCOMPUTER performance dashboard. Virtual telemetry is separate from host browser timing.">
+  <meta name="theme-color" content="#16181C">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/projects/batcomputer/css/hub.css">
+</head>
+<body>
+  <div data-bat-chrome></div>
+  <main class="wrap">
+    <p class="kicker">Wayne Enterprises · Advanced Systems Division</p>
+    <h1>Performance dashboard</h1>
+    <p class="lede">Virtual computer telemetry and host browser timing are reported separately. The simulation worker owns the machine. This page only presents measurements.</p>
+    <div class="board-toolbar">
+      <button type="button" id="power">POWER ON</button>
+      <button type="button" id="pause">Pause</button>
+      <button type="button" id="resume">Resume</button>
+      <label>Preset
+        <select id="preset">
+          <option>EDUCATIONAL</option>
+          <option selected>NORMAL</option>
+          <option>FAST</option>
+          <option>MAXIMUM</option>
+        </select>
+      </label>
+    </div>
+    <canvas id="monitor" class="monitor"></canvas>
+    <section class="panel">
+      <h2>VIRTUAL CPU</h2>
+      <p class="muted">Simulated instructions, cycles, and BATBOARD traffic.</p>
+      <div id="virtual" class="state-grid"></div>
+    </section>
+    <section class="panel">
+      <h2>HOST SYSTEM</h2>
+      <p class="muted">Actual time spent processing the simulation and presenting frames.</p>
+      <div id="host" class="state-grid"></div>
+    </section>
+  </main>
+  <script type="module" src="/projects/batcomputer/js/performance.js"></script>
+</body>
+</html>

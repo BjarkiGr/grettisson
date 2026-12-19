@@ -15,12 +15,15 @@ The CPU museum under `/projects/batcomputer/cpu/` remains a separate set of teac
 | Route | Role |
 | --- | --- |
 | `/projects/batcomputer/` | BATBOARD hub, POWER ON, and component inspector |
-| `/projects/batcomputer/architecture/` | Architecture overview |
+| `/projects/batcomputer/architecture/` | Complete architecture drawing, memory map, and device registers |
+| `/projects/batcomputer/os/` | GOTHAM OS manual |
+| `/projects/batcomputer/language/` | BATScript language manual |
 | `/projects/batcomputer/hardware/` | Hardware inventory |
 | `/projects/batcomputer/cpu/` | Preserved CPU museum |
 | `/projects/batcomputer/monitor/` | BATMONITOR framebuffer inspection |
 | `/projects/batcomputer/studio/` | WAYNE LABS BATScript compiler |
 | `/projects/batcomputer/debugger/` | BATDEBUG |
+| `/projects/batcomputer/performance/` | Virtual and host performance dashboard |
 | `/projects/batcomputer/simulator/` | BATSCAN and signal analyser |
 | other `/projects/batcomputer/*/` labs | Live inspectors for the same machine |
 
@@ -35,7 +38,10 @@ Engine checks:
 ```bash
 node test/batcomputer-engine.mjs
 node test/batcomputer-smoke.mjs
+node test/batcomputer-perf.mjs --label after-engine
 ```
+
+The measured audit is in `PERFORMANCE.md`.
 
 CPU exhibit development:
 

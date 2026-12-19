@@ -1,66 +1,96 @@
 import { labById } from './catalog.js';
 import { mountChrome } from './chrome.js';
 import { getMachine, powerOn, bindMonitor } from './runtime.js';
+import { renderArchitecture, renderConnections, renderInspector } from './visual.js';
+import { componentById } from '../engine/manifest.js';
 
+const params = new URLSearchParams(location.search);
+const queryId = params.get('id');
 const id = document.body.dataset.lab;
-const lab = labById(id);
-mountChrome(id);
+const lab = labById(id)
+  || (id === 'cpu-lab' ? { id: 'cpu-lab', title: 'WAYNE-32 laboratory', summary: 'Live WAYNE-32 fetch, decode, ALU, and the 16 architectural registers.' } : null)
+  || (queryId || id === 'component' ? { id: 'component', title: queryId || 'Component', summary: 'Live component laboratory.' } : null);
+mountChrome(id === 'component' ? 'hardware' : id);
 
+const LAB_COMPONENT = {
+  gpu: 'gpu',
+  display: 'display-controller',
+  monitor: 'monitor',
+  memory: 'ram',
+  motherboard: 'batboard',
+  storage: 'batvault',
+  audio: 'audio',
+  network: 'network',
+  thermal: 'power',
+  os: 'system',
+  logic: 'cpu',
+  silicon: 'cpu',
+  'cpu-lab': 'cpu',
+  hardware: 'batboard',
+  architecture: 'batboard',
+  component: queryId
+};
+
+const componentId = LAB_COMPONENT[id] || queryId || 'system';
 const root = document.getElementById('lab-root');
-if (!lab || !root) {
-  if (root) root.innerHTML = '<p>Unknown laboratory.</p>';
+
+if (!root) {
+  /* no root */
+} else if (!lab && !queryId) {
+  root.innerHTML = '<p>Unknown laboratory.</p>';
 } else {
-  const exhibit = lab.exhibit
-    ? `<p><a class="primary-link" href="${lab.exhibit}">Open the existing teaching exhibit</a></p>`
-    : '';
+  const def = componentById(componentId);
   root.innerHTML = `
     <p class="kicker">Wayne Enterprises · Advanced Systems Division</p>
-    <h1>${lab.title}</h1>
-    <p class="lede">${lab.summary}</p>
+    <h1>${lab?.title || def?.name || componentId}</h1>
+    <p class="lede">${lab?.summary || 'This laboratory inspects the live virtual component.'}</p>
     <div class="board-toolbar">
       <button type="button" id="lab-power">POWER ON BATCOMPUTER</button>
+      <button type="button" data-view="architecture">Architecture</button>
+      <button type="button" data-view="internal">Internal</button>
+      <button type="button" data-view="connections">Connections</button>
+      <button type="button" data-view="status">Live status</button>
+      <button type="button" data-view="inspect">Inspector</button>
     </div>
-    <canvas id="monitor" class="monitor" ${id === 'monitor' || id === 'display' || id === 'gpu' || id === 'os' ? '' : 'hidden'}></canvas>
+    <canvas id="monitor" class="monitor" ${['monitor', 'display', 'gpu', 'os'].includes(id) ? '' : 'hidden'}></canvas>
+    <section class="panel" id="arch-view"></section>
     <section class="panel">
-      <h2>Live machine</h2>
-      <pre id="live" class="trace">Power on the machine to inspect this laboratory.</pre>
-      ${exhibit}
+      <h2>Explanation</h2>
+      <p>${def ? `${def.name} is a ${def.type} component. Capabilities: ${(def.capabilities || []).join(', ')}.` : 'Select a component from BATBOARD.'}</p>
+      <p>The drawing and inspector read the running simulation. JSON remains available as the advanced technical view.</p>
       <p><a href="/projects/batcomputer/">Return to BATBOARD</a></p>
     </section>
   `;
   bindMonitor(document.getElementById('monitor'));
-  const live = document.getElementById('live');
-  async function refresh() {
-    const machine = await getMachine();
-    if (!machine.powered) {
-      live.textContent = 'BATCOMPUTER is offline. POWER ON executes WAYNE BIOS on WAYNE-32.';
-      return;
-    }
-    const view = inspectLab(id, machine);
-    live.textContent = JSON.stringify(view, null, 2);
-  }
+  let view = 'architecture';
+  root.querySelectorAll('[data-view]').forEach((button) => {
+    button.addEventListener('click', () => {
+      view = button.getAttribute('data-view');
+      refresh();
+    });
+  });
   document.getElementById('lab-power').addEventListener('click', async () => {
     await powerOn();
     refresh();
   });
+  async function refresh() {
+    const machine = await getMachine();
+    const host = document.getElementById('arch-view');
+    if (!machine.state.powered) {
+      host.innerHTML = '<p>BATCOMPUTER is offline. POWER ON attaches to the shared machine and executes WAYNE BIOS if it is not already running.</p>';
+      return;
+    }
+    const inspect = await machine.inspect(componentId);
+    if (view === 'connections') host.innerHTML = `<h2>Connections</h2>${renderConnections(inspect)}`;
+    else if (view === 'inspect') host.innerHTML = `<h2>Inspector</h2>${renderInspector(inspect)}`;
+    else if (view === 'status') host.innerHTML = `<h2>Live status</h2>${renderInspector(inspect)}`;
+    else host.innerHTML = `<h2>${view === 'internal' ? 'Internal view' : 'Architecture view'}</h2>${renderArchitecture(componentId, inspect)}`;
+    host.querySelectorAll('[data-region]').forEach((node) => {
+      node.addEventListener('click', () => {
+        host.insertAdjacentHTML('beforeend', `<p class="muted">Selected region ${node.getAttribute('data-region')} on ${inspect.definition?.id}.</p>`);
+      });
+    });
+  }
   setInterval(refresh, 500);
-}
-
-function inspectLab(id, machine) {
-  if (id === 'gpu' || id === 'display' || id === 'monitor') {
-    return { gpu: machine.gpu.inspect(), pixel: machine.gpu.getPixel(4, 192), frame: machine.gpu.frame };
-  }
-  if (id === 'memory') {
-    return { ramReads: machine.ram.reads, ramWrites: machine.ram.writes, controller: machine.memory.inspect(), sample: machine.ram.read(0x30000) };
-  }
-  if (id === 'motherboard') return { bus: machine.bus.inspect(), recent: machine.bus.history.slice(-12) };
-  if (id === 'storage') return { storage: machine.storage.inspect(), files: machine.storage.fs.entries() };
-  if (id === 'audio') return machine.audio.inspect();
-  if (id === 'network') return machine.network.inspect();
-  if (id === 'thermal') return machine.power.inspect();
-  if (id === 'os') return { stage: machine.system.stage, console: machine.consoleText(), cpu: machine.cpu.inspect().current };
-  if (id === 'logic' || id === 'silicon') {
-    return { note: 'Architectural teaching view of the live WAYNE-32 datapath.', cpu: machine.cpu.inspect() };
-  }
-  return machine.inspect();
+  refresh();
 }

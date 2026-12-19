@@ -1,0 +1,70 @@
+# BATCOMPUTER build status
+
+This note records the functional-completion and visual-hardware phase. The Web Worker architecture remains the simulation foundation.
+
+## Investigation
+
+### 1. NORMAL batch size and reported instructions per second
+
+NORMAL uses a batch of 4,000 instructions and a 12 ms slice. The batch is a per-slice cap, not a clock. The worker runs instructions until it hits 4,000 instructions or 12 ms, then publishes UI state at most 30 times per second.
+
+A measured browser rate near 500,000 instructions per second matches about 4,000 instructions in an 8 ms slice, repeated as fast as the worker timer allows. It does not mean the virtual CPU is clocked at 4,000 Hz.
+
+### 2. Worker crash recovery
+
+A SharedWorker named `batcomputer` now owns the machine. Page navigation attaches to that worker instead of creating a new dedicated worker.
+
+If the worker itself crashes, the client reconnects and restores the last IndexedDB snapshot when one exists. A crash with no snapshot still starts from a cold machine.
+
+### 3. Snapshot completeness
+
+Snapshots now include CPU registers and debug sets, RAM, ROM, disk, GPU buffers, VRAM, GPU queue, IRQ, DMA, timer, keyboard, mouse, audio, network, power, memory-controller counters, storage controller state, OS process state, and bus counters.
+
+BATBOARD transaction history is counted, not fully replayed. Pending bus work is synchronous in this model, so there is no separate outstanding CPU transaction queue beyond DMA jobs and the GPU command queue.
+
+### 4. UI frame rate against the 30 Hz target
+
+The worker publishes at most once every `1000 / 30` ms. The page presents only when a new frame serial arrives. Slice timing, `setTimeout(0)` scheduling, and the 500 ms FPS window produced the earlier 25–26 FPS reading. Publish timing now uses `performance.now()`. The dashboard still reports presented UI frames, not the virtual GPU frame counter.
+
+### 5. Reduced motion and simulation speed
+
+`prefers-reduced-motion` no longer switches the machine to the EDUCATIONAL preset. Reduced motion only disables decorative CSS transitions. Simulation speed stays on the selected preset.
+
+## Power across pages
+
+Opening another BATCOMPUTER page attaches to the shared machine. Hidden tabs no longer pause the CPU. POWER ON resumes a machine that is already running. Laboratory links from BATBOARD can open as popup windows so the motherboard page stays visible.
+
+Same-tab navigation can drop the SharedWorker when the previous page unloads. The page therefore saves a version 2 snapshot every two seconds and restores that snapshot when a new page attaches to a cold worker.
+
+## Completed in this phase
+
+- SharedWorker attach and snapshot restore.
+- Full machine snapshots for the implemented devices.
+- GOTHAM shell commands, filesystem syscalls, calculator, file manager, editor, process list, and guest RUN.
+- BATScript bare parameter names, source-to-instruction mapping, studio highlighting, pause, and step.
+- BATDEBUG breakpoints, watchpoints, memory inspection, transaction filters, and trace export.
+- Engine manifest as the visualisation source of truth.
+- Live architecture, connection, status, and inspector views for laboratories.
+- BATBOARD signal filters and activity highlighting from real transactions.
+- Automated checks in `test/batcomputer-functional.mjs`.
+
+## Outstanding limitations
+
+- WAYNE-32 remains a single architectural core with 16 registers. The museum 16-core exhibit is a separate teaching model.
+- BAT-VISION remains a command-driven 2D processor. Shader cores are not part of the virtual GPU.
+- Power, temperature, and cooler values remain simulated. The fan view follows `PowerThermal.cooler`.
+- Address, data, and control buses are transaction fields on BATBOARD, not independent wire models.
+- The memory controller still records latency and completion counts. CPU accesses continue to go through BATBOARD directly.
+- Physical mobile devices and additional desktop browsers were not available in this session. Desktop Chrome was used for browser checks.
+- Kernel filesystem services run in the machine after the kernel writes a mailbox. They are part of the installed OS path, not a second hardware engine.
+- Sprint 6 physical-device validation remains open.
+
+## How to verify
+
+```
+node test/batcomputer-engine.mjs
+node test/batcomputer-functional.mjs
+node test/batcomputer-smoke.mjs
+```
+
+Open `/projects/batcomputer/`, POWER ON, then open a laboratory. The machine should stay on.

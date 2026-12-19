@@ -33,8 +33,12 @@ export class BatVision extends Component {
     this.frame = 0;
     this.lastCommand = null;
     this.pixelLog = new Map();
+    this.tracePixels = false;
     this.width = FB_WIDTH;
     this.height = FB_HEIGHT;
+    this.dirty = null;
+    this.dirtyPixels = 0;
+    this.generation = 0;
   }
 
   reset() {
@@ -46,6 +50,35 @@ export class BatVision extends Component {
     this.frame = 0;
     this.lastCommand = null;
     this.pixelLog.clear();
+    this.dirty = null;
+    this.dirtyPixels = 0;
+    this.generation = 0;
+  }
+
+  markDirty(x, y, w = 1, h = 1) {
+    const x0 = Math.max(0, x | 0);
+    const y0 = Math.max(0, y | 0);
+    const x1 = Math.min(this.width, (x | 0) + w);
+    const y1 = Math.min(this.height, (y | 0) + h);
+    if (x1 <= x0 || y1 <= y0) return;
+    if (!this.dirty) this.dirty = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+    else {
+      const dx1 = Math.max(this.dirty.x + this.dirty.w, x1);
+      const dy1 = Math.max(this.dirty.y + this.dirty.h, y1);
+      this.dirty.x = Math.min(this.dirty.x, x0);
+      this.dirty.y = Math.min(this.dirty.y, y0);
+      this.dirty.w = dx1 - this.dirty.x;
+      this.dirty.h = dy1 - this.dirty.y;
+    }
+    this.dirtyPixels += (x1 - x0) * (y1 - y0);
+  }
+
+  takeDirty() {
+    const dirty = this.dirty;
+    const pixels = this.dirtyPixels;
+    this.dirty = null;
+    this.dirtyPixels = 0;
+    return { dirty, pixels, generation: this.generation };
   }
 
   contains(x, y) {
@@ -66,8 +99,14 @@ export class BatVision extends Component {
     this.back[at + 1] = (c >>> 8) & 255;
     this.back[at + 2] = c & 255;
     this.back[at + 3] = (c >>> 24) & 255 || 255;
-    this.vram.set(this.back.subarray(at, at + 4), at);
-    this.pixelLog.set(`${ix},${iy}`, { command: this.lastCommand, frame: this.frame, cycle: this.machine?.cpu?.cycles || 0 });
+    this.vram[at] = this.back[at];
+    this.vram[at + 1] = this.back[at + 1];
+    this.vram[at + 2] = this.back[at + 2];
+    this.vram[at + 3] = this.back[at + 3];
+    this.markDirty(ix, iy);
+    if (this.tracePixels) {
+      this.pixelLog.set(`${ix},${iy}`, { command: this.lastCommand, frame: this.frame, cycle: this.machine?.cpu?.cycles || 0 });
+    }
     return true;
   }
 
@@ -82,8 +121,25 @@ export class BatVision extends Component {
   }
 
   clear(color) {
-    for (let y = 0; y < this.height; y += 1) {
-      for (let x = 0; x < this.width; x += 1) this.setPixel(x, y, color);
+    const c = color >>> 0;
+    const r = (c >>> 16) & 255;
+    const g = (c >>> 8) & 255;
+    const b = c & 255;
+    const a = (c >>> 24) & 255 || 255;
+    for (let at = 0; at < this.back.length; at += 4) {
+      this.back[at] = r;
+      this.back[at + 1] = g;
+      this.back[at + 2] = b;
+      this.back[at + 3] = a;
+    }
+    this.vram.set(this.back.subarray(0, this.back.length));
+    this.markDirty(0, 0, this.width, this.height);
+    if (this.tracePixels) {
+      for (let y = 0; y < this.height; y += 1) {
+        for (let x = 0; x < this.width; x += 1) {
+          this.pixelLog.set(`${x},${y}`, { command: this.lastCommand, frame: this.frame, cycle: this.machine?.cpu?.cycles || 0 });
+        }
+      }
     }
   }
 
@@ -151,8 +207,23 @@ export class BatVision extends Component {
   present() {
     this.front.set(this.back);
     this.frame += 1;
+    this.generation += 1;
+    this.markDirty(0, 0, this.width, this.height);
     this.irq?.raise(IRQ.GPU, 'gpu');
     this.status = STATUS.IDLE;
+  }
+
+  setResolution(width, height) {
+    const w = Math.max(16, Math.min(640, width | 0));
+    const h = Math.max(16, Math.min(400, height | 0));
+    if (w * h * 4 > this.vram.length) throw new Error('resolution exceeds VRAM');
+    this.width = w;
+    this.height = h;
+    this.front = new Uint8ClampedArray(w * h * 4);
+    this.back = new Uint8ClampedArray(w * h * 4);
+    this.config.width = w;
+    this.config.height = h;
+    this.markDirty(0, 0, w, h);
   }
 
   submit(command) {
@@ -236,7 +307,14 @@ export class BatVision extends Component {
   }
 
   inspect() {
-    return { ...super.inspect(), frame: this.frame, queue: this.queue.length, resolution: `${this.width}x${this.height}` };
+    return {
+      ...super.inspect(),
+      frame: this.frame,
+      queue: this.queue.length,
+      lastCommand: this.lastCommand,
+      vram: this.vram.length,
+      resolution: `${this.width}x${this.height}`
+    };
   }
 }
 

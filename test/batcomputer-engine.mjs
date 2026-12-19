@@ -28,12 +28,12 @@ cpu.boot(0x10000, 0x10f000);
 cpu.run(20);
 check('ADD writes register', cpu.gpr[3] === 5, `r3=${cpu.gpr[3]}`);
 check('STORE writes RAM through BATBOARD', ram.read(0x12000) === 5);
-check('BATBOARD recorded transactions', bus.history.some((txn) => txn.dest === 'ram' && txn.op === 'write'));
+check('BATBOARD recorded transactions', bus.recent(32).some((txn) => txn.dest === 'ram' && txn.op === 'write'));
 
 const machine = createMachine();
 machine.powerOn();
 const boot = machine.runUntilDesktop();
-machine.run(400);
+machine.run(20000);
 const taskbar = machine.gpu.getPixel(4, 192);
 check('BIOS reaches desktop stage', boot.stage === 4 && !boot.fault, JSON.stringify(boot));
 check('kernel presents amber taskbar', taskbar && taskbar.hex === '#ffb020', taskbar && taskbar.hex);
@@ -41,7 +41,7 @@ check('framebuffer frame advanced', machine.gpu.frame > 0, `frame=${machine.gpu.
 
 const hello = compile('print "HELLO"\nlet a = 6\nlet b = 7\nprint a * b\n');
 machine.spawn(hello.bytes);
-machine.run(30000);
+machine.run(80000);
 const text = machine.consoleText();
 check('BATScript print reaches kernel console', text.includes('HELLO') && text.includes('42'), text || machine.fault || 'empty');
 

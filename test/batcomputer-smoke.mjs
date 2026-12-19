@@ -36,10 +36,14 @@ const hubRoutes = [
   'projects/batcomputer/silicon/index.html',
   'projects/batcomputer/thermal/index.html',
   'projects/batcomputer/os/index.html',
+  'projects/batcomputer/language/index.html',
   'projects/batcomputer/monitor/index.html',
   'projects/batcomputer/studio/index.html',
   'projects/batcomputer/simulator/index.html',
-  'projects/batcomputer/debugger/index.html'
+  'projects/batcomputer/debugger/index.html',
+  'projects/batcomputer/performance/index.html',
+  'projects/batcomputer/component/index.html',
+  'projects/batcomputer/cpu-lab/index.html'
 ];
 
 for (const rel of hubRoutes) {
@@ -76,6 +80,8 @@ check('hub names BATCOMPUTER', hub.includes('BATCOMPUTER'));
 check('hub has POWER ON', hub.includes('POWER ON BATCOMPUTER'));
 check('hub has selectable CPU', hub.includes('data-component="cpu"'));
 check('hub has selectable cooling', hub.includes('data-component="cooling"'));
+check('hub has signal filters', hub.includes('data-filter="address"'));
+check('functional status exists', existsSync(path.join(dir, 'projects/batcomputer/BUILD_STATUS.md')));
 check('hub still requires POWER ON', hub.includes('POWER ON BATCOMPUTER'));
 check('hub loads the machine runtime from the power panel', hub.includes('id="monitor"'));
 

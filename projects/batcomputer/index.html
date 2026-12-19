@@ -25,25 +25,31 @@
           <button type="button" id="zoom-out">Zoom out</button>
           <button type="button" id="zoom-in">Zoom in</button>
           <button type="button" id="zoom-reset">Reset view</button>
-          <span class="muted">Drag the board to pan · scroll to zoom</span>
+          <button type="button" data-filter="all">All signals</button>
+          <button type="button" data-filter="address">Address</button>
+          <button type="button" data-filter="data">Data</button>
+          <button type="button" data-filter="control">Control</button>
+          <button type="button" data-filter="power">Power</button>
+          <span class="muted">Drag to pan · scroll to zoom · double-click a component to open its laboratory</span>
         </div>
         <div class="board-viewport" id="board-viewport">
           <div class="board-stage" id="board-stage">
-            <svg id="batboard" viewBox="0 0 980 640" role="img" aria-label="Top-down BATBOARD motherboard">
-              <rect class="board-fill" x="24" y="24" width="932" height="592" rx="18"></rect>
+            <svg id="batboard" viewBox="0 0 980 760" role="img" aria-label="Top-down BATBOARD motherboard">
+              <rect class="board-fill" x="24" y="24" width="932" height="712" rx="18"></rect>
               <text class="silk" x="48" y="52">BATBOARD · WAYNE ENTERPRISES</text>
               <text class="silk" x="760" y="52">REV A · OFFLINE</text>
 
-              <path class="trace" d="M250 210 H430"></path>
-              <path class="trace" d="M430 250 H560"></path>
-              <path class="trace" d="M250 300 H180 V430"></path>
-              <path class="trace" d="M560 300 H700"></path>
-              <path class="trace" d="M700 250 V180 H820"></path>
-              <path class="trace" d="M180 470 H320"></path>
-              <path class="trace" d="M430 360 V470 H560"></path>
-              <path class="power-trace" d="M80 560 H900"></path>
-              <path class="power-trace" d="M120 560 V500"></path>
-              <path class="power-trace" d="M860 560 V500"></path>
+              <path class="trace" data-trace="cpu-batboard" data-from="cpu" data-to="motherboard" data-kind="control" d="M250 210 H430"></path>
+              <path class="trace data" data-trace="batboard-ram" data-from="motherboard" data-to="ram" data-kind="data" d="M430 250 H760"></path>
+              <path class="trace address" data-trace="batboard-rom" data-from="motherboard" data-to="rom" data-kind="address" d="M250 180 H180 V150"></path>
+              <path class="trace" data-trace="batboard-gpu" data-from="cpu" data-to="gpu" data-kind="control" d="M430 210 H560"></path>
+              <path class="trace data" data-trace="gpu-vram" data-from="gpu" data-to="vram" data-kind="data" d="M650 270 V520"></path>
+              <path class="trace data" data-trace="gpu-monitor" data-from="gpu" data-to="monitor" data-kind="data" d="M740 250 H760"></path>
+              <path class="trace" data-trace="batboard-keyboard" data-from="motherboard" data-to="keyboard" data-kind="control" d="M180 360 H250"></path>
+              <path class="trace data" data-trace="batboard-storage" data-from="motherboard" data-to="ssd" data-kind="data" d="M180 285 H250"></path>
+              <path class="power-trace" data-trace="power-rail" data-from="power" data-to="cpu" data-kind="power" d="M80 680 H900"></path>
+              <path class="power-trace" data-trace="power-cpu" data-from="power" data-to="cpu" data-kind="power" d="M320 680 V470"></path>
+              <path class="power-trace" data-trace="power-gpu" data-from="power" data-to="gpu" data-kind="power" d="M650 680 V620"></path>
 
               <g data-component="motherboard" tabindex="0" role="button" aria-label="Motherboard">
                 <rect x="48" y="68" width="884" height="28" rx="4"></rect>
@@ -67,7 +73,7 @@
                 <rect x="760" y="120" width="150" height="36" rx="4"></rect>
                 <rect x="760" y="164" width="150" height="36" rx="4"></rect>
                 <text x="808" y="143">RAM</text>
-                <text x="800" y="187">1 MB plan</text>
+                <text x="808" y="187">1 MB</text>
               </g>
               <g data-component="memory-controller" tabindex="0" role="button" aria-label="Memory controller">
                 <rect x="760" y="214" width="150" height="44" rx="4"></rect>
@@ -115,7 +121,28 @@
                 <rect x="450" y="440" width="160" height="54" rx="4"></rect>
                 <text x="484" y="472">COOLING</text>
               </g>
-              <text class="silk" x="70" y="545">POWER RAIL · SIMULATED VALUES WILL BE LABELLED WHEN THE MODEL EXISTS</text>
+              <g data-component="timer" tabindex="0" role="button" aria-label="Timer">
+                <rect x="70" y="520" width="140" height="54" rx="4"></rect>
+                <text x="108" y="552">TIMER</text>
+              </g>
+              <g data-component="irq" tabindex="0" role="button" aria-label="Interrupt controller">
+                <rect x="230" y="520" width="150" height="54" rx="4"></rect>
+                <text x="270" y="552">IRQ CTRL</text>
+              </g>
+              <g data-component="dma" tabindex="0" role="button" aria-label="DMA controller">
+                <rect x="400" y="520" width="140" height="54" rx="4"></rect>
+                <text x="442" y="552">DMA</text>
+              </g>
+              <g data-component="vram" tabindex="0" role="button" aria-label="Graphics memory">
+                <rect x="560" y="520" width="160" height="54" rx="4"></rect>
+                <text x="598" y="552">BAT-VRAM</text>
+              </g>
+              <g data-component="system" tabindex="0" role="button" aria-label="System control">
+                <rect x="740" y="520" width="170" height="54" rx="4"></rect>
+                <text x="770" y="552">SYSTEM CTRL</text>
+              </g>
+              <text class="silk" x="70" y="620">CONTROLLERS · TIMER IRQ DMA VRAM SYSTEM</text>
+              <text class="silk" x="70" y="665">POWER RAIL · TEMPERATURE AND WATTS ARE SIMULATED</text>
             </svg>
           </div>
         </div>
@@ -123,6 +150,21 @@
 
       <aside class="panel" id="inspector" aria-live="polite"></aside>
     </div>
+
+    <h2 class="section-title">Performance</h2>
+    <p class="muted">Virtual CPU telemetry is separate from host worker and renderer time. The simulation runs in a worker so the page can stay responsive.</p>
+    <div class="board-toolbar">
+      <label>Preset
+        <select id="preset">
+          <option>EDUCATIONAL</option>
+          <option selected>NORMAL</option>
+          <option>FAST</option>
+          <option>MAXIMUM</option>
+        </select>
+      </label>
+      <a href="/projects/batcomputer/performance/">Open performance dashboard</a>
+    </div>
+    <div id="perf-dash" class="panel"></div>
 
     <h2 class="section-title">Laboratories</h2>
     <p class="muted">CPU museum exhibits stay available. BATCOMPUTER laboratories inspect the same virtual machine after POWER ON.</p>

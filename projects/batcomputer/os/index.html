@@ -3,20 +3,177 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>OS — BATCOMPUTER</title>
-  <meta name="description" content="Reserved BATCOMPUTER laboratory. The virtual machine is not installed yet.">
+  <title>GOTHAM OS — BATCOMPUTER</title>
+  <meta name="description" content="GOTHAM OS manual: boot stages, kernel memory, interrupts, system calls, desktop, and shell.">
   <meta name="theme-color" content="#16181C">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/projects/batcomputer/css/hub.css">
 </head>
-<body data-lab="os">
+<body>
   <div data-bat-chrome></div>
-  <main id="lab-root" class="wrap"></main>
-  <noscript>
-    <p>This reserved laboratory needs JavaScript. Return to <a href="/projects/batcomputer/">BATCOMPUTER</a>.</p>
-  </noscript>
-  <script type="module" src="/projects/batcomputer/js/lab-page.js"></script>
+  <main class="wrap docs">
+    <p class="kicker">Wayne Enterprises · Advanced Systems Division</p>
+    <h1>GOTHAM OS</h1>
+    <p class="lede">GOTHAM OS is the operating system of BATCOMPUTER. It is WAYNE-32 machine code assembled into the kernel image. This manual describes the installed kernel, including system calls, desktop applications, and shell commands.</p>
+    <nav class="toc" aria-label="OS sections">
+      <a href="#boot">Boot</a>
+      <a href="#memory">Kernel memory</a>
+      <a href="#protect">Protection</a>
+      <a href="#irq">Interrupts</a>
+      <a href="#syscalls">System calls</a>
+      <a href="#desktop">Desktop and shell</a>
+      <a href="#gpu">Graphics path</a>
+      <a href="#live-machine">Live machine</a>
+    </nav>
+
+    <section class="panel" id="boot">
+      <h2>Boot sequence</h2>
+      <p>POWER ON resets WAYNE-32, loads WAYNE BIOS into ROM, writes the current boot sector and kernel onto BATVAULT, and starts the CPU at address 0 in supervisor mode with the stack at 0x00010F000.</p>
+      <table class="doc-table">
+        <thead><tr><th>Stage</th><th>Writer</th><th>What happens</th></tr></thead>
+        <tbody>
+          <tr><td>0</td><td>Reset</td><td>Machine is offline or just powered. CPU starts in ROM.</td></tr>
+          <tr><td>1</td><td>WAYNE BIOS</td><td>BIOS writes stage 1 to system control, reads BATVAULT sector 0 into 0x00018000, DMA-copies 512 bytes to 0x00020000, and jumps to the bootloader.</td></tr>
+          <tr><td>2</td><td>Bootloader</td><td>The bootloader writes stage 2, reads the kernel sectors starting at LBA 1 into 0x00030000, and jumps to the kernel.</td></tr>
+          <tr><td>3</td><td>Kernel</td><td>The kernel writes stage 3, installs interrupt handlers at 0x00010100, enables interrupts through system control, and draws the desktop.</td></tr>
+          <tr><td>4</td><td>Kernel</td><td>Desktop is ready. The kernel enters its main loop: redraw, spawn check, input, pointer, present.</td></tr>
+        </tbody>
+      </table>
+      <p>If BATVAULT reports size 0, BIOS halts. The browser worker runs this boot to stage 4 before returning POWER ON to the page.</p>
+    </section>
+
+    <section class="panel" id="memory">
+      <h2>Kernel memory</h2>
+      <table class="doc-table">
+        <thead><tr><th>Address</th><th>Use</th></tr></thead>
+        <tbody>
+          <tr><td><code>0x00010100</code></td><td>Six kernel IRQ handler addresses, one word per vector.</td></tr>
+          <tr><td><code>0x00030000</code></td><td>Kernel entry <code>kernel_start</code>.</td></tr>
+          <tr><td><code>0x00038100</code></td><td>Spawn request. Non-zero asks the kernel to launch the guest at 0x00040000.</td></tr>
+          <tr><td><code>0x00038104</code></td><td>Guest exit flag. Syscall 0 sets this; the machine then returns to the desktop loop.</td></tr>
+          <tr><td><code>0x00038108</code></td><td>Console update flag after WRITE.</td></tr>
+          <tr><td><code>0x00038200</code></td><td>Last key code.</td></tr>
+          <tr><td><code>0x00038210</code></td><td>Mouse x, y, and buttons.</td></tr>
+          <tr><td><code>0x00038220</code></td><td>Click latch so a held button opens an icon once.</td></tr>
+          <tr><td><code>0x00038230</code></td><td>Open desktop application number.</td></tr>
+          <tr><td><code>0x00038300</code></td><td>Shell command length.</td></tr>
+          <tr><td><code>0x00038310</code></td><td>Shell command buffer, 48 characters.</td></tr>
+          <tr><td><code>0x00038400</code></td><td>Timer tick counter incremented by the timer IRQ.</td></tr>
+          <tr><td><code>0x00038500</code></td><td>Filesystem and process syscall mailbox.</td></tr>
+          <tr><td><code>0x00038508</code></td><td>Shell service flag set by the kernel on Enter.</td></tr>
+          <tr><td><code>0x0003850C</code></td><td>Syscall result word.</td></tr>
+          <tr><td><code>0x0003A000</code></td><td>Console text, up to 240 bytes, shown by labs and the desktop window.</td></tr>
+          <tr><td><code>0x00040000</code></td><td>Guest program image.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="panel" id="protect">
+      <h2>Protection</h2>
+      <p>WAYNE-32 has supervisor and user modes. BIOS, the bootloader, and the kernel run in supervisor mode. A guest launched by the kernel runs in user mode.</p>
+      <ul>
+        <li>User mode cannot read or write addresses below 0x00040000.</li>
+        <li>User mode cannot access MMIO at 0x00F00000 or above.</li>
+        <li>ROM below 0x00010000 is read-only in every mode.</li>
+        <li>A <code>SYSCALL</code> enters the kernel through the BIOS word at 0x00000180.</li>
+        <li>Guest programs therefore print, draw, and read keys only by asking GOTHAM OS.</li>
+      </ul>
+    </section>
+
+    <section class="panel" id="irq">
+      <h2>Interrupts</h2>
+      <p>Devices raise vectors on the interrupt controller. BIOS stubs at 0x00000100 save r13 and r14, load the kernel handler from 0x00010100, and jump there. Kernel handlers restore those registers and return with <code>IRET</code>.</p>
+      <table class="doc-table">
+        <thead><tr><th>Vector</th><th>Source</th><th>Kernel handler</th></tr></thead>
+        <tbody>
+          <tr><td>0</td><td>Timer</td><td><code>irq_timer</code> saves r1 and r2, increments 0x00038400, then returns.</td></tr>
+          <tr><td>1</td><td>Keyboard</td><td><code>irq_key</code> returns immediately. The main loop polls the keyboard buffer.</td></tr>
+          <tr><td>2</td><td>Mouse</td><td><code>irq_mouse</code> returns immediately. The main loop polls mouse registers.</td></tr>
+          <tr><td>3</td><td>Storage</td><td><code>irq_default</code>.</td></tr>
+          <tr><td>4</td><td>GPU present</td><td><code>irq_default</code>.</td></tr>
+          <tr><td>5</td><td>Other devices</td><td><code>irq_default</code>.</td></tr>
+        </tbody>
+      </table>
+      <p>The timer starts ticking after stage 3. Its default period is 100 machine steps.</p>
+    </section>
+
+    <section class="panel" id="syscalls">
+      <h2>System calls</h2>
+      <p>The guest places the call number in <code>r0</code> and arguments in <code>r1</code> onward, then executes <code>SYSCALL</code>. The kernel entry is <code>syscall_entry</code>.</p>
+      <table class="doc-table">
+        <thead><tr><th>Number</th><th>Name</th><th>Installed behaviour</th></tr></thead>
+        <tbody>
+          <tr><td>0</td><td>EXIT</td><td>Sets the exit flag and returns to the desktop loop.</td></tr>
+          <tr><td>1</td><td>WRITE</td><td>Appends the NUL-terminated string at <code>r1</code> to the console at 0x0003A000 and adds a newline.</td></tr>
+          <tr><td>2</td><td>READ</td><td>Returns the next keyboard code through the OS service mailbox.</td></tr>
+          <tr><td>3</td><td>OPEN</td><td>Opens the path at 0x00038510 and returns a handle.</td></tr>
+          <tr><td>4</td><td>CLOSE</td><td>Closes the handle in <code>r1</code>.</td></tr>
+          <tr><td>5</td><td>FREAD</td><td>Reads bytes from the handle in <code>r1</code>.</td></tr>
+          <tr><td>6</td><td>FWRITE</td><td>Writes bytes to the path at 0x00038510.</td></tr>
+          <tr><td>7</td><td>ALLOC</td><td>Returns a guest heap address.</td></tr>
+          <tr><td>8</td><td>SPAWN</td><td>Loads a guest image and records a process. The host spawn path still uses 0x00038100.</td></tr>
+          <tr><td>9</td><td>GPU</td><td>Writes <code>r1</code>…<code>r7</code> to BAT-VISION command registers and submits the command.</td></tr>
+          <tr><td>10</td><td>KEY</td><td>Returns the next keyboard code in <code>r0</code>, or 0 if the buffer is empty.</td></tr>
+          <tr><td>11</td><td>MOUSE</td><td>Returns x in <code>r0</code> and y in <code>r1</code>.</td></tr>
+          <tr><td>12</td><td>AUDIO</td><td>Writes the frequency in <code>r1</code> to the audio device.</td></tr>
+          <tr><td>13</td><td>TIME</td><td>Returns timer ticks in <code>r0</code>.</td></tr>
+          <tr><td>14</td><td>SLEEP</td><td>The kernel returns. BATScript <code>sleep</code> waits until the timer tick changes.</td></tr>
+          <tr><td>15</td><td>YIELD</td><td>Returns to the caller.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="panel" id="desktop">
+      <h2>Desktop and shell</h2>
+      <p>The desktop is a 320×200 image drawn by kernel GPU commands. The background is <code>#16181C</code>. An amber taskbar sits at y=188. Seven icons labelled T C F E P M S occupy y=16. Clicking an icon opens a GOTHAM window. Clicking the taskbar closes it. A white pixel marks the pointer.</p>
+      <p>Keyboard input edits a 48-character command line. Enter sets the shell mailbox. The machine then runs the full command against the live BATVAULT filesystem:</p>
+      <table class="doc-table">
+        <thead><tr><th>Command</th><th>Installed behaviour</th></tr></thead>
+        <tbody>
+          <tr><td>HELP, INFO</td><td>Lists the advertised commands.</td></tr>
+          <tr><td>LS</td><td>Lists the current directory.</td></tr>
+          <tr><td>CD, CAT, MKDIR, WRITE, DELETE</td><td>Changes directory, prints a file, creates a directory, writes a file, or deletes an entry.</td></tr>
+          <tr><td>RUN</td><td>Loads a file as a guest image. Text BATScript files are compiled first.</td></tr>
+          <tr><td>CLEAR, REBOOT, SHUTDOWN</td><td>Clears the console, restarts firmware, or powers the machine off.</td></tr>
+        </tbody>
+      </table>
+      <p>Icons T C F E P M S open the terminal, calculator, file manager, editor, process list, machine status, and shutdown prompt. BATVAULT starts with files <code>README</code> and <code>KERNEL</code>.</p>
+    </section>
+
+    <section class="panel" id="gpu">
+      <h2>Graphics path</h2>
+      <p>The kernel never writes pixels from JavaScript. It stores a command opcode and arguments into BAT-VISION registers:</p>
+      <table class="doc-table">
+        <thead><tr><th>Opcode</th><th>Command</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>CLEAR</td></tr>
+          <tr><td>2</td><td>PIXEL</td></tr>
+          <tr><td>3</td><td>LINE</td></tr>
+          <tr><td>4</td><td>RECT</td></tr>
+          <tr><td>5</td><td>FILLED_RECT</td></tr>
+          <tr><td>6</td><td>TRIANGLE</td></tr>
+          <tr><td>7</td><td>FILLED_TRIANGLE</td></tr>
+          <tr><td>9</td><td>TEXT, with a RAM pointer in the last word</td></tr>
+          <tr><td>10</td><td>GLYPH</td></tr>
+          <tr><td>11</td><td>PRESENT, copy back buffer to front buffer</td></tr>
+        </tbody>
+      </table>
+      <p>PRESENT raises GPU IRQ 4 and advances the frame counter. The browser monitor presents that framebuffer. Guest BATScript uses syscall 9 for the same command path.</p>
+    </section>
+
+    <section class="panel" id="live-machine">
+      <h2>Live machine</h2>
+      <p class="muted">POWER ON runs the boot sequence above. The panel then shows stage, console text, and the current traced instruction when tracing is enabled.</p>
+      <div class="board-toolbar">
+        <button type="button" id="lab-power">POWER ON BATCOMPUTER</button>
+      </div>
+      <canvas id="monitor" class="monitor"></canvas>
+      <pre id="live-state" class="trace">Power on the machine to inspect GOTHAM OS.</pre>
+      <p><a href="/projects/batcomputer/architecture/">Architecture drawing</a> · <a href="/projects/batcomputer/language/">BATScript manual</a> · <a href="/projects/batcomputer/">BATBOARD</a></p>
+    </section>
+  </main>
+  <script type="module" src="/projects/batcomputer/js/os-page.js"></script>
 </body>
 </html>

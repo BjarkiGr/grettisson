@@ -22,6 +22,13 @@ a { color: var(--cyan); text-decoration: none; }
 a:hover { color: var(--amber); }
 button, select, input { font: inherit; color: var(--text); }
 button { cursor: pointer; }
+select, input {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.35rem 0.55rem;
+  color: var(--text);
+}
 
 .bat-bar {
   display: flex;
@@ -150,6 +157,35 @@ h3 { font-weight: 500; font-size: 0.95rem; margin: 0.9rem 0 0.3rem; color: var(-
 #batboard .power-trace { stroke: #6a4a1c; stroke-width: 2; fill: none; }
 #batboard .board-fill { fill: #14171c; stroke: #3a414b; }
 #batboard .silk { fill: #8b929b; font-size: 10px; letter-spacing: 0.12em; }
+#batboard .trace.data { stroke: #3d6d7a; }
+#batboard .trace.address { stroke: #6a5a28; }
+#batboard .trace.hot, #batboard .power-trace.hot { stroke: #7ad7f0; stroke-width: 3; }
+#batboard [data-component].busy rect { stroke: #ffb020; }
+.hw-svg { width: 100%; height: auto; display: block; background: #121418; border: 1px solid var(--line); border-radius: 12px; }
+.hw-board { fill: #14171c; stroke: #3a414b; }
+.hw-silk { fill: #8b929b; font-family: var(--mono); font-size: 11px; letter-spacing: 0.12em; }
+.hw-svg text { fill: var(--text); font-family: var(--mono); font-size: 11px; }
+.hw-block rect, .hw-cell rect { fill: #1b1e24; stroke: #4a515c; }
+.hw-block.active rect, .hw-cell.active rect { stroke: #ffb020; fill: #242018; }
+.hw-trace { fill: none; stroke-width: 3; }
+.hw-trace.power { stroke: #c98a18; }
+.hw-trace.address { stroke: #c9a227; }
+.hw-trace.data { stroke: #7ad7f0; }
+.hw-trace.control { stroke: #ffb020; }
+.conn-list { padding-left: 1.1rem; }
+.sig { font-family: var(--mono); font-size: 0.75rem; margin-right: 0.4rem; }
+.sig-data { color: var(--cyan); }
+.sig-control, .sig-power { color: var(--amber); }
+.reg-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.4rem; margin-bottom: 0.8rem; }
+.reg-grid button { background: var(--raised); border: 1px solid var(--line); border-radius: 8px; padding: 0.4rem; font-family: var(--mono); }
+.highlight { min-height: 4rem; }
+.tok-kw, .tok-print, .tok-fn, .tok-let, .tok-if, .tok-while, .tok-return { color: var(--amber); }
+.tok-string { color: var(--ok); }
+.tok-number { color: var(--cyan); }
+@media (prefers-reduced-motion: reduce) {
+  .board-stage { transition: none; }
+  .hw-block.active rect, .hw-cell.active rect, #batboard .trace.hot { filter: none; }
+}
 
 .state-grid {
   display: grid;
@@ -237,8 +273,61 @@ textarea {
   .studio-grid { grid-template-columns: 1fr; }
 }
 
+.doc-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.6rem 0 1rem;
+  font-size: 0.92rem;
+}
+.doc-table th, .doc-table td {
+  border: 1px solid var(--line);
+  padding: 0.4rem 0.55rem;
+  text-align: left;
+  vertical-align: top;
+}
+.doc-table th { color: var(--amber); font-weight: 500; background: var(--raised); }
+.doc-table code, .docs code, .arch-map code { font-family: var(--mono); font-size: 0.84em; }
+.docs h2 { margin-top: 1.4rem; }
+.docs pre, .arch-map pre {
+  background: #121418;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.75rem;
+  overflow: auto;
+  font-family: var(--mono);
+  font-size: 0.82rem;
+}
+.arch-board {
+  width: 100%;
+  height: auto;
+  display: block;
+  background: #121418;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.arch-board text { fill: var(--text); font-family: var(--mono); font-size: 11px; }
+.arch-board .silk { fill: #8b929b; font-size: 10px; letter-spacing: 0.12em; }
+.arch-board .box { fill: #1b1e24; stroke: #4a515c; stroke-width: 1.4; }
+.arch-board .layer { fill: #16191e; stroke: #3a414b; }
+.arch-board .trace { stroke: #3d4652; stroke-width: 2; fill: none; }
+.arch-board a { cursor: pointer; }
+.toc { display: flex; flex-wrap: wrap; gap: 0.55rem 1rem; margin: 0.8rem 0 1.2rem; }
+.mem-map { display: grid; gap: 0.35rem; }
+.mem-map div {
+  display: grid;
+  grid-template-columns: 9.5rem 1fr;
+  gap: 0.6rem;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.4rem 0.6rem;
+}
+.mem-map dt { color: var(--amber); font-family: var(--mono); font-size: 0.8rem; }
+.mem-map dd { margin: 0; }
+
 @media (max-width: 920px) {
   .hero, .state-grid { grid-template-columns: 1fr; }
   .bat-home, .nav-toggle { margin-left: 0; }
   .board-viewport { height: 420px; }
+  .mem-map div { grid-template-columns: 1fr; }
 }

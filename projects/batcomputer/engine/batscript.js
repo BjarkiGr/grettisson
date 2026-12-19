@@ -220,13 +220,24 @@ export function compile(source) {
   const functions = new Map();
   let varBase = 0x00048000;
   const lines = [];
-  const emit = (text) => lines.push(text);
+  const sourceLines = [];
+  let currentFn = null;
+  let currentLine = 1;
+  const emit = (text) => {
+    lines.push(text);
+    sourceLines.push(currentLine);
+  };
+  const resolveName = (name) => {
+    if (currentFn && currentFn.params.includes(name)) return `${currentFn.name}_${name}`;
+    return name;
+  };
   const slot = (name) => {
-    if (!vars.has(name)) {
-      vars.set(name, varBase);
+    const key = resolveName(name);
+    if (!vars.has(key)) {
+      vars.set(key, varBase);
       varBase += 4;
     }
-    return vars.get(name);
+    return vars.get(key);
   };
   const intern = (value) => {
     const label = `str_${strings.length}`;
@@ -240,7 +251,11 @@ export function compile(source) {
     if (node.type === 'number') { emit(`LI r1, ${node.value | 0}`); return; }
     if (node.type === 'string') { emit(`LA r1, ${intern(node.value)}`); return; }
     if (node.type === 'var') {
-      if (!vars.has(node.name) && !functions.has(node.name)) throw error(`unknown name ${node.name}`, node.line || 1, 1);
+      currentLine = node.line || currentLine;
+      const resolved = resolveName(node.name);
+      if (!vars.has(resolved) && !(currentFn && currentFn.params.includes(node.name)) && !functions.has(node.name)) {
+        throw error(`unknown name ${node.name}`, node.line || 1, 1);
+      }
       emit(`LI r2, ${slot(node.name)}`);
       emit('LOAD r1, r2, 0');
       return;
@@ -348,7 +363,12 @@ export function compile(source) {
       return;
     }
     if (name === 'sleep') {
-      emit('MOVI r0, 14'); emit('SYSCALL');
+      const wait = label('sleep');
+      emit('MOVI r0, 13'); emit('SYSCALL'); emit('MOV r5, r0');
+      emit(`${wait}:`);
+      emit('MOVI r0, 13'); emit('SYSCALL');
+      emit('CMP r0, r5');
+      emit(`JZ ${wait}`);
       return;
     }
     if (name === 'input') {
@@ -368,6 +388,7 @@ export function compile(source) {
   };
 
   const emitStmt = (node) => {
+    currentLine = node.line || currentLine;
     if (node.type === 'let' || node.type === 'assign') {
       emitExpr(node.expr);
       emit(`LI r2, ${slot(node.name)}`);
@@ -452,10 +473,13 @@ export function compile(source) {
   emit('ADDI r1, r2, 1');
   emit('RET');
   for (const fn of functions.values()) {
+    currentFn = fn;
+    currentLine = fn.line || 1;
     emit(`${fn.label}:`);
     fn.body.forEach(emitStmt);
     emit('MOVI r0, 0');
     emit('RET');
+    currentFn = null;
   }
   for (const item of strings) {
     emit(`${item.label}:`);
@@ -463,12 +487,21 @@ export function compile(source) {
   }
   const assembly = lines.join('\n');
   const assembled = assemble(assembly, 0x00040000);
-  return { ast, assembly, bytes: assembled.bytes, listing: assembled.listing, labels: assembled.labels };
+  const sourceMap = assembled.listing.map((row) => ({
+    pc: row.pc,
+    assemblyLine: row.line,
+    sourceLine: sourceLines[(row.line || 1) - 1] || null,
+    text: row.text,
+    source: row.source
+  }));
+  return { ast, assembly, bytes: assembled.bytes, listing: assembled.listing, labels: assembled.labels, sourceMap };
 }
 
 export const EXAMPLES = {
   hello: 'print "HELLO FROM BATSCRIPT"\n',
   arithmetic: 'let a = 6\nlet b = 7\nprint a * b\n',
   loop: 'let n = 0\nwhile n < 3\n  print n\n  n = n + 1\nend\n',
-  graphics: 'clear_screen\ndraw_rect 40 40 80 40\ndraw_pixel 20 20\n'
+  graphics: 'clear_screen\ndraw_rect 40 40 80 40\ndraw_pixel 20 20\n',
+  functions: 'fn add(a, b)\n  return a + b\nend\nprint add(6, 7)\n',
+  branch: 'let n = 2\nif n == 2\n  print "yes"\nelse\n  print "no"\nend\n'
 };

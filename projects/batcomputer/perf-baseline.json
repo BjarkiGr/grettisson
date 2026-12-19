@@ -1,0 +1,15 @@
+{
+  "label": "baseline",
+  "at": "2026-12-19T17:50:17.176Z",
+  "host": "node",
+  "results": [
+    { "name": "arithmetic-1e6", "ms": 438.57, "instructions": 2000000, "ips": 4560275, "ramReads": 2000000, "transactions": 2000000 },
+    { "name": "memory-rw", "ms": 86.48, "instructions": 300006, "ramReads": 350006, "ramWrites": 50000, "transactions": 400006, "ips": 3469080, "tps": 4625416 },
+    { "name": "bus-transactions", "ms": 38.29, "transactions": 400000, "history": 4000, "tps": 10446592 },
+    { "name": "matrix-mul", "ms": 9.27, "instructions": 10597, "ips": 1143150, "sample": 9 },
+    { "name": "framebuffer-draw", "ms": 36.82, "clearMs": 19.42, "rectMs": 17.04, "presentMs": 0.05, "pixelLog": 64000 },
+    { "name": "gotham-boot-and-run", "ms": 192.21, "bootMs": 22.11, "runIps": 295118, "frame": 10, "history": 4000 },
+    { "name": "guest-process", "ms": 2531.86, "instructions": 80000, "ips": 31597, "console": "200\n" },
+    { "name": "save-load", "ms": 427.81, "saveMs": 230.91, "jsonMs": 58.4, "loadMs": 125.12, "jsonBytes": 20230311 }
+  ]
+}

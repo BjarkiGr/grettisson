@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BATScript — BATCOMPUTER</title>
+  <meta name="description" content="BATScript language manual: syntax, types, statements, builtins, compilation, and guest execution on GOTHAM OS.">
+  <meta name="theme-color" content="#16181C">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/projects/batcomputer/css/hub.css">
+</head>
+<body>
+  <div data-bat-chrome></div>
+  <main class="wrap docs">
+    <p class="kicker">WAYNE LABS</p>
+    <h1>BATScript</h1>
+    <p class="lede">BATScript is the guest programming language of BATCOMPUTER. The compiler emits WAYNE-32 assembly and machine code. The program never runs as JavaScript. After Compile and run, GOTHAM OS loads the image at 0x00040000 and the CPU executes it in user mode.</p>
+    <nav class="toc" aria-label="Language sections">
+      <a href="#program">Program shape</a>
+      <a href="#values">Values</a>
+      <a href="#statements">Statements</a>
+      <a href="#operators">Operators</a>
+      <a href="#functions">Functions</a>
+      <a href="#builtins">Builtins</a>
+      <a href="#compile">Compilation</a>
+      <a href="#examples">Examples</a>
+      <a href="/projects/batcomputer/studio/">Open studio</a>
+    </nav>
+
+    <section class="panel" id="program">
+      <h2>Program shape</h2>
+      <p>A program is a sequence of statements separated by newlines. Spaces and tabs are ignored. A <code>#</code> starts a comment that runs to the end of the line. Names begin with a letter or underscore and continue with letters, digits, or underscores.</p>
+      <pre>print "HELLO FROM BATSCRIPT"</pre>
+      <p>Keywords are <code>let</code>, <code>if</code>, <code>else</code>, <code>end</code>, <code>while</code>, <code>fn</code>, <code>return</code>, <code>print</code>, <code>input</code>, <code>true</code>, and <code>false</code>.</p>
+    </section>
+
+    <section class="panel" id="values">
+      <h2>Values</h2>
+      <table class="doc-table">
+        <thead><tr><th>Kind</th><th>Written as</th><th>Runtime form</th></tr></thead>
+        <tbody>
+          <tr><td>Integer</td><td><code>0</code>, <code>42</code></td><td>32-bit WAYNE-32 word. Digits only; there is no hex literal in BATScript source.</td></tr>
+          <tr><td>Boolean</td><td><code>true</code>, <code>false</code></td><td><code>true</code> is 1. <code>false</code> is 0. Conditions treat 0 as false.</td></tr>
+          <tr><td>String</td><td><code>"HELLO"</code></td><td>Compile-time text stored as NUL-terminated bytes. Strings may not contain a newline. Quotes inside a string are stripped when the assembly is emitted.</td></tr>
+        </tbody>
+      </table>
+      <p>There are no arrays, objects, or floating-point numbers. A variable holds one 32-bit word. A string value is the address of its bytes.</p>
+    </section>
+
+    <section class="panel" id="statements">
+      <h2>Statements</h2>
+      <h3>Binding and assignment</h3>
+      <pre>let n = 0
+n = n + 1</pre>
+      <p><code>let</code> creates a name. Later assignment uses <code>name = expression</code>. Using an unknown name is a compile error.</p>
+      <h3>Conditions</h3>
+      <pre>if n == 0
+  print "zero"
+else
+  print n
+end</pre>
+      <p><code>if</code> and <code>while</code> bodies end with <code>end</code>. The <code>else</code> branch is optional.</p>
+      <h3>Loops</h3>
+      <pre>let n = 0
+while n &lt; 3
+  print n
+  n = n + 1
+end</pre>
+      <h3>Output</h3>
+      <pre>print "HELLO FROM BATSCRIPT"
+print 42</pre>
+      <p><code>print</code> is both a statement and a builtin. Numbers are converted to decimal text before WRITE.</p>
+      <h3>Calls as statements</h3>
+      <pre>clear_screen
+draw_rect 40 40 80 40
+draw_pixel(20, 20)</pre>
+      <p>A call may use parentheses and commas, or a bare name followed by argument expressions on the same line.</p>
+    </section>
+
+    <section class="panel" id="operators">
+      <h2>Operators</h2>
+      <table class="doc-table">
+        <thead><tr><th>Precedence, high to low</th><th>Operators</th></tr></thead>
+        <tbody>
+          <tr><td>Unary</td><td><code>-</code></td></tr>
+          <tr><td>Multiplicative</td><td><code>*</code> <code>/</code> <code>%</code></td></tr>
+          <tr><td>Additive</td><td><code>+</code> <code>-</code></td></tr>
+          <tr><td>Comparison</td><td><code>==</code> <code>!=</code> <code>&lt;</code> <code>&gt;</code> <code>&lt;=</code> <code>&gt;=</code></td></tr>
+        </tbody>
+      </table>
+      <p>Parentheses group expressions. Comparison yields 1 or 0. Division and remainder use WAYNE-32 <code>DIV</code> and <code>MOD</code>.</p>
+    </section>
+
+    <section class="panel" id="functions">
+      <h2>Functions</h2>
+      <pre>fn add(a, b)
+  return a + b
+end
+
+print add(6, 7)</pre>
+      <p>Functions are collected before the main body runs, so a call may appear above the definition. Each argument is stored in a slot named <code>function_parameter</code>, for example <code>add_a</code>. The body may use the bare parameter name <code>a</code> or the slot name. The return value comes back in <code>r0</code> and is copied to <code>r1</code> for the caller. A missing <code>return</code> expression yields 0. Recursion is limited by the guest stack.</p>
+    </section>
+
+    <section class="panel" id="builtins">
+      <h2>Builtins</h2>
+      <table class="doc-table">
+        <thead><tr><th>Name</th><th>Arguments</th><th>Effect</th></tr></thead>
+        <tbody>
+          <tr><td><code>print</code></td><td>one value</td><td>Syscall 1 WRITE. Strings are passed by address. Numbers are converted by the compiler’s <code>itoa</code> routine.</td></tr>
+          <tr><td><code>input</code></td><td>none</td><td>Syscall 10 KEY. Returns the next key code, or 0.</td></tr>
+          <tr><td><code>read_key</code></td><td>none</td><td>Same as <code>input</code>.</td></tr>
+          <tr><td><code>clear_screen</code></td><td>none</td><td>Syscall 9 CLEAR with colour <code>#16181C</code>, then PRESENT.</td></tr>
+          <tr><td><code>draw_pixel</code></td><td>x, y</td><td>Syscall 9 PIXEL in amber <code>#FFB020</code>.</td></tr>
+          <tr><td><code>draw_line</code></td><td>x0, y0, x1, y1</td><td>Syscall 9 LINE in amber.</td></tr>
+          <tr><td><code>draw_rect</code></td><td>x, y, w, h</td><td>Syscall 9 FILLED_RECT in amber.</td></tr>
+          <tr><td><code>play_tone</code></td><td>frequency</td><td>Syscall 12 AUDIO. Default frequency 440 if omitted.</td></tr>
+          <tr><td><code>sleep</code></td><td>none</td><td>Reads the timer and waits until the tick count changes.</td></tr>
+        </tbody>
+      </table>
+      <p>Graphics builtins do not take a colour argument. Guest code cannot poke GPU registers directly.</p>
+    </section>
+
+    <section class="panel" id="compile">
+      <h2>Compilation and execution</h2>
+      <ol>
+        <li>The compiler tokenises and parses the source. Errors report <code>line:column</code>.</li>
+        <li>It emits WAYNE-32 assembly: <code>LI</code>, arithmetic, loads, stores, branches, <code>CALL</code>, and <code>SYSCALL</code>.</li>
+        <li>The assembler produces bytes with origin 0x00040000.</li>
+        <li>Variables occupy 4-byte slots starting at 0x00048000.</li>
+        <li>The host writes the image into RAM, sets the spawn mailbox, and the kernel launches user mode at 0x00040000.</li>
+        <li>The program ends with syscall 0 EXIT and GOTHAM OS returns to the desktop loop.</li>
+      </ol>
+      <p>Studio Compile shows the listing. Compile and run powers the machine if needed, submits the image, and displays console output. The guest reaches the screen only through kernel syscalls.</p>
+    </section>
+
+    <section class="panel" id="examples">
+      <h2>Examples</h2>
+      <h3>Hello</h3>
+      <pre>print "HELLO FROM BATSCRIPT"</pre>
+      <h3>Arithmetic</h3>
+      <pre>let a = 6
+let b = 7
+print a * b</pre>
+      <h3>Loop</h3>
+      <pre>let n = 0
+while n &lt; 3
+  print n
+  n = n + 1
+end</pre>
+      <h3>Graphics</h3>
+      <pre>clear_screen
+draw_rect 40 40 80 40
+draw_pixel 20 20</pre>
+      <h3>Function</h3>
+      <pre>fn twice(n)
+  return twice_n * 2
+end
+print twice(21)</pre>
+      <p><a class="primary-link" href="/projects/batcomputer/studio/">Open WAYNE LABS studio</a></p>
+    </section>
+  </main>
+  <script type="module">
+    import { mountChrome } from '/projects/batcomputer/js/chrome.js';
+    mountChrome('language');
+  </script>
+</body>
+</html>

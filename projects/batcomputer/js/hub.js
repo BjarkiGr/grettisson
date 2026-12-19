@@ -1,6 +1,6 @@
 import { COMPONENTS, LABS, componentById } from './catalog.js';
 import { mountChrome } from './chrome.js';
-import { powerOn, getMachine, bindMonitor } from './runtime.js';
+import { powerOn, getMachine, bindMonitor, bindDashboard } from './runtime.js';
 
 mountChrome('hub');
 
@@ -20,22 +20,32 @@ let panY = 0;
 let dragging = false;
 let lastX = 0;
 let lastY = 0;
+let signalFilter = 'all';
 
 function applyTransform() {
   const stage = document.getElementById('board-stage');
   if (stage) stage.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
 }
 
-function renderInspector(component) {
+function labHref(component) {
+  if (component.id === 'cpu') return '/projects/batcomputer/cpu-lab/';
+  return component.href;
+}
+
+async function renderInspector(component) {
   const machine = window.__batMachine;
-  const live = machine?.powered;
+  const live = machine?.state?.powered;
+  let inspect = null;
+  if (live) {
+    try { inspect = await machine.inspect(component.id); } catch { inspect = null; }
+  }
   inspector.innerHTML = `
     <p class="kicker">${component.wayne}</p>
     <h2>${component.name}</h2>
     <dl class="state-grid">
-      <div><dt>Simulation state</dt><dd>${live ? 'Active' : 'Offline'}</dd></div>
-      <div><dt>Virtual machine</dt><dd>${live ? `Stage ${machine.system.stage}` : 'Ready'}</dd></div>
-      <div><dt>Fidelity</dt><dd>WAYNE-32 architectural model</dd></div>
+      <div><dt>Simulation state</dt><dd>${live ? (inspect?.live?.status || 'Active') : 'Offline'}</dd></div>
+      <div><dt>Virtual machine</dt><dd>${live ? `Stage ${machine.state.stage}` : 'Ready'}</dd></div>
+      <div><dt>Component ID</dt><dd>${inspect?.definition?.id || component.id}</dd></div>
     </dl>
     <h3>Basic</h3>
     <p>${component.purpose}</p>
@@ -43,11 +53,16 @@ function renderInspector(component) {
     <p>${component.technical}</p>
     <h3>Engineering</h3>
     <p>${component.engineering}</p>
+    ${inspect ? `<h3>Live configuration</h3><pre class="trace">${JSON.stringify(inspect.definition?.config || {}, null, 2)}</pre>` : ''}
     <div class="inspector-links">
-      <a class="primary-link" href="${component.href}">Open laboratory</a>
+      <a class="primary-link" href="${labHref(component)}" data-lab-popup="${component.id}">Open laboratory</a>
       ${component.exhibit ? `<a href="${component.exhibit}">${component.exhibitLabel}</a>` : ''}
     </div>
   `;
+  inspector.querySelector('[data-lab-popup]')?.addEventListener('click', (event) => {
+    event.preventDefault();
+    window.open(labHref(component), `bat-lab-${component.id}`, 'popup=yes,width=1100,height=820');
+  });
 }
 
 function selectComponent(id) {
@@ -59,10 +74,44 @@ function selectComponent(id) {
   renderInspector(component);
 }
 
+function highlightActivity(machine) {
+  const last = machine.devices?.last;
+  board.querySelectorAll('[data-component]').forEach((node) => node.classList.remove('busy'));
+  board.querySelectorAll('[data-trace]').forEach((node) => {
+    node.classList.toggle('hot', false);
+    const kind = node.getAttribute('data-kind');
+    node.style.opacity = signalFilter === 'all' || signalFilter === kind ? '1' : '0.18';
+  });
+  if (!last || !machine.state.powered) return;
+  const dest = last.dest === 'batvault' ? 'ssd' : last.dest;
+  board.querySelector(`[data-component="${dest}"]`)?.classList.add('busy');
+  board.querySelector(`[data-component="${last.source}"]`)?.classList.add('busy');
+  board.querySelectorAll(`[data-from="${last.source}"], [data-to="${dest}"]`).forEach((node) => {
+    if (signalFilter === 'all' || node.getAttribute('data-kind') === signalFilter) node.classList.add('hot');
+  });
+}
+
 board.addEventListener('click', (event) => {
+  const trace = event.target.closest('[data-trace]');
+  if (trace) {
+    inspector.innerHTML = `
+      <p class="kicker">BATBOARD connection</p>
+      <h2>${trace.getAttribute('data-trace')}</h2>
+      <p>${trace.getAttribute('data-from')} → ${trace.getAttribute('data-to')}</p>
+      <p>Signal class: ${trace.getAttribute('data-kind')}</p>
+    `;
+    return;
+  }
   const target = event.target.closest('[data-component]');
   if (!target) return;
   selectComponent(target.getAttribute('data-component'));
+});
+
+board.addEventListener('dblclick', (event) => {
+  const target = event.target.closest('[data-component]');
+  if (!target) return;
+  const component = componentById(target.getAttribute('data-component'));
+  window.open(labHref(component), `bat-lab-${component.id}`, 'popup=yes,width=1100,height=820');
 });
 
 board.addEventListener('keydown', (event) => {
@@ -78,10 +127,9 @@ powerBtn.addEventListener('click', async () => {
   powerPanel.focus();
   const machine = await powerOn();
   window.__batMachine = machine;
-  machine.runUntilDesktop();
-  document.getElementById('power-title').textContent = machine.fault ? 'BATCOMPUTER fault' : 'BATCOMPUTER is running';
-  document.getElementById('power-copy').textContent = machine.fault
-    ? machine.fault
+  document.getElementById('power-title').textContent = machine.state.fault ? 'BATCOMPUTER fault' : 'BATCOMPUTER is running';
+  document.getElementById('power-copy').textContent = machine.state.fault
+    ? machine.state.fault
     : 'WAYNE BIOS executed on WAYNE-32, loaded GOTHAM OS from BATVAULT, and the kernel drew the desktop into the BAT-VISION framebuffer.';
   selectComponent(selectedId);
 });
@@ -104,6 +152,13 @@ zoomReset.addEventListener('click', () => {
   panX = 0;
   panY = 0;
   applyTransform();
+});
+
+document.querySelectorAll('[data-filter]').forEach((button) => {
+  button.addEventListener('click', () => {
+    signalFilter = button.getAttribute('data-filter');
+    if (window.__batMachine) highlightActivity(window.__batMachine);
+  });
 });
 
 const viewport = document.getElementById('board-viewport');
@@ -139,8 +194,27 @@ labGrid.innerHTML = LABS.map((lab) => `
   </a>
 `).join('');
 
+document.getElementById('preset')?.addEventListener('change', (event) => {
+  getMachine().then((machine) => machine.configure({ preset: event.target.value }));
+});
+
 selectComponent(selectedId);
 bindMonitor(document.getElementById('monitor'));
-getMachine().then((machine) => { window.__batMachine = machine; });
+getMachine().then((machine) => {
+  window.__batMachine = machine;
+  if (machine.state.powered) {
+    powerBtn.textContent = 'BATCOMPUTER IS ON';
+    powerPanel.hidden = false;
+    document.getElementById('power-title').textContent = 'BATCOMPUTER is running';
+    document.getElementById('power-copy').textContent = 'The shared machine stayed powered while this page attached.';
+    document.querySelector('#batboard .silk:nth-of-type(2)')?.replaceChildren(document.createTextNode('REV A · LIVE'));
+    selectComponent(selectedId);
+  }
+  machine.on('CPU_STATE_CHANGED', () => {
+    highlightActivity(machine);
+    selectComponent(selectedId);
+  });
+});
+bindDashboard(document.getElementById('perf-dash'));
 
 export { COMPONENTS };

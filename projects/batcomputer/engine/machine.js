@@ -12,6 +12,8 @@ import { Batvault } from './storage.js';
 import { BatVision } from './gpu.js';
 import { Component } from './component.js';
 import { buildFirmware } from './firmware.js';
+import { createOsState, serviceOs, noteGuestExit } from './gotham.js';
+import { componentById, connectionsFor, manifest } from './manifest.js';
 
 class SystemControl extends Component {
   constructor(machine) {
@@ -63,6 +65,7 @@ export class Machine {
     this.fault = null;
     this.firmware = null;
     this.cycleBudget = 0;
+    this.os = createOsState();
     this.wire();
   }
 
@@ -89,6 +92,7 @@ export class Machine {
     this.memory.reset();
     this.powered = false;
     this.fault = null;
+    this.os = createOsState();
   }
 
   installFirmware(diskImage) {
@@ -97,12 +101,12 @@ export class Machine {
     if (diskImage) this.storage.disk.set(diskImage.subarray(0, this.storage.disk.length));
     else {
       this.storage.fs.format();
-      this.storage.disk.set(this.firmware.bootSector, 0);
-      this.storage.disk.set(this.firmware.kernelImage, 512);
       const readme = new TextEncoder().encode('BATCOMPUTER guest volume\n');
       this.storage.fs.create('README', 1, readme);
       this.storage.fs.create('KERNEL', 1, this.firmware.kernel.bytes);
     }
+    this.storage.disk.set(this.firmware.bootSector, 0);
+    this.storage.disk.set(this.firmware.kernelImage, 512);
     this.cpu.setLineMap([
       ...this.firmware.bios.lineMap,
       ...this.firmware.boot.lineMap,
@@ -113,6 +117,7 @@ export class Machine {
   powerOn({ diskImage } = {}) {
     this.resetDevices();
     this.installFirmware(diskImage);
+    this.os = createOsState();
     this.powered = true;
     this.cpu.boot(0, 0x00010f000);
     this.bus.status = STATUS.ACTIVE;
@@ -124,12 +129,15 @@ export class Machine {
     this.bus.cycle = this.cpu.cycles;
     try {
       const entry = this.cpu.step();
-      if (this.ram.read(0x00038104) === 1) {
+      const exitAt = 0x00038104 - 0x00010000;
+      if (this.ram.data[exitAt] === 1) {
         this.cpu.sp = 0x00010f000;
         this.cpu.mode = 'supervisor';
         this.cpu.flags |= FLAG.S;
-        this.ram.write(0x00038104, 0);
+        this.ram.data[exitAt] = 0;
+        noteGuestExit(this);
       }
+      serviceOs(this);
       this.dma.tick();
       if (this.system.stage >= 3) {
         this.timer.tick(this.cpu.cycles);
@@ -162,7 +170,12 @@ export class Machine {
       this.step();
       n += 1;
     }
-    return { steps: n, stage: this.system.stage, fault: this.fault };
+    const presented = this.gpu.frame;
+    while (n < limit && this.powered && !this.cpu.halted && this.gpu.frame === presented) {
+      this.step();
+      n += 1;
+    }
+    return { steps: n, stage: this.system.stage, fault: this.fault, frame: this.gpu.frame };
   }
 
   key(code) {
@@ -192,14 +205,159 @@ export class Machine {
 
   snapshot() {
     return {
+      version: 2,
       powered: this.powered,
+      fault: this.fault,
       stage: this.system.stage,
-      cpu: this.cpu.inspect(),
-      ram: Array.from(this.ram.data),
-      disk: Array.from(this.storage.disk),
-      front: Array.from(this.gpu.front),
-      back: Array.from(this.gpu.back)
+      cpu: {
+        pc: this.cpu.pc,
+        sp: this.cpu.sp,
+        ir: this.cpu.ir,
+        flags: this.cpu.flags,
+        mode: this.cpu.mode,
+        halted: this.cpu.halted,
+        cycles: this.cpu.cycles,
+        retired: this.cpu.retired,
+        registers: Array.from(this.cpu.gpr),
+        breakpoints: [...this.cpu.breakpoints],
+        watchpoints: [...this.cpu.watchpoints],
+        irqPending: this.cpu.irqPending,
+        userBudget: this.cpu.userBudget
+      },
+      ram: this.ram.data.slice(),
+      rom: this.rom.data.slice(),
+      disk: this.storage.disk.slice(),
+      front: this.gpu.front.slice(),
+      back: this.gpu.back.slice(),
+      vram: this.gpu.vram.slice(),
+      gpu: {
+        frame: this.gpu.frame,
+        queue: this.gpu.queue.slice(),
+        lastCommand: this.gpu.lastCommand,
+        generation: this.gpu.generation
+      },
+      devices: {
+        irq: { pending: this.irq.pending, mask: this.irq.mask, queue: this.irq.queue.slice() },
+        dma: { jobs: this.dma.jobs.slice(), src: this.dma.src || 0, dst: this.dma.dst || 0, len: this.dma.len || 0 },
+        timer: { ticks: this.timer.ticks, period: this.timer.period, enabled: this.timer.enabled },
+        keyboard: { buffer: this.keyboard.buffer.slice() },
+        mouse: { x: this.mouse.x, y: this.mouse.y, buttons: this.mouse.buttons },
+        audio: { queue: this.audio.queue.slice() },
+        network: { tx: this.network.tx.slice(), rx: this.network.rx.slice() },
+        power: {
+          load: this.power.load,
+          gpuLoad: this.power.gpuLoad,
+          cooler: this.power.cooler,
+          temperature: this.power.temperature,
+          throttled: this.power.throttled
+        },
+        memory: { completed: this.memory.completed, errors: this.memory.errors, queue: this.memory.queue.slice() },
+        storage: { lba: this.storage.lba, count: this.storage.count, buffer: this.storage.buffer, activity: this.storage.activity.slice() }
+      },
+      os: {
+        ...this.os,
+        handles: { ...this.os.handles }
+      },
+      bus: { transactions: this.bus.transactions, cycle: this.bus.cycle }
     };
+  }
+
+  restore(snap) {
+    if (!snap) return;
+    if (!this.firmware) this.installFirmware(snap.disk);
+    this.powered = !!snap.powered;
+    this.fault = snap.fault || null;
+    this.system.stage = snap.stage || 0;
+    if (snap.ram) this.ram.data.set(snap.ram);
+    if (snap.rom) this.rom.data.set(snap.rom);
+    if (snap.disk) this.storage.disk.set(snap.disk);
+    if (snap.front) this.gpu.front.set(snap.front);
+    if (snap.back) this.gpu.back.set(snap.back);
+    if (snap.vram) this.gpu.vram.set(snap.vram);
+    if (snap.gpu) {
+      this.gpu.frame = snap.gpu.frame || 0;
+      this.gpu.queue = snap.gpu.queue ? snap.gpu.queue.slice() : [];
+      this.gpu.lastCommand = snap.gpu.lastCommand || null;
+      this.gpu.generation = snap.gpu.generation || 0;
+    }
+    if (snap.cpu) {
+      this.cpu.pc = snap.cpu.pc >>> 0;
+      this.cpu.sp = snap.cpu.sp >>> 0;
+      this.cpu.ir = snap.cpu.ir >>> 0;
+      this.cpu.flags = snap.cpu.flags >>> 0;
+      this.cpu.mode = snap.cpu.mode || 'supervisor';
+      this.cpu.halted = !!snap.cpu.halted;
+      this.cpu.cycles = snap.cpu.cycles || 0;
+      this.cpu.retired = snap.cpu.retired || 0;
+      this.cpu.irqPending = snap.cpu.irqPending ?? null;
+      this.cpu.userBudget = snap.cpu.userBudget || 0;
+      if (snap.cpu.registers) this.cpu.gpr.set(snap.cpu.registers);
+      this.cpu.breakpoints = new Set(snap.cpu.breakpoints || []);
+      this.cpu.watchpoints = new Set(snap.cpu.watchpoints || []);
+    }
+    const devices = snap.devices || {};
+    if (devices.irq) {
+      this.irq.pending = devices.irq.pending || 0;
+      this.irq.mask = devices.irq.mask || 0;
+      this.irq.queue = devices.irq.queue ? devices.irq.queue.slice() : [];
+    }
+    if (devices.dma) {
+      this.dma.jobs = devices.dma.jobs ? devices.dma.jobs.slice() : [];
+      this.dma.src = devices.dma.src || 0;
+      this.dma.dst = devices.dma.dst || 0;
+      this.dma.len = devices.dma.len || 0;
+    }
+    if (devices.timer) {
+      this.timer.ticks = devices.timer.ticks || 0;
+      this.timer.period = devices.timer.period || 100;
+      this.timer.enabled = devices.timer.enabled !== false;
+    }
+    if (devices.keyboard) this.keyboard.buffer = devices.keyboard.buffer ? devices.keyboard.buffer.slice() : [];
+    if (devices.mouse) {
+      this.mouse.x = devices.mouse.x || 0;
+      this.mouse.y = devices.mouse.y || 0;
+      this.mouse.buttons = devices.mouse.buttons || 0;
+    }
+    if (devices.audio) this.audio.queue = devices.audio.queue ? devices.audio.queue.slice() : [];
+    if (devices.network) {
+      this.network.tx = devices.network.tx ? devices.network.tx.slice() : [];
+      this.network.rx = devices.network.rx ? devices.network.rx.slice() : [];
+    }
+    if (devices.power) {
+      this.power.load = devices.power.load || 0;
+      this.power.gpuLoad = devices.power.gpuLoad || 0;
+      this.power.cooler = devices.power.cooler ?? 0.6;
+      this.power.temperature = devices.power.temperature ?? 32;
+      this.power.throttled = !!devices.power.throttled;
+    }
+    if (devices.memory) {
+      this.memory.completed = devices.memory.completed || 0;
+      this.memory.errors = devices.memory.errors || 0;
+      this.memory.queue = devices.memory.queue ? devices.memory.queue.slice() : [];
+    }
+    if (devices.storage) {
+      this.storage.lba = devices.storage.lba || 0;
+      this.storage.count = devices.storage.count || 1;
+      this.storage.buffer = devices.storage.buffer || 0;
+      this.storage.activity = devices.storage.activity ? devices.storage.activity.slice() : [];
+    }
+    if (snap.os) this.os = { ...createOsState(), ...snap.os, handles: { ...(snap.os.handles || {}) } };
+    if (snap.bus) {
+      this.bus.transactions = snap.bus.transactions || 0;
+      this.bus.cycle = snap.bus.cycle || 0;
+    }
+    this.gpu.markDirty(0, 0, this.gpu.width, this.gpu.height);
+  }
+
+  inspectMemory(addr, length = 64) {
+    const start = addr >>> 0;
+    const bytes = new Uint8Array(length);
+    for (let i = 0; i < length; i += 1) {
+      const at = start + i;
+      if (at >= 0x10000 && at < 0x110000) bytes[i] = this.ram.data[at - 0x10000];
+      else if (at < 0x10000) bytes[i] = this.rom.data[at] || 0;
+    }
+    return { addr: start, bytes };
   }
 
   inspect() {
@@ -219,8 +377,61 @@ export class Machine {
       network: this.network.inspect(),
       timer: this.timer.inspect(),
       irq: this.irq.inspect(),
-      dma: this.dma.inspect()
+      dma: this.dma.inspect(),
+      os: this.os
     };
+  }
+
+  inspectComponent(id) {
+    const aliases = { ssd: 'batvault', motherboard: 'batboard', 'system-bus': 'batboard' };
+    id = aliases[id] || id;
+    const definition = componentById(id);
+    const last = this.bus.recent(1)[0] || null;
+    const liveMap = {
+      cpu: () => this.cpu.inspect(),
+      gpu: () => this.gpu.inspect(),
+      ram: () => this.ram.inspect(),
+      rom: () => this.rom.inspect(),
+      batvault: () => ({ ...this.storage.inspect(), files: this.storage.fs.entries() }),
+      vram: () => ({ id: 'vram', name: 'BAT-VRAM', size: this.gpu.vram.length, frame: this.gpu.frame, lastCommand: this.gpu.lastCommand }),
+      framebuffer: () => ({ id: 'framebuffer', width: this.gpu.width, height: this.gpu.height, frame: this.gpu.frame, bytes: this.gpu.front.length }),
+      'memory-controller': () => this.memory.inspect(),
+      dma: () => this.dma.inspect(),
+      irq: () => this.irq.inspect(),
+      batboard: () => ({ ...this.bus.inspect(), recent: this.bus.recent(24) }),
+      'address-bus': () => ({ id: 'address-bus', lastAddr: last?.addr ?? null, lastDest: last?.dest ?? null, lastSource: last?.source ?? null }),
+      'data-bus': () => ({ id: 'data-bus', lastPayload: last?.payload ?? null, lastResult: last?.result ?? null, lastSize: last?.size ?? null }),
+      'control-bus': () => ({ id: 'control-bus', lastOp: last?.op ?? null, lastSource: last?.source ?? null, lastDest: last?.dest ?? null }),
+      clock: () => ({ id: 'clock', cycles: this.cpu.cycles, retired: this.cpu.retired, unit: 'instruction-step' }),
+      'bus-controller': () => ({ ...this.bus.inspect(), routes: this.bus.routes.map((route) => route.device.id) }),
+      monitor: () => ({ id: 'monitor', width: this.gpu.width, height: this.gpu.height, frame: this.gpu.frame }),
+      'display-controller': () => ({ id: 'display-controller', width: this.gpu.width, height: this.gpu.height, frame: this.gpu.frame, source: 'BAT-VISION front buffer' }),
+      keyboard: () => this.keyboard.inspect(),
+      mouse: () => this.mouse.inspect(),
+      audio: () => this.audio.inspect(),
+      network: () => this.network.inspect(),
+      'storage-controller': () => ({ id: 'storage-controller', lba: this.storage.lba, count: this.storage.count, buffer: this.storage.buffer, busy: this.storage.busy, activity: this.storage.activity.slice(-8) }),
+      timer: () => this.timer.inspect(),
+      power: () => this.power.inspect(),
+      cooling: () => this.power.inspect(),
+      fan: () => ({ id: 'fan', cooler: this.power.cooler, source: 'PowerThermal.cooler', simulated: true }),
+      thermal: () => this.power.inspect(),
+      system: () => ({ ...this.system.inspect(), stage: this.system.stage, cycles: this.cpu.cycles })
+    };
+    const live = (liveMap[id] || liveMap.system)();
+    return {
+      definition,
+      connections: connectionsFor(id),
+      live,
+      powered: this.powered,
+      fault: this.fault,
+      lastTransaction: last,
+      os: this.os
+    };
+  }
+
+  hardwareManifest() {
+    return manifest();
   }
 }
 

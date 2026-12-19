@@ -19,10 +19,12 @@ export const NAV = [
   { id: 'silicon', title: 'Silicon', href: `${HUB}silicon/` },
   { id: 'thermal', title: 'Thermal', href: `${HUB}thermal/` },
   { id: 'os', title: 'GOTHAM OS', href: `${HUB}os/` },
+  { id: 'language', title: 'BATScript', href: `${HUB}language/` },
   { id: 'monitor', title: 'BATMONITOR', href: `${HUB}monitor/` },
   { id: 'studio', title: 'WAYNE LABS', href: `${HUB}studio/` },
   { id: 'simulator', title: 'Simulator', href: `${HUB}simulator/` },
-  { id: 'debugger', title: 'BATDEBUG', href: `${HUB}debugger/` }
+  { id: 'debugger', title: 'BATDEBUG', href: `${HUB}debugger/` },
+  { id: 'performance', title: 'Performance', href: `${HUB}performance/` }
 ];
 
 export const COMPONENTS = [
@@ -66,7 +68,7 @@ export const COMPONENTS = [
     purpose: 'ROM stores firmware that starts the machine before an operating system is loaded.',
     technical: 'On reset, the CPU begins executing from a fixed firmware address. Firmware tests hardware, finds a boot device, and transfers control to a bootloader.',
     engineering: 'WAYNE BIOS lives in 64 KB of virtual ROM and executes as WAYNE-32 instructions.',
-    href: `${HUB}hardware/`,
+    href: `${HUB}component/?id=rom`,
     exhibit: `${CPU}computer/`,
     exhibitLabel: 'Open the complete-computer teaching diagram'
   },
@@ -87,7 +89,7 @@ export const COMPONENTS = [
     wayne: 'BATBOARD',
     purpose: 'The motherboard is the board that connects every major component.',
     technical: 'Power, clocks, addresses, data, and control signals travel across shared traces so devices can cooperate.',
-    engineering: 'BATBOARD will be the internal transaction fabric for the virtual machine. The drawing on this page is an architectural map, not a live bus yet.',
+    engineering: 'BATBOARD is the internal transaction fabric. Every CPU, DMA, and device access is a bus transaction.',
     href: `${HUB}motherboard/`,
     exhibit: `${CPU}computer/`,
     exhibitLabel: 'Open the complete-computer teaching diagram'
@@ -109,7 +111,7 @@ export const COMPONENTS = [
     wayne: 'BATBOARD buses',
     purpose: 'The system bus carries addresses, data, and control signals between components.',
     technical: 'The address bus selects a target. The data bus carries the payload. The control bus says whether the operation is a read, write, interrupt, or other transaction.',
-    engineering: 'BATBOARD will record every transaction with source, destination, address, payload, cycle, and result. Live bus tracing begins with the hardware foundation milestone.',
+    engineering: 'BATBOARD records transactions with source, destination, address, payload, cycle, and result. History is a bounded ring.',
     href: `${HUB}motherboard/`,
     exhibit: `${CPU}computer/`,
     exhibitLabel: 'Open the complete-computer teaching diagram'
@@ -131,7 +133,7 @@ export const COMPONENTS = [
     wayne: 'BATMONITOR',
     purpose: 'The monitor is the output device that shows the pixels produced by the machine.',
     technical: 'A display does not invent the image. It presents a framebuffer: a grid of colour values with a width, height, and refresh rate.',
-    engineering: 'BATMONITOR will inspect the virtual framebuffer pixel by pixel. The monitor page is reserved; the live pixel display arrives with BAT-VISION.',
+    engineering: 'BATMONITOR presents the BAT-VISION framebuffer. The architecture drawing names every block that feeds it.',
     href: `${HUB}monitor/`,
     exhibit: `${CPU}gpu/`,
     exhibitLabel: 'Open the existing GPU lab'
@@ -143,7 +145,7 @@ export const COMPONENTS = [
     purpose: 'The keyboard reports key presses to the machine.',
     technical: 'A controller stores scan events in a buffer and raises an interrupt so software can read them.',
     engineering: 'Visitor keystrokes enter only through this virtual device. Guest programs do not read the browser page directly.',
-    href: `${HUB}hardware/`,
+    href: `${HUB}component/?id=keyboard`,
     exhibit: `${CPU}computer/`,
     exhibitLabel: 'Open the complete-computer teaching diagram'
   },
@@ -154,7 +156,7 @@ export const COMPONENTS = [
     purpose: 'The mouse reports pointer position and button state.',
     technical: 'Movement and clicks become device events. The operating system reads those events and updates the pointer.',
     engineering: 'The mouse controller feeds GOTHAM OS with position and button state.',
-    href: `${HUB}hardware/`,
+    href: `${HUB}component/?id=mouse`,
     exhibit: `${CPU}computer/`,
     exhibitLabel: 'Open the complete-computer teaching diagram'
   },
@@ -187,7 +189,7 @@ export const COMPONENTS = [
     purpose: 'The power controller brings rails up and reports estimated consumption.',
     technical: 'Digital parts draw more power when they switch more often. Firmware sequences reset so devices start in a known order.',
     engineering: 'BATCOMPUTER uses a deterministic educational power model. Values are simulated.',
-    href: `${HUB}thermal/`,
+    href: `${HUB}component/?id=power`,
     exhibit: `${CPU}thermal/`,
     exhibitLabel: 'Open the existing thermal lab'
   },
@@ -201,6 +203,61 @@ export const COMPONENTS = [
     href: `${HUB}thermal/`,
     exhibit: `${CPU}thermal/`,
     exhibitLabel: 'Open the existing thermal lab'
+  },
+  {
+    id: 'timer',
+    name: 'Timer',
+    wayne: 'System timer',
+    purpose: 'The timer counts machine steps and raises interrupt 0.',
+    technical: 'A period register selects how often the timer fires. The kernel handler increments a tick counter in RAM.',
+    engineering: 'The timer is memory-mapped at 0x00F03000 and starts after GOTHAM OS reaches stage 3.',
+    href: `${HUB}component/?id=timer`,
+    exhibit: `${HUB}os/`,
+    exhibitLabel: 'Open the GOTHAM OS manual'
+  },
+  {
+    id: 'irq',
+    name: 'Interrupt controller',
+    wayne: 'IRQ controller',
+    purpose: 'The interrupt controller collects device requests and delivers them to WAYNE-32.',
+    technical: 'Pending and mask registers live at 0x00F07000. BIOS stubs dispatch vectors 0 through 5.',
+    engineering: 'GOTHAM OS installs kernel handlers at 0x00010100. User mode sees interrupts only when the interrupt flag allows them.',
+    href: `${HUB}component/?id=irq`,
+    exhibit: `${HUB}os/`,
+    exhibitLabel: 'Open the GOTHAM OS manual'
+  },
+  {
+    id: 'dma',
+    name: 'DMA controller',
+    wayne: 'DMA',
+    purpose: 'DMA copies blocks of bytes without a CPU instruction per byte.',
+    technical: 'A job names a source address, destination address, and length. The controller moves up to 64 bytes per machine step.',
+    engineering: 'WAYNE BIOS uses DMA to copy the boot sector from the scratch buffer to 0x00020000.',
+    href: `${HUB}component/?id=dma`,
+    exhibit: `${HUB}motherboard/`,
+    exhibitLabel: 'Open the motherboard laboratory'
+  },
+  {
+    id: 'vram',
+    name: 'Graphics memory',
+    wayne: 'BAT-VRAM',
+    purpose: 'VRAM holds the colour values that BAT-VISION is drawing.',
+    technical: 'The back buffer is the drawing surface. PRESENT copies it to the front buffer that the monitor scans.',
+    engineering: 'BAT-VRAM is 512 KB. The installed desktop is 320×200 RGBA.',
+    href: `${HUB}component/?id=vram`,
+    exhibit: `${HUB}monitor/`,
+    exhibitLabel: 'Open BATMONITOR'
+  },
+  {
+    id: 'system',
+    name: 'System control',
+    wayne: 'Boot stage register',
+    purpose: 'System control records the boot stage and enables interrupts.',
+    technical: 'Offset 0 stores the stage. Offset 4 sets the interrupt flag. Offset 8 reads CPU cycles.',
+    engineering: 'BIOS, the bootloader, and the kernel write stages 1 through 4 here.',
+    href: `${HUB}component/?id=system`,
+    exhibit: `${HUB}architecture/`,
+    exhibitLabel: 'Open the architecture drawing'
   }
 ];
 
@@ -211,7 +268,7 @@ export const LABS = [
     href: `${HUB}architecture/`,
     status: 'overview',
     milestone: 1,
-    summary: 'Map of the planned BATCOMPUTER machine and the CPU exhibits that already run.',
+    summary: 'Complete drawing of hardware, firmware, GOTHAM OS, BATScript, memory, and device registers.',
     exhibit: CPU
   },
   {
@@ -220,7 +277,7 @@ export const LABS = [
     href: `${HUB}hardware/`,
     status: 'overview',
     milestone: 1,
-    summary: 'Every planned board component, with its purpose and current offline state.',
+    summary: 'Every BATBOARD component, with its purpose and laboratory link.',
     exhibit: `${CPU}computer/`
   },
   {
@@ -328,7 +385,7 @@ export const LABS = [
     href: `${HUB}os/`,
     status: 'live',
     milestone: 5,
-    summary: 'Bootloader, kernel, drivers, and system calls executing on WAYNE-32.',
+    summary: 'Boot stages, kernel memory, interrupts, system calls, desktop, and shell.',
     exhibit: `${CPU}computer/`
   },
   {
@@ -346,7 +403,7 @@ export const LABS = [
     href: `${HUB}studio/`,
     status: 'live',
     milestone: 7,
-    summary: 'BATScript editor, compiler, and program execution on BATCOMPUTER.',
+    summary: 'BATScript editor, compiler, and program execution. The language manual is separate.',
     exhibit: `${CPU}code-to-silicon/`
   },
   {
@@ -357,6 +414,15 @@ export const LABS = [
     milestone: 8,
     summary: 'Live architecture, signal, and component views of the running machine.',
     exhibit: CPU
+  },
+  {
+    id: 'language',
+    title: 'BATScript manual',
+    href: `${HUB}language/`,
+    status: 'live',
+    milestone: 7,
+    summary: 'Syntax, values, statements, operators, functions, builtins, and compilation to WAYNE-32.',
+    exhibit: `${HUB}studio/`
   },
   {
     id: 'debugger',

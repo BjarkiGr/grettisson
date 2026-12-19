@@ -1,0 +1,15 @@
+{
+  "label": "after-engine",
+  "at": "2026-12-19T17:56:59.424Z",
+  "host": "node",
+  "results": [
+    { "name": "arithmetic-1e6", "ms": 100.26, "instructions": 2000000, "ips": 19948135, "ramReads": 2000000, "transactions": 2000000, "halted": false },
+    { "name": "memory-rw", "ms": 23.61, "instructions": 300006, "ramReads": 350006, "ramWrites": 50000, "transactions": 400006, "ips": 12706734, "tps": 16942228 },
+    { "name": "bus-transactions", "ms": 15.62, "transactions": 400000, "history": 4000, "tps": 25608195 },
+    { "name": "matrix-mul", "ms": 1.83, "instructions": 10597, "ips": 5790710, "halted": true, "sample": 9 },
+    { "name": "framebuffer-draw", "ms": 7.65, "clearMs": 2.13, "rectMs": 5.16, "presentMs": 0.04, "pixelLog": 0, "frame": 1 },
+    { "name": "gotham-boot-and-run", "ms": 57.99, "bootMs": 12.06, "bootSteps": 325, "stage": 4, "runMs": 45.07, "runInstructions": 50000, "runIps": 1109304, "frame": 160, "history": 4000, "fault": null },
+    { "name": "guest-process", "ms": 70.8, "instructions": 80000, "ips": 1129944, "console": "200\n", "fault": null },
+    { "name": "save-load", "ms": 4.63, "saveMs": 1.12, "loadMs": 0.45, "ramBytes": 1048576, "diskBytes": 8388608 }
+  ]
+}

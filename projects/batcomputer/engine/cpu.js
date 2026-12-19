@@ -23,6 +23,7 @@ export class Wayne32 extends Component {
     this.watchpoints = new Set();
     this.trace = [];
     this.maxTrace = 2000;
+    this.traceEnabled = false;
     this.irqPending = null;
     this.kernelBase = 0x00010000;
     this.userBase = 0x00040000;
@@ -162,6 +163,7 @@ export class Wayne32 extends Component {
     this.execute(insn);
     this.cycles += 1;
     this.retired += 1;
+    if (!this.traceEnabled) return { cycle: this.cycles, pc, word };
     const line = this.lineMap.find((row) => pc >= row.start && pc < row.end);
     this.currentLine = line || null;
     const entry = {
@@ -367,7 +369,10 @@ export class Wayne32 extends Component {
       retired: this.retired,
       registers: Array.from(this.gpr),
       current: this.trace[this.trace.length - 1] || null,
-      line: this.currentLine
+      line: this.currentLine,
+      breakpoints: [...this.breakpoints],
+      watchpoints: [...this.watchpoints],
+      irqPending: this.irqPending
     };
   }
 }

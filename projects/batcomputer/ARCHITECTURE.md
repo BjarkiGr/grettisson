@@ -78,6 +78,15 @@ Each former CPU page has a stub at the old path. The stub sets a canonical URL, 
 
 POWER ON executes that firmware. The desktop pixels come from GPU commands issued by the kernel. Guest BATScript reaches the console and GPU through system calls.
 
+Visitor documentation:
+
+- `/projects/batcomputer/architecture/` is the complete component drawing, software stack, memory map, and MMIO table.
+- `/projects/batcomputer/os/` is the GOTHAM OS manual: boot stages, kernel memory, interrupts, system calls, desktop, and shell.
+- `/projects/batcomputer/language/` is the BATScript manual: syntax, values, statements, operators, functions, builtins, and compilation.
+- `GOTHAM.md` and `BATSCRIPT.md` are the same manuals in the repository.
+
+The browser edition runs that engine in a Web Worker. The UI sends `POWER_ON`, `PAUSE`, `STEP`, `SAVE_STATE`, and inspection commands, and receives batched state and framebuffer events. See `PERFORMANCE.md` for the measured audit.
+
 Power and thermal numbers are labelled simulated. The network adapter does not open the public internet.
 
 ## Milestone 1 test results

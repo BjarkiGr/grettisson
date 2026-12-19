@@ -151,6 +151,10 @@ export class Timer extends Component {
     if (off === 4) this.period = Math.max(1, value >>> 0);
     if (off === 8) this.enabled = value !== 0;
   }
+
+  inspect() {
+    return { ...super.inspect(), ticks: this.ticks, period: this.period, enabled: this.enabled };
+  }
 }
 
 export class Keyboard extends Component {
@@ -219,6 +223,10 @@ export class Mouse extends Component {
   }
 
   write() {}
+
+  inspect() {
+    return { ...super.inspect(), x: this.x, y: this.y, buttons: this.buttons };
+  }
 }
 
 export class AudioDevice extends Component {

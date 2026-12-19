@@ -23,7 +23,7 @@ if (page === 'hardware') {
       <h2>${component.name}</h2>
       <p>${component.purpose}</p>
       <p class="muted">${component.engineering}</p>
-      <p><strong>State:</strong> Offline · virtual machine not installed</p>
+      <p><strong>State:</strong> Installed · inspect live state after POWER ON</p>
       <p><a href="${component.href}">Open laboratory</a>${component.exhibit ? ` · <a href="${component.exhibit}">${component.exhibitLabel}</a>` : ''}</p>
     </article>
   `).join('');

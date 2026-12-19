@@ -1,102 +1,148 @@
-import { createMachine } from '../engine/machine.js';
-import { loadState, saveState } from '../engine/persist.js';
-import { FB_WIDTH, FB_HEIGHT } from '../engine/constants.js';
+import { getClient, EVT } from './client.js';
+import { createPresenter } from './present.js';
 
-let machine = null;
-let running = false;
 let audioCtx = null;
 let lastTone = 0;
 
 export async function getMachine() {
-  if (machine) return machine;
-  machine = createMachine();
-  const disk = await loadState('disk');
-  if (disk && disk.length) machine.powerOn({ diskImage: Uint8Array.from(disk) });
-  return machine;
+  const client = getClient();
+  await client.ready;
+  return client;
 }
 
 export function currentMachine() {
-  return machine;
+  return getClient();
 }
 
 export async function powerOn() {
-  const current = await getMachine();
-  if (!current.powered) {
-    const disk = await loadState('disk');
-    current.powerOn(disk && disk.length ? { diskImage: Uint8Array.from(disk) } : {});
-  }
-  startLoop();
+  const client = getClient();
+  await client.ready;
+  if (!client.state.powered) await client.powerOn();
+  else await client.resume();
   ensureAudio();
-  return current;
-}
-
-export function startLoop() {
-  if (running) return;
-  running = true;
-  const tick = () => {
-    if (!running || !machine || !machine.powered) {
-      running = false;
-      return;
-    }
-    machine.run(machine.cpu.halted ? 0 : 2500);
-    playQueuedTones();
-    requestAnimationFrame(tick);
-  };
-  requestAnimationFrame(tick);
+  return client;
 }
 
 export async function persistMachine() {
-  if (!machine) return;
-  await saveState('disk', Array.from(machine.storage.disk));
-}
-
-export function present(canvas) {
-  if (!canvas || !machine) return;
-  const ctx = canvas.getContext('2d');
-  const image = ctx.createImageData(FB_WIDTH, FB_HEIGHT);
-  image.data.set(machine.gpu.front);
-  ctx.putImageData(image, 0, 0);
+  const client = getClient();
+  await client.ready;
+  if (client.state.powered) await client.save();
 }
 
 export function bindMonitor(canvas) {
   if (!canvas) return;
-  canvas.width = FB_WIDTH;
-  canvas.height = FB_HEIGHT;
+  const client = getClient();
+  let presenter = null;
+  createPresenter(canvas).then((created) => {
+    presenter = created;
+    client.backend = created.backend;
+  });
   canvas.tabIndex = 0;
   const point = (event) => {
     const rect = canvas.getBoundingClientRect();
-    const x = Math.floor((event.clientX - rect.left) * FB_WIDTH / rect.width);
-    const y = Math.floor((event.clientY - rect.top) * FB_HEIGHT / rect.height);
+    const x = Math.floor((event.clientX - rect.left) * client.frameWidth / rect.width);
+    const y = Math.floor((event.clientY - rect.top) * client.frameHeight / rect.height);
     return { x, y };
   };
   canvas.addEventListener('pointermove', (event) => {
-    if (!machine?.powered) return;
+    if (!client.state.powered) return;
     const { x, y } = point(event);
-    machine.pointer(x, y, event.buttons & 1);
+    client.pointer(x, y, event.buttons & 1);
   });
   canvas.addEventListener('pointerdown', (event) => {
-    if (!machine?.powered) return;
+    if (!client.state.powered) return;
     canvas.focus();
     const { x, y } = point(event);
-    machine.pointer(x, y, 1);
+    client.pointer(x, y, 1);
   });
   canvas.addEventListener('pointerup', (event) => {
-    if (!machine?.powered) return;
+    if (!client.state.powered) return;
     const { x, y } = point(event);
-    machine.pointer(x, y, 0);
+    client.pointer(x, y, 0);
   });
   canvas.addEventListener('keydown', (event) => {
-    if (!machine?.powered) return;
+    if (!client.state.powered) return;
     const code = event.key === 'Enter' ? 13 : event.key === 'Backspace' ? 8 : event.key.length === 1 ? event.key.toUpperCase().charCodeAt(0) : 0;
     if (!code) return;
     event.preventDefault();
-    machine.key(code);
+    client.key(code);
   });
+
+  let fpsStamp = performance.now();
+  let fpsCount = 0;
+  let paintedSerial = -1;
   const draw = () => {
-    present(canvas);
+    if (presenter && client.frame && client.frameSerial !== paintedSerial) {
+      const start = performance.now();
+      const region = paintedSerial < 0
+        ? { x: 0, y: 0, w: client.frameWidth, h: client.frameHeight }
+        : client.dirty;
+      try {
+        presenter.present(client.frame, client.frameWidth, client.frameHeight, region);
+      } catch {
+        presenter = createCanvasPresenterSafe(canvas);
+        client.backend = presenter.backend;
+        presenter.present(client.frame, client.frameWidth, client.frameHeight, region);
+      }
+      client.presentMs = performance.now() - start;
+      client.presentedSerial = client.frameSerial;
+      paintedSerial = client.frameSerial;
+      client.uiFrames += 1;
+      fpsCount += 1;
+      const now = performance.now();
+      if (now - fpsStamp >= 500) {
+        client.uiFps = Math.round((fpsCount * 1000) / (now - fpsStamp));
+        fpsCount = 0;
+        fpsStamp = now;
+      }
+    }
     requestAnimationFrame(draw);
   };
   requestAnimationFrame(draw);
+}
+
+function createCanvasPresenterSafe(canvas) {
+  let ctx = null;
+  try { ctx = canvas.getContext('2d'); } catch { ctx = null; }
+  let image = null;
+  return {
+    backend: ctx ? 'Canvas2D' : 'none',
+    present(pixels, width, height) {
+      if (!ctx) return;
+      if (canvas.width !== width || canvas.height !== height || !image) {
+        canvas.width = width;
+        canvas.height = height;
+        image = ctx.createImageData(width, height);
+      }
+      image.data.set(pixels);
+      ctx.putImageData(image, 0, 0);
+    }
+  };
+}
+
+export function bindDashboard(root) {
+  if (!root) return;
+  const client = getClient();
+  const render = () => {
+    const virtual = client.telemetry.virtual || {};
+    const host = client.telemetry.host || {};
+    root.innerHTML = `
+      <div class="state-grid">
+        <div><dt>Virtual instructions/s</dt><dd>${virtual.instructionsPerSecond || 0}</dd></div>
+        <div><dt>Simulated cycles</dt><dd>${virtual.cycles || 0}</dd></div>
+        <div><dt>Host worker time</dt><dd>${host.workerBusyMs || 0} ms</dd></div>
+        <div><dt>UI present time</dt><dd>${client.presentMs.toFixed(2)} ms</dd></div>
+        <div><dt>UI frame rate</dt><dd>${client.uiFps || 0}</dd></div>
+        <div><dt>Transactions/s</dt><dd>${virtual.transactionsPerSecond || 0}</dd></div>
+        <div><dt>Worker queue</dt><dd>${host.queueDepth || 0}</dd></div>
+        <div><dt>Framebuffer bytes</dt><dd>${client.frameBytes || 0}</dd></div>
+        <div><dt>Renderer</dt><dd>${client.backend}</dd></div>
+        <div><dt>Preset</dt><dd>${host.preset || 'NORMAL'}</dd></div>
+      </div>
+    `;
+  };
+  client.on(EVT.TELEMETRY, render);
+  render();
 }
 
 function ensureAudio() {
@@ -104,20 +150,12 @@ function ensureAudio() {
   audioCtx?.resume?.();
 }
 
-function playQueuedTones() {
-  if (!audioCtx || !machine) return;
-  const tone = machine.audio.queue[machine.audio.queue.length - 1];
-  if (!tone || tone.cycle === lastTone) return;
-  lastTone = tone.cycle;
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
-  osc.type = tone.waveform || 'square';
-  osc.frequency.value = tone.frequency || 440;
-  gain.gain.value = tone.volume || 0.05;
-  osc.connect(gain);
-  gain.connect(audioCtx.destination);
-  osc.start();
-  osc.stop(audioCtx.currentTime + (tone.duration || 80) / 1000);
+if (typeof document !== 'undefined') {
+  window.addEventListener('pagehide', () => { persistMachine(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) persistMachine();
+  });
+  setInterval(() => { persistMachine(); }, 2000);
 }
 
-window.addEventListener('pagehide', () => { persistMachine(); });
+export { lastTone };

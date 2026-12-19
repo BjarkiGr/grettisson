@@ -54,26 +54,38 @@ wait_dma:
 bios_fail:
   HALT
 irq0:
+  PUSH r13
+  PUSH r14
   LI r13, 0x00010100
   LOAD r14, r13, 0
   JR r14
 irq1:
+  PUSH r13
+  PUSH r14
   LI r13, 0x00010104
   LOAD r14, r13, 0
   JR r14
 irq2:
+  PUSH r13
+  PUSH r14
   LI r13, 0x00010108
   LOAD r14, r13, 0
   JR r14
 irq3:
+  PUSH r13
+  PUSH r14
   LI r13, 0x0001010c
   LOAD r14, r13, 0
   JR r14
 irq4:
+  PUSH r13
+  PUSH r14
   LI r13, 0x00010110
   LOAD r14, r13, 0
   JR r14
 irq5:
+  PUSH r13
+  PUSH r14
   LI r13, 0x00010114
   LOAD r14, r13, 0
   JR r14
@@ -185,6 +197,16 @@ poll_end:
   RET
 
 on_key:
+  LI r1, 0x00038230
+  LOAD r2, r1, 0
+  MOVI r3, 1
+  CMP r2, r3
+  JZ key_shell
+  MOVI r3, 0
+  CMP r2, r3
+  JZ key_shell
+  RET
+key_shell:
   LI r1, 0x00038200
   LOAD r3, r1, 0
   LI r4, 0x00038300
@@ -220,27 +242,9 @@ key_done:
   RET
 
 run_command:
-  LI r1, 0x00038310
-  LOADB r2, r1, 0
-  MOVI r3, 72
-  CMP r2, r3
-  JNZ cmd_ls
-  CALL cmd_help
-  RET
-cmd_ls:
-  MOVI r3, 76
-  CMP r2, r3
-  JNZ cmd_clear
-  CALL cmd_list
-  RET
-cmd_clear:
-  MOVI r3, 67
-  CMP r2, r3
-  JNZ cmd_info
-  CALL draw_desktop
-  RET
-cmd_info:
-  CALL cmd_help
+  LI r1, 0x00038508
+  MOVI r2, 1
+  STORE r2, r1, 0
   RET
 
 cmd_help:
@@ -507,16 +511,28 @@ present:
   RET
 
 irq_timer:
+  PUSH r1
+  PUSH r2
   LI r1, 0x00038400
   LOAD r2, r1, 0
   ADDI r2, r2, 1
   STORE r2, r1, 0
+  POP r2
+  POP r1
+  POP r14
+  POP r13
   IRET
 irq_key:
+  POP r14
+  POP r13
   IRET
 irq_mouse:
+  POP r14
+  POP r13
   IRET
 irq_default:
+  POP r14
+  POP r13
   IRET
 
 syscall_entry:
@@ -594,6 +610,33 @@ sys_time:
   LOAD r0, r10, 0
   IRET
 sys_other:
+  MOVI r8, 2
+  CMP r0, r8
+  JZ sys_fs
+  MOVI r8, 3
+  CMP r0, r8
+  JZ sys_fs
+  MOVI r8, 4
+  CMP r0, r8
+  JZ sys_fs
+  MOVI r8, 5
+  CMP r0, r8
+  JZ sys_fs
+  MOVI r8, 6
+  CMP r0, r8
+  JZ sys_fs
+  MOVI r8, 7
+  CMP r0, r8
+  JZ sys_fs
+  MOVI r8, 8
+  CMP r0, r8
+  JZ sys_fs
+  IRET
+sys_fs:
+  LI r2, 0x00038500
+  STORE r0, r2, 0
+  LI r2, 0x0003850c
+  LOAD r0, r2, 0
   IRET
 
 msg_start:
