@@ -5,7 +5,7 @@ export const MODULES = [
   { id: 'clock', title: 'Clock', role: 'Steps the machine' },
   { id: 'pc', title: 'Program counter', role: 'Holds the next address' },
   { id: 'mar', title: 'MAR', role: 'Address register for RAM' },
-  { id: 'ram', title: 'RAM', role: '16 bytes of program and data' },
+  { id: 'ram', title: 'RAM', role: '256 bytes of program and data' },
   { id: 'control', title: 'Control', role: 'Turns the opcode into signals' },
   { id: 'bus', title: 'Bus', role: 'Eight shared data wires' },
   { id: 'ir', title: 'Instruction register', role: 'Holds the fetched instruction' },
@@ -67,7 +67,7 @@ function regValue(snap, moduleId) {
 }
 
 function regWidth(moduleId) {
-  if (moduleId === 'pc' || moduleId === 'mar') return 4;
+  if (moduleId === 'pc' || moduleId === 'mar') return 8;
   if (moduleId === 'flags') return 2;
   return 8;
 }
@@ -99,13 +99,15 @@ function boardView(snap) {
 function moduleView(id, snap) {
   const meta = MODULES.find((m) => m.id === id);
   if (id === 'ram') {
-    const items = [{ id: 'decoder', title: 'Address decoder', subtitle: `selects row ${snap.mar}`, hot: true }];
+    const page = snap.mar & 0xf0;
+    const items = [{ id: 'decoder', title: 'Address decoder', subtitle: `MAR ${snap.mar} selects low nibble ${snap.mar & 15}`, hot: true }];
     for (let row = 0; row < 16; row++) {
+      const addr = page + row;
       items.push({
-        id: `row${row}`,
-        title: `Byte ${row}`,
-        subtitle: `${hex(snap.ram[row])}  ${snap.ram[row]}`,
-        hot: row === snap.mar
+        id: `row${addr}`,
+        title: `Byte ${addr}`,
+        subtitle: `${hex(snap.ram[addr])}  ${snap.ram[addr]}`,
+        hot: addr === snap.mar
       });
     }
     return pack(meta, 'blocks', items, ramLive(snap));
@@ -192,7 +194,7 @@ function blockView(moduleId, blockId, snap, path = [moduleId, blockId]) {
   if (moduleId === 'alu' && path[1] === 'mode' && path[2]) blockId = path[2];
   if (moduleId === 'output' && path[1] === 'display' && path[2]) blockId = path[2];
   if (moduleId === 'ram' && blockId === 'decoder') {
-    return gateScene('RAM address decoder', `4-to-16 decoder. Address ${snap.mar} lights row ${snap.mar}.`, decoderGates(snap.mar), 'Each output is an AND of the four address bits, some inverted. Only one row can be high.');
+    return gateScene('RAM address decoder', `The low four address bits select a row. MAR ${snap.mar} lights row ${snap.mar & 15} of this page.`, decoderGates(snap.mar & 15), 'Each output is an AND of the four low address bits, some inverted. The high bits choose which page of RAM is visible.');
   }
   if (moduleId === 'ram' && blockId.startsWith('row')) {
     const row = Number(blockId.slice(3));
@@ -397,9 +399,9 @@ function opcodeGates(snap) {
     const bit = (snap.ir >> (4 + i)) & 1;
     gates.push(gate(`ir${i}`, 'BUF', 70, 36 + i * 70, [bit], `IR${4 + i}`));
   }
-  gates.push(gate('hi', 'AND', 280, 80, [(op >> 0) & 1, (op >> 1) & 1], 'op0', 'op1'));
-  gates.push(gate('lo', 'AND', 280, 200, [(op >> 2) & 1, (op >> 3) & 1], 'op2', 'op3'));
-  gates.push(gate('sel', 'AND', 480, 140, [((op >> 0) & 1) & ((op >> 1) & 1), ((op >> 2) & 1) & ((op >> 3) & 1)], 'low pair', 'high pair'));
+  gates.push(gate('hi', 'AND', 280, 80, [(op >> 4) & 1, (op >> 5) & 1], 'op4', 'op5'));
+  gates.push(gate('lo', 'AND', 280, 200, [(op >> 6) & 1, (op >> 7) & 1], 'op6', 'op7'));
+  gates.push(gate('sel', 'AND', 480, 140, [((op >> 4) & 1) & ((op >> 5) & 1), ((op >> 6) & 1) & ((op >> 7) & 1)], 'low pair', 'high pair'));
   return gates;
 }
 
