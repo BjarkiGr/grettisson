@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The CPU Museum — Grettisson</title>
+  <meta name="description" content="An interactive museum of computing, from logic gates to complete computers.">
+  <meta name="theme-color" content="#08090B">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/projects/batcomputer/cpu/shared/css/museum.css">
+</head>
+<body>
+  <div data-museum-chrome></div>
+  <main class="wrap">
+    <p class="kicker">Interactive computer science museum</p>
+    <h1>From a single switch to a thinking machine</h1>
+    <p class="lede">Explore electricity, logic, processors, memory, software, and complete computers. Every laboratory runs a real educational simulation. This museum is the CPU sub-project of <a href="/projects/batcomputer/">BATCOMPUTER</a>. Existing processor experiences stay available.</p>
+    <div class="row" style="margin: 1rem 0 1.6rem;">
+      <a class="card" href="/projects/batcomputer/cpu/logic-gates/" style="flex:1; min-width:220px;"><h3>Start with logic gates</h3><p>See how high and low signals become decisions.</p></a>
+      <a class="card" href="/projects/batcomputer/cpu/" style="flex:1; min-width:220px;"><h3>Enter the modern CPU</h3><p>Open the original multicore floorplan.</p></a>
+      <a class="card" href="/projects/batcomputer/cpu/kids/" style="flex:1; min-width:220px;"><h3>Kids: Inside the Computer</h3><p>CHIP and the apple factory.</p></a>
+    </div>
+    <div id="sections" class="stack"></div>
+    <p class="note" style="margin-top:1.6rem;">Simulated timings, power figures, and benchmarks on these pages are teaching models. They are not measurements of commercial hardware.</p>
+  </main>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

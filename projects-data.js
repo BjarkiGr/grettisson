@@ -149,12 +149,12 @@ const PROJECTS = [
     featured: false
   },
   {
-    id: 'the-cpu',
-    title: 'The CPU',
-    icon: '🧠',
-    blurb: 'An interactive museum of computing — from logic gates to a live processor.',
-    details: 'Start at the modern CPU floorplan, or open the museum hub for logic gates, GPU, memory, silicon, thermal, complete-computer, code-to-silicon, history, academy, and experiment labs. The 8-bit breadboard, Project Oracle, and kids factory stay on their original pages.',
-    url: '/projects/the-cpu/',
+    id: 'batcomputer',
+    title: 'BATCOMPUTER',
+    icon: '🖥️',
+    blurb: 'A computer built from first principles — architecture map, CPU exhibits, and planned hardware laboratories.',
+    details: 'Open the BATBOARD hub, inspect planned components, and enter the preserved CPU museum: modern 16-core floorplan, 8-bit breadboard, Project Oracle, kids factory, and teaching labs. The virtual machine itself is not installed yet.',
+    url: '/projects/batcomputer/',
     status: 'live',
     tags: ['tool', 'experiment'],
     featured: false

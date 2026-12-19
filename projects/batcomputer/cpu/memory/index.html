@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Memory Lab — The CPU — Grettisson</title>
+  <meta name="description" content="Follow data through registers, caches, RAM, and storage.">
+  <meta name="theme-color" content="#08090B">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/projects/batcomputer/cpu/shared/css/museum.css">
+</head>
+<body>
+  <div data-museum-chrome></div>
+  <main class="wrap stack">
+    <p class="kicker">Lab 03 · Hardware</p>
+    <h1>Memory Lab</h1>
+    <p class="lede">A computer keeps the same bits in several places. Closer storage is faster and smaller. Latencies on this page are educational models.</p>
+
+    <section class="panel">
+      <h2>Memory hierarchy</h2>
+      <div class="cards" id="levels"></div>
+    </section>
+
+    <section class="panel stack">
+      <h2>Experiment A — Follow the data</h2>
+      <div class="row">
+        <label>Address <input id="follow-addr" type="number" value="42" min="0" max="255"></label>
+        <label>Present in
+          <select id="follow-where">
+            <option value="l1">L1 cache</option>
+            <option value="l2">L2 cache</option>
+            <option value="l3">L3 cache</option>
+            <option value="ram">RAM</option>
+            <option value="ssd">SSD</option>
+          </select>
+        </label>
+        <button type="button" class="primary" id="follow-run">Request value</button>
+      </div>
+      <div id="follow-path" class="timeline"></div>
+      <p id="follow-note" class="note"></p>
+    </section>
+
+    <section class="panel stack">
+      <h2>Experiment B — Cache performance</h2>
+      <div class="row">
+        <label>Sets <input id="cache-sets" type="number" value="4" min="1" max="16"></label>
+        <label>Ways <input id="cache-ways" type="number" value="2" min="1" max="4"></label>
+        <label>Line size <input id="cache-line" type="number" value="16" min="4" max="64"></label>
+        <label>Policy
+          <select id="cache-policy"><option>LRU</option><option>FIFO</option></select>
+        </label>
+        <button type="button" id="cache-run">Run sequential + repeat</button>
+      </div>
+      <p id="cache-stats" class="stat"></p>
+      <pre class="listing" id="cache-log"></pre>
+    </section>
+
+    <section class="panel stack">
+      <h2>Experiment C — Memory locality</h2>
+      <div class="row">
+        <button type="button" id="loc-seq">Sequential access</button>
+        <button type="button" id="loc-rand">Scattered access</button>
+        <button type="button" id="loc-repeat">Repeated sequential</button>
+      </div>
+      <p id="loc-note" class="note"></p>
+    </section>
+
+    <section class="panel stack">
+      <h2>Experiment D — RAM inspector</h2>
+      <div class="row">
+        <label>Address <input id="ram-addr" type="number" value="16" min="0" max="255"></label>
+        <label>Value <input id="ram-val" type="number" value="7" min="0" max="255"></label>
+        <button type="button" id="ram-write">Write</button>
+        <button type="button" id="ram-read">Read</button>
+      </div>
+      <p id="ram-view" class="mono"></p>
+      <div id="ram-grid" class="row"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Experiment E — Storage comparison</h2>
+      <div class="cards" id="storage"></div>
+    </section>
+  </main>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

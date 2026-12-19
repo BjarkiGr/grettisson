@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BATCOMPUTER — Wayne Enterprises</title>
+  <meta name="description" content="A computer built from first principles. Explore the BATCOMPUTER architecture, CPU exhibits, and planned hardware laboratories.">
+  <meta name="theme-color" content="#16181C">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/projects/batcomputer/css/hub.css">
+</head>
+<body>
+  <div data-bat-chrome></div>
+  <main class="wrap">
+    <p class="kicker">Wayne Enterprises · Advanced Systems Division</p>
+    <h1>BATCOMPUTER</h1>
+    <p class="lede">A computer built from first principles. This laboratory is the gateway to the machine. The drawing below is BATBOARD. Selecting a component shows its purpose and live state after POWER ON.</p>
+
+    <div class="hero">
+      <section class="board-shell" aria-label="BATBOARD architecture map">
+        <div class="board-toolbar">
+          <button type="button" class="power-btn" id="power-on">POWER ON BATCOMPUTER</button>
+          <button type="button" id="zoom-out">Zoom out</button>
+          <button type="button" id="zoom-in">Zoom in</button>
+          <button type="button" id="zoom-reset">Reset view</button>
+          <span class="muted">Drag the board to pan · scroll to zoom</span>
+        </div>
+        <div class="board-viewport" id="board-viewport">
+          <div class="board-stage" id="board-stage">
+            <svg id="batboard" viewBox="0 0 980 640" role="img" aria-label="Top-down BATBOARD motherboard">
+              <rect class="board-fill" x="24" y="24" width="932" height="592" rx="18"></rect>
+              <text class="silk" x="48" y="52">BATBOARD · WAYNE ENTERPRISES</text>
+              <text class="silk" x="760" y="52">REV A · OFFLINE</text>
+
+              <path class="trace" d="M250 210 H430"></path>
+              <path class="trace" d="M430 250 H560"></path>
+              <path class="trace" d="M250 300 H180 V430"></path>
+              <path class="trace" d="M560 300 H700"></path>
+              <path class="trace" d="M700 250 V180 H820"></path>
+              <path class="trace" d="M180 470 H320"></path>
+              <path class="trace" d="M430 360 V470 H560"></path>
+              <path class="power-trace" d="M80 560 H900"></path>
+              <path class="power-trace" d="M120 560 V500"></path>
+              <path class="power-trace" d="M860 560 V500"></path>
+
+              <g data-component="motherboard" tabindex="0" role="button" aria-label="Motherboard">
+                <rect x="48" y="68" width="884" height="28" rx="4"></rect>
+                <text x="60" y="87">BATBOARD MOTHERBOARD</text>
+              </g>
+              <g data-component="system-bus" tabindex="0" role="button" aria-label="System bus">
+                <rect x="300" y="228" width="250" height="22" rx="3"></rect>
+                <text x="312" y="243">SYSTEM BUS</text>
+              </g>
+              <g data-component="cpu" tabindex="0" role="button" aria-label="CPU">
+                <rect x="250" y="150" width="180" height="120" rx="6"></rect>
+                <text x="292" y="205">CPU</text>
+                <text x="278" y="224">WAYNE-32</text>
+              </g>
+              <g data-component="gpu" tabindex="0" role="button" aria-label="GPU">
+                <rect x="560" y="150" width="180" height="120" rx="6"></rect>
+                <text x="612" y="205">GPU</text>
+                <text x="586" y="224">BAT-VISION</text>
+              </g>
+              <g data-component="ram" tabindex="0" role="button" aria-label="RAM">
+                <rect x="760" y="120" width="150" height="36" rx="4"></rect>
+                <rect x="760" y="164" width="150" height="36" rx="4"></rect>
+                <text x="808" y="143">RAM</text>
+                <text x="800" y="187">1 MB plan</text>
+              </g>
+              <g data-component="memory-controller" tabindex="0" role="button" aria-label="Memory controller">
+                <rect x="760" y="214" width="150" height="44" rx="4"></rect>
+                <text x="778" y="241">MEM CTRL</text>
+              </g>
+              <g data-component="rom" tabindex="0" role="button" aria-label="ROM">
+                <rect x="70" y="150" width="140" height="70" rx="4"></rect>
+                <text x="112" y="182">ROM</text>
+                <text x="86" y="200">WAYNE BIOS</text>
+              </g>
+              <g data-component="ssd" tabindex="0" role="button" aria-label="SSD">
+                <rect x="70" y="250" width="140" height="70" rx="4"></rect>
+                <text x="112" y="282">SSD</text>
+                <text x="90" y="300">BATVAULT</text>
+              </g>
+              <g data-component="display-controller" tabindex="0" role="button" aria-label="Display controller">
+                <rect x="560" y="300" width="180" height="54" rx="4"></rect>
+                <text x="586" y="332">DISPLAY CTRL</text>
+              </g>
+              <g data-component="monitor" tabindex="0" role="button" aria-label="Monitor">
+                <rect x="760" y="290" width="150" height="90" rx="4"></rect>
+                <text x="792" y="340">MONITOR</text>
+              </g>
+              <g data-component="keyboard" tabindex="0" role="button" aria-label="Keyboard">
+                <rect x="70" y="360" width="180" height="54" rx="4"></rect>
+                <text x="112" y="392">KEYBOARD</text>
+              </g>
+              <g data-component="mouse" tabindex="0" role="button" aria-label="Mouse">
+                <rect x="270" y="360" width="120" height="54" rx="4"></rect>
+                <text x="304" y="392">MOUSE</text>
+              </g>
+              <g data-component="audio" tabindex="0" role="button" aria-label="Audio controller">
+                <rect x="410" y="360" width="130" height="54" rx="4"></rect>
+                <text x="444" y="392">AUDIO</text>
+              </g>
+              <g data-component="network" tabindex="0" role="button" aria-label="Network adapter">
+                <rect x="70" y="440" width="180" height="54" rx="4"></rect>
+                <text x="108" y="472">NETWORK</text>
+              </g>
+              <g data-component="power" tabindex="0" role="button" aria-label="Power controller">
+                <rect x="270" y="440" width="160" height="54" rx="4"></rect>
+                <text x="304" y="472">POWER</text>
+              </g>
+              <g data-component="cooling" tabindex="0" role="button" aria-label="Cooling system">
+                <rect x="450" y="440" width="160" height="54" rx="4"></rect>
+                <text x="484" y="472">COOLING</text>
+              </g>
+              <text class="silk" x="70" y="545">POWER RAIL · SIMULATED VALUES WILL BE LABELLED WHEN THE MODEL EXISTS</text>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <aside class="panel" id="inspector" aria-live="polite"></aside>
+    </div>
+
+    <h2 class="section-title">Laboratories</h2>
+    <p class="muted">CPU museum exhibits stay available. BATCOMPUTER laboratories inspect the same virtual machine after POWER ON.</p>
+    <div id="lab-grid" class="cards"></div>
+  </main>
+
+  <aside class="power-panel" id="power-panel" hidden tabindex="-1" role="dialog" aria-labelledby="power-title">
+    <p class="kicker">Power controller</p>
+    <h2 id="power-title">Starting BATCOMPUTER</h2>
+    <p id="power-copy">POWER ON resets WAYNE-32 and executes WAYNE BIOS from ROM.</p>
+    <canvas id="monitor" class="monitor" width="320" height="200"></canvas>
+    <p><a class="primary-link" href="/projects/batcomputer/monitor/">Open BATMONITOR</a></p>
+    <p><button type="button" class="ghost" id="power-close">Close</button></p>
+  </aside>
+
+  <noscript>
+    <p class="wrap">BATCOMPUTER needs JavaScript to inspect board components. The CPU laboratory remains available at <a href="/projects/batcomputer/cpu/">/projects/batcomputer/cpu/</a>.</p>
+  </noscript>
+  <script type="module" src="/projects/batcomputer/js/hub.js"></script>
+</body>
+</html>

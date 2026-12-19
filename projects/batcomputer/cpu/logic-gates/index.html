@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Logic Gate Lab — The CPU — Grettisson</title>
+  <meta name="description" content="Toggle logic gates, read truth tables, and build adders from electronic decisions.">
+  <meta name="theme-color" content="#08090B">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/projects/batcomputer/cpu/shared/css/museum.css">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div data-museum-chrome></div>
+  <main class="wrap">
+    <p class="kicker">Lab 01 · Electronics</p>
+    <h1>Logic Gate Lab</h1>
+    <p class="lede">A logic gate is a tiny electronic decision. High means 1. Low means 0. Combine enough of these decisions and a computer can add numbers.</p>
+
+    <section class="panel stack">
+      <div class="row" id="gate-picks"></div>
+      <div class="grid-2">
+        <div>
+          <svg id="gate-svg" class="stage" viewBox="0 0 640 280" aria-label="Selected logic gate"></svg>
+          <div class="row" style="margin-top:0.7rem;">
+            <button type="button" class="switch" id="in-a">A = 0</button>
+            <button type="button" class="switch" id="in-b">B = 0</button>
+            <span class="stat">Output <strong id="gate-out">0</strong></span>
+          </div>
+        </div>
+        <aside>
+          <h2 id="gate-name">AND</h2>
+          <p class="explain" id="gate-blurb"></p>
+          <p class="mono" id="gate-expr"></p>
+          <table class="truth" id="truth"></table>
+        </aside>
+      </div>
+    </section>
+
+    <section class="panel stack" style="margin-top:1rem;">
+      <h2>Build circuits</h2>
+      <p class="note">Place parts, then connect an output to an input. Signals update from the actual gate rules.</p>
+      <div class="row">
+        <button type="button" data-example="and">Simple AND</button>
+        <button type="button" data-example="xor">XOR circuit</button>
+        <button type="button" data-example="half">Half-adder</button>
+        <button type="button" data-example="ripple">4-bit ripple-carry adder</button>
+        <button type="button" id="clear-circuit">Clear</button>
+      </div>
+      <div class="row" id="place-picks"></div>
+      <svg id="circuit-svg" class="stage" viewBox="0 0 900 420" aria-label="Circuit workspace"></svg>
+      <div id="adder-readout" class="note"></div>
+    </section>
+
+    <section class="panel stack" style="margin-top:1rem;">
+      <h2>Challenges</h2>
+      <div class="row" id="challenge-picks"></div>
+      <p id="challenge-hint" class="note"></p>
+      <button type="button" class="primary" id="check-challenge">Check circuit</button>
+      <p id="challenge-feedback" class="feedback"></p>
+    </section>
+  </main>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

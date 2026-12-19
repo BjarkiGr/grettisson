@@ -3,66 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>GPU Lab — The CPU — Grettisson</title>
-  <meta name="description" content="Explore a simplified GPU, parallel workloads, and a teaching graphics pipeline.">
-  <meta name="theme-color" content="#08090B">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/projects/the-cpu/shared/css/museum.css">
+  <title>Moved — BATCOMPUTER CPU</title>
+  <link rel="canonical" href="/projects/batcomputer/cpu/gpu/">
+  <meta http-equiv="refresh" content="0; url=/projects/batcomputer/cpu/gpu/">
+  <script>location.replace('/projects/batcomputer/cpu/gpu/' + location.search + location.hash);</script>
 </head>
 <body>
-  <div data-museum-chrome></div>
-  <main class="wrap stack">
-    <p class="kicker">Lab 02 · Hardware</p>
-    <h1>GPU Lab</h1>
-    <p class="lede">This is a simplified modern GPU model. Real products differ in core counts, cache design, and scheduling. The picture is a teaching map, not a photograph of one vendor’s chip.</p>
-    <section class="grid-2">
-      <canvas id="gpu-die" class="stage" width="720" height="420" aria-label="Simplified GPU architecture"></canvas>
-      <aside class="panel"><h2 id="part-name">Select a block</h2><p id="part-blurb" class="explain">Click a labelled region.</p></aside>
-    </section>
-
-    <section class="panel stack">
-      <h2>Experiment A — CPU versus GPU</h2>
-      <div class="row">
-        <label>Values <input id="add-n" type="number" value="64" min="8" max="512"></label>
-        <label>GPU parallelism <input id="add-p" type="number" value="16" min="1" max="64"></label>
-        <button type="button" class="primary" id="add-run">Add arrays</button>
-      </div>
-      <p id="add-note" class="note"></p>
-      <canvas id="add-view" class="stage" width="720" height="160"></canvas>
-    </section>
-
-    <section class="panel stack">
-      <h2>Experiment B — Graphics rendering</h2>
-      <div class="row">
-        <label>Objects <input id="obj-n" type="number" value="6" min="1" max="24"></label>
-        <button type="button" id="draw-run">Render scene</button>
-      </div>
-      <p class="note">Pipeline: 3D geometry → vertex processing → primitive assembly → rasterisation → fragment shading → framebuffer.</p>
-      <canvas id="fb" class="stage" width="320" height="180"></canvas>
-      <p id="draw-note" class="note"></p>
-    </section>
-
-    <section class="panel stack">
-      <h2>Experiment C — Matrix multiplication</h2>
-      <button type="button" id="mat-run">Multiply example matrices</button>
-      <pre class="listing" id="mat-out"></pre>
-    </section>
-
-    <section class="panel stack">
-      <h2>Experiment D — Rendering settings</h2>
-      <div class="row">
-        <label>Resolution <input id="set-res" type="number" value="64" min="16" max="256"></label>
-        <label>Objects <input id="set-obj" type="number" value="8" min="1" max="40"></label>
-        <label>Texture <input id="set-tex" type="number" value="1" min="0" max="4"></label>
-        <label>Shading <input id="set-sh" type="number" value="1" min="0" max="4"></label>
-        <label>Units <input id="set-units" type="number" value="16" min="1" max="64"></label>
-        <button type="button" id="set-run">Estimate workload</button>
-      </div>
-      <p id="set-note" class="note"></p>
-    </section>
-  </main>
-  <script type="module" src="./js/app.js"></script>
+  <p>This CPU page moved to <a href="/projects/batcomputer/cpu/gpu/">/projects/batcomputer/cpu/gpu/</a>.</p>
 </body>
 </html>

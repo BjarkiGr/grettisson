@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Code to Silicon — The CPU — Grettisson</title>
+  <meta name="description" content="Follow a small program from tokens to 8-bit CPU execution.">
+  <meta name="theme-color" content="#08090B">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/projects/batcomputer/cpu/shared/css/museum.css">
+</head>
+<body>
+  <div data-museum-chrome></div>
+  <main class="wrap stack">
+    <p class="kicker">Experience 01 · Understand</p>
+    <h1>Code to Silicon</h1>
+    <p class="lede">This page parses a tiny language for real. It does not use eval. The assembly and binary belong to the educational 8-bit CPU, not to a commercial compiler.</p>
+    <section class="panel stack">
+      <div class="row">
+        <button type="button" data-ex="add">5 + 3</button>
+        <button type="button" data-ex="chain">Variables</button>
+        <button type="button" data-ex="arith">Multiply</button>
+        <button type="button" class="primary" id="compile">Compile and run</button>
+      </div>
+      <textarea id="source" rows="6" style="width:100%;">result = 5 + 3
+print(result)</textarea>
+      <p id="error" class="feedback bad"></p>
+    </section>
+    <section class="panel stack">
+      <div class="row">
+        <button type="button" id="prev">Back</button>
+        <button type="button" id="next">Forward</button>
+        <span id="stage-name" class="stat"></span>
+      </div>
+      <pre class="listing" id="stage-view"></pre>
+    </section>
+  </main>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
