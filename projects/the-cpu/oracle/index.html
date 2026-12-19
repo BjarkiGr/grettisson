@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Project Oracle — The CPU — Grettisson</title>
+  <meta name="description" content="An exploration of the next generation of computation.">
+  <meta name="theme-color" content="#12141a">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header>
+    <div>
+      <a href="/projects/the-cpu/">The CPU</a>
+      <span>/</span>
+      <a href="/projects/the-cpu/8-bit/">8-bit</a>
+      <h1>PROJECT ORACLE</h1>
+      <p>An exploration of the next generation of computation.</p>
+    </div>
+    <div class="controls">
+      <button type="button" id="btn-run">Run</button>
+      <button type="button" id="btn-pause">Pause</button>
+      <button type="button" id="btn-step">Step</button>
+      <button type="button" id="btn-reset">Reset</button>
+      <label>Speed
+        <select id="speed">
+          <option value="1100">Slow</option>
+          <option value="700" selected>Normal</option>
+          <option value="280">Fast</option>
+        </select>
+      </label>
+      <label>Workload
+        <select id="workload">
+          <option value="traditional">Traditional calculation</option>
+          <option value="ai">AI inference</option>
+          <option value="quantum">Quantum search</option>
+          <option value="neural">Neural signal processing</option>
+          <option value="hybrid">Hybrid workload</option>
+        </select>
+      </label>
+    </div>
+  </header>
+  <main>
+    <section class="stage">
+      <canvas id="die" aria-label="Project Oracle processor"></canvas>
+    </section>
+    <aside>
+      <p id="status">Idle</p>
+      <p id="telemetry" class="telemetry"></p>
+      <pre id="timeline"></pre>
+      <article id="zone-panel"></article>
+      <button type="button" id="deep">Deeper explanation</button>
+
+      <h2>Quantum laboratory</h2>
+      <p>Educational state-vector simulation of 1 to 4 qubits. Not a real quantum computer.</p>
+      <label>Qubits <select id="q-count"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
+      <label>Qubit <select id="q-qubit"><option>0</option><option>1</option><option>2</option><option>3</option></select></label>
+      <label>Target <select id="q-target"><option>0</option><option selected>1</option><option>2</option><option>3</option></select></label>
+      <div class="row">
+        <button type="button" id="gate-X">X</button>
+        <button type="button" id="gate-H">H</button>
+        <button type="button" id="gate-Z">Z</button>
+        <button type="button" id="gate-CNOT">CNOT</button>
+        <button type="button" id="gate-M">Measure</button>
+      </div>
+      <div class="row">
+        <button type="button" id="ex-super">Superposition</button>
+        <button type="button" id="ex-bell">Entanglement</button>
+        <label>Marked <select id="marked"><option>0</option><option>1</option><option selected>2</option><option>3</option></select></label>
+        <button type="button" id="ex-grover">Quantum search</button>
+      </div>
+      <p id="circuit"></p>
+      <p id="q-state"></p>
+      <p id="q-probs"></p>
+      <p id="q-measure"></p>
+
+      <h2>AI tensor engine</h2>
+      <button type="button" id="btn-tensor">Multiply example matrices</button>
+      <pre id="tensor-out"></pre>
+
+      <h2>Neuromorphic network</h2>
+      <label>Input 0 <input id="n0" type="range" min="0" max="1" step="0.05" value="0.4"></label>
+      <label>Input 1 <input id="n1" type="range" min="0" max="1" step="0.05" value="0.8"></label>
+      <label>Input 2 <input id="n2" type="range" min="0" max="1" step="0.05" value="0.2"></label>
+      <p id="neuro-out"></p>
+
+      <h2>Photonic link</h2>
+      <label>Bytes <input id="photo-bytes" type="number" value="64" min="1" max="4096"></label>
+      <button type="button" id="btn-photo">Send payload</button>
+      <p id="photo-out"></p>
+    </aside>
+  </main>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

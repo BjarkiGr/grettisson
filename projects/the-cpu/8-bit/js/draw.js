@@ -37,7 +37,7 @@ function drawBoard(ctx, snap, hoverId, hits) {
   drawBus(ctx, snap);
   drawJumpers(ctx, snap);
   drawBusLabels(ctx);
-  drawBusCaption(ctx);
+  drawBusCaption(ctx, snap);
 
   for (const mod of MODULES) {
     if (mod.id === 'bus') continue;
@@ -101,21 +101,27 @@ function drawModule(ctx, mod, box, snap, hot, hover) {
   } else if (mod.id === 'ram') {
     ctx.fillStyle = '#f7f1e4';
     ctx.font = '15px "IBM Plex Mono", monospace';
+    const page = snap.mar & 0xf0;
+    ctx.fillStyle = '#d9cbb6';
+    ctx.font = '14px "IBM Plex Mono", monospace';
+    ctx.fillText(`MDR ${hex(snap.mdr || 0)}   page ${hex(page)}`, box.x + 16, box.y + 70);
+    ctx.font = '15px "IBM Plex Mono", monospace';
     for (let i = 0; i < 16; i++) {
+      const addr = page + i;
       const col = i < 8 ? 0 : 1;
       const row = i % 8;
       const x = box.x + 16 + col * 190;
-      const y = box.y + 82 + row * 24;
-      ctx.fillStyle = i === snap.mar ? '#f0c14a' : '#d9cbb6';
-      ctx.fillText(`${i.toString(16).toUpperCase()}  ${hex(snap.ram[i])}  ${String(snap.ram[i]).padStart(3, ' ')}`, x, y);
+      const y = box.y + 92 + row * 22;
+      ctx.fillStyle = addr === snap.mar ? '#f0c14a' : '#d9cbb6';
+      ctx.fillText(`${hex(addr)}  ${hex(snap.ram[addr])}  ${String(snap.ram[addr]).padStart(3, ' ')}`, x, y);
     }
   }
 }
 
 function moduleValue(id, snap) {
   const map = {
-    pc: [snap.pc, 4],
-    mar: [snap.mar, 4],
+    pc: [snap.pc, 8],
+    mar: [snap.mar, 8],
     ir: [snap.ir, 8],
     a: [snap.a, 8],
     b: [snap.b, 8],
@@ -180,8 +186,9 @@ function drawJumpers(ctx, snap) {
   for (const [id, lane] of links) {
     const box = LAYOUT[id];
     const fromTop = box.y < LAYOUT.bus.y;
-    const count = id === 'pc' || id === 'mar' ? 4 : 8;
+    const count = 8;
     const active = snap.busFrom === id || snap.active.includes(id);
+    const wireColor = id === 'pc' || id === 'mar' ? '#e0b400' : '#2f6fdb';
     for (let bit = 0; bit < count; bit++) {
       const on = active && ((snap.bus >> bit) & 1) === 1;
       const endY = busWireY(bit);
@@ -203,7 +210,7 @@ function drawJumpers(ctx, snap) {
       } else {
         ctx.bezierCurveTo(startX, startY + bend, endX, endY - bend, endX, endY);
       }
-    }, BIT_COLORS[bit], on ? 7.5 : 6.5, on);
+    }, wireColor, on ? 7.5 : 6.5, on);
     pinHead(ctx, endX, endY);
     }
   }
@@ -215,7 +222,7 @@ function drawJumpers(ctx, snap) {
     [LAYOUT.a.x + LAYOUT.a.w - 20, LAYOUT.a.y - 2],
     [LAYOUT.ir.x + LAYOUT.ir.w - 20, LAYOUT.ir.y - 2]
   ];
-  const controlColors = ['#e67e22', '#d35400', '#f39c12', '#ca6f1e'];
+  const controlColors = ['#c0392b', '#c0392b', '#c0392b', '#c0392b'];
   targets.forEach(([tx, ty], i) => {
     const sx = c.x + 40 + i * 22;
     const sy = c.y + c.h - 1;
@@ -234,14 +241,22 @@ function drawJumpers(ctx, snap) {
   label(ctx, 'control wires', c.x + 16, c.y + c.h + 23, '#6a4a1e');
 }
 
-function drawBusCaption(ctx) {
+function drawBusCaption(ctx, snap) {
   const box = LAYOUT.bus;
   ctx.fillStyle = 'rgba(255, 250, 240, 0.94)';
   roundRect(ctx, box.x + 8, box.y + 6, 292, 24, 6);
   ctx.fill();
   ctx.fillStyle = '#3d2a14';
   ctx.font = '600 15px "IBM Plex Sans", sans-serif';
-  ctx.fillText('8-bit bus  ·  click these colored wires', box.x + 16, box.y + 23);
+  const shown = snap.busFrom ? `${snap.bus.toString(2).padStart(8, '0')} from ${snap.busFrom}` : 'idle';
+  ctx.fillText(`data bus  ·  ${shown}`, box.x + 16, box.y + 23);
+  // clock wire
+  const clk = LAYOUT.clock;
+  drawInsulatedWire(ctx, () => {
+    ctx.beginPath();
+    ctx.moveTo(clk.x + clk.w - 8, clk.y + 28);
+    ctx.lineTo(LAYOUT.control.x + 18, clk.y + 28);
+  }, '#2f9e44', snap.halted ? 5 : 6.5, !snap.halted);
 }
 
 function drawInsulatedWire(ctx, path, color, width, lit) {

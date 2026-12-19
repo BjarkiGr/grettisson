@@ -72,6 +72,7 @@ export class Simulator {
   private dramWrites = 0;
   private accum = 0;
   workloadId = 'demo';
+  afterTick: (() => void) | null = null;
 
   constructor(coreCount: CoreCount = getActiveCoreCount()) {
     this.arch = buildArchitecture(coreCount);
@@ -131,6 +132,20 @@ export class Simulator {
     this.dramWrites += Math.max(0, this.countDramTraffic() - beforeWrites);
     this.emitSignals();
     this.ageSignals();
+    this.afterTick?.();
+  }
+
+  parkAll(): void {
+    for (const core of this.cores) {
+      core.loadProgram([{ op: 'HALT', label: 'idle' }]);
+      core.halted = true;
+    }
+  }
+
+  assignCore(id: number, program: Instruction[]): void {
+    const core = this.cores[id];
+    if (!core) return;
+    core.loadProgram(program);
   }
 
   private countDramTraffic(): number {
