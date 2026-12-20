@@ -1,5 +1,5 @@
 import { CMD, EVT } from '../engine/protocol.js';
-import { loadState, saveState } from '../engine/persist.js';
+import { clearState, loadState, saveState } from '../engine/persist.js';
 
 function unionDirty(current, next, width, height) {
   if (!next) return current || { x: 0, y: 0, w: width, h: height };
@@ -153,10 +153,20 @@ export class MachineClient {
       });
     }
     if (!attached.powered) {
-      const snap = await loadState('machine');
-      if (snap?.powered && snap.version >= 4 && !snap.fault) {
-        await this.command(CMD.LOAD_STATE, snap);
+      const session = await loadState('session');
+      if (session?.powered) {
+        const disk = await loadState('disk');
+        const payload = disk ? { disk: disk instanceof Uint8Array ? disk : Uint8Array.from(disk) } : {};
+        await this.command(CMD.POWER_ON, payload);
         this.state = await this.command(CMD.ATTACH);
+        if (this.state.pixels) {
+          this.applyFrame({
+            width: this.state.width,
+            height: this.state.height,
+            pixels: this.state.pixels,
+            dirty: { x: 0, y: 0, w: this.state.width, h: this.state.height }
+          });
+        }
       }
     }
     return this.state;
@@ -164,17 +174,45 @@ export class MachineClient {
 
   async powerOn() {
     await this.ready;
-    if (this.state.powered && !this.state.fault) return this.command(CMD.RESUME);
+    if (this.state.powered && !this.state.fault) {
+      await saveState('session', { powered: true, savedAt: Date.now() });
+      return this.command(CMD.RESUME);
+    }
     const disk = await loadState('disk');
     const payload = disk ? { disk: disk instanceof Uint8Array ? disk : Uint8Array.from(disk) } : {};
-    return this.command(CMD.POWER_ON, payload);
+    const result = await this.command(CMD.POWER_ON, payload);
+    this.state = { ...this.state, ...result };
+    await saveState('session', { powered: true, savedAt: Date.now() });
+    return result;
   }
 
   async powerOff() {
     await this.ready;
     const result = await this.command(CMD.POWER_OFF);
     this.state = { ...this.state, ...result };
+    await saveState('session', { powered: false, savedAt: Date.now() });
     return result;
+  }
+
+  async hardReset() {
+    await this.ready;
+    await clearState();
+    try {
+      const result = await this.command(CMD.HARD_RESET);
+      this.state = { ...this.state, ...result };
+      await this.saveDisk();
+      await saveState('session', { powered: true, savedAt: Date.now() });
+      return result;
+    } catch (err) {
+      this.restart();
+      await this.ready;
+      await clearState();
+      const result = await this.command(CMD.HARD_RESET);
+      this.state = { ...this.state, ...result };
+      await this.saveDisk();
+      await saveState('session', { powered: true, savedAt: Date.now() });
+      return result;
+    }
   }
   pause() { return this.command(CMD.PAUSE); }
   resume() { return this.command(CMD.RESUME); }
@@ -197,6 +235,12 @@ export class MachineClient {
     await saveState('machine', snap);
     if (snap.disk) await saveState('disk', snap.disk);
     return snap;
+  }
+
+  async saveDisk() {
+    const disk = await this.command(CMD.SAVE_DISK);
+    if (disk) await saveState('disk', disk instanceof Uint8Array ? disk : Uint8Array.from(disk));
+    return disk;
   }
 
   async load() {

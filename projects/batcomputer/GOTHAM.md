@@ -93,7 +93,7 @@ The kernel owns window hit-testing, focus, move, minimise, maximise, and close. 
 
 | Command | Behaviour |
 | --- | --- |
-| HELP, INFO | Lists commands or prints system information. |
+| HELP, INFO, VERSION | Lists commands, prints system information, or prints the site version. |
 | LS, PWD, CD | Lists, prints, or changes the current directory. |
 | CAT, MKDIR, TOUCH, WRITE | Reads or creates BATVAULT entries. Quoted WRITE strings keep spaces. |
 | DELETE, RENAME, COPY, MOVE | Changes BATVAULT entries. Directories must be empty before DELETE. |
@@ -101,7 +101,7 @@ The kernel owns window hit-testing, focus, move, minimise, maximise, and close. 
 | MEM, CPU, DISK, GPU | Prints live machine information. |
 | CLEAR, REBOOT, SHUTDOWN | Clears the console, restarts firmware, or powers the machine off. |
 
-Desktop icons open Terminal, Calculator, BATVAULT Explorer, WAYNE Editor, Process Manager, System Monitor, Hardware Explorer, WAYNE LABS, Settings, and Help. BATVAULT starts with files `README` and `KERNEL`. Settings persist in `GOTHAM.CFG`. File data occupies a full sector span, and boot relocates any file that would overlap a rewritten `KERNEL` image.
+Desktop icons open Terminal, Calculator, BATVAULT Explorer, WAYNE Editor, Process Manager, System Monitor, Hardware Explorer, WAYNE LABS, Settings, and Help. BATVAULT starts with files `README` and `KERNEL`. WAYNE Editor loads `NOTE` when that file exists. Settings arrows select a row, Enter changes that row, and S saves `GOTHAM.CFG`. File data occupies a full sector span, and boot relocates any file that would overlap a rewritten `KERNEL` image.
 
 ## Graphics path
 

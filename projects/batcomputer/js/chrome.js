@@ -13,7 +13,7 @@ export function mountChrome(currentId) {
   host.innerHTML = `
     <div class="bat-bar">
       <a class="bat-brand" href="/projects/batcomputer/">BATCOMPUTER</a>
-      <span class="bat-version" data-bat-version title="BATCOMPUTER site version">${VERSION_LABEL}</span>
+      <a class="bat-version" data-bat-version href="/projects/batcomputer/history/" title="BATCOMPUTER version history">${VERSION_LABEL}</a>
       <span class="bat-org">Wayne Enterprises · Advanced Systems Division</span>
       <a class="bat-quick" href="/projects/batcomputer/guide/">Guide</a>
       <a class="bat-quick" href="/projects/batcomputer/components/">Components</a>

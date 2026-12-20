@@ -132,7 +132,7 @@
       <table class="doc-table">
         <thead><tr><th>Command</th><th>Installed behaviour</th></tr></thead>
         <tbody>
-          <tr><td>HELP, INFO</td><td>Lists commands or prints system information.</td></tr>
+          <tr><td>HELP, INFO, VERSION</td><td>Lists commands, prints system information, or prints the site version.</td></tr>
           <tr><td>LS, PWD, CD, CAT</td><td>Lists files, prints the directory, changes directory, or prints a file.</td></tr>
           <tr><td>MKDIR, TOUCH, WRITE, DELETE, RENAME, COPY, MOVE</td><td>Creates or changes BATVAULT entries. Quoted WRITE strings keep spaces.</td></tr>
           <tr><td>RUN, PS, KILL</td><td>Runs a guest image, lists processes, or stops a guest.</td></tr>
@@ -140,7 +140,7 @@
           <tr><td>CLEAR, REBOOT, SHUTDOWN</td><td>Clears the console, restarts firmware, or powers the machine off.</td></tr>
         </tbody>
       </table>
-      <p>Icons open Terminal, Calculator, BATVAULT Explorer, WAYNE Editor, Process Manager, System Monitor, Hardware Explorer, WAYNE LABS, Settings, and Help. BATVAULT starts with files <code>README</code> and <code>KERNEL</code>. Settings persist in <code>GOTHAM.CFG</code>.</p>
+      <p>Icons open Terminal, Calculator, BATVAULT Explorer, WAYNE Editor, Process Manager, System Monitor, Hardware Explorer, WAYNE LABS, Settings, and Help. BATVAULT starts with files <code>README</code> and <code>KERNEL</code>. WAYNE Editor loads <code>NOTE</code> when that file exists. Settings arrows select a row, Enter changes that row, and S saves <code>GOTHAM.CFG</code>.</p>
     </section>
 
     <section class="panel" id="gpu">
@@ -170,6 +170,7 @@
       <div class="board-toolbar">
         <button type="button" id="lab-power" data-off-label="POWER ON BATCOMPUTER" data-on-label="BATCOMPUTER IS ON">POWER ON BATCOMPUTER</button>
         <button type="button" class="shutdown-btn" id="lab-shutdown" disabled>SHUTDOWN</button>
+        <button type="button" class="reset-btn" id="lab-hard-reset">HARD RESET</button>
       </div>
       <canvas id="monitor" class="monitor"></canvas>
       <pre id="live-state" class="trace">Power on the machine to inspect GOTHAM OS.</pre>

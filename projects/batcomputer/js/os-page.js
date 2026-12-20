@@ -1,5 +1,5 @@
 import { mountChrome } from './chrome.js';
-import { getMachine, powerOn, shutdown, bindMonitor, bindPowerControls } from './runtime.js';
+import { getMachine, powerOn, shutdown, bindMonitor, bindPowerControls, bindHardReset } from './runtime.js';
 
 mountChrome('os');
 bindMonitor(document.getElementById('monitor'));
@@ -37,6 +37,7 @@ bindPowerControls({
   onButton: document.getElementById('lab-power'),
   offButton: document.getElementById('lab-shutdown')
 });
+bindHardReset(document.getElementById('lab-hard-reset'), refresh);
 
 setInterval(refresh, 500);
 refresh();

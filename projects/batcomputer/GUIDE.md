@@ -9,8 +9,9 @@ This is the short guide. The same page is published at `/projects/batcomputer/gu
 3. Wait for the GOTHAM desktop: wallpaper, labelled icons, taskbar, clock, and the amber START control.
 4. Click the monitor so it can receive keys. A amber outline means the monitor has focus.
 5. Press **SHUTDOWN** when you want the machine off. BATVAULT files stay on disk.
+6. Press **HARD RESET** if the machine freezes or you want a factory start. That clears the local cache and BATVAULT files, then boots a fresh machine.
 
-The machine stays on while you open other BATCOMPUTER pages. SHUTDOWN on BATBOARD or BATMONITOR powers it off.
+The machine stays on while you open other BATCOMPUTER pages. SHUTDOWN on BATBOARD or BATMONITOR powers it off. HARD RESET is on the same pages.
 
 ## Desktop
 
@@ -37,7 +38,9 @@ Shortcuts: Alt+Tab switches windows, Alt+F4 closes the focused window, Ctrl+Esc 
 
 ## Terminal
 
-`HELP`, `INFO`, `LS`, `PWD`, `CD`, `CAT`, `MKDIR`, `WRITE`, `DELETE`, `RENAME`, `COPY`, `MOVE`, `TOUCH`, `RUN`, `CLEAR`, `PS`, `KILL`, `MEM`, `CPU`, `DISK`, `GPU`, `REBOOT`, `SHUTDOWN`.
+`HELP`, `INFO`, `VERSION`, `LS`, `PWD`, `CD`, `CAT`, `MKDIR`, `WRITE`, `DELETE`, `RENAME`, `COPY`, `MOVE`, `TOUCH`, `RUN`, `CLEAR`, `PS`, `KILL`, `MEM`, `CPU`, `DISK`, `GPU`, `REBOOT`, `SHUTDOWN`.
+
+The site version history is at `/projects/batcomputer/history/`. Click the version badge on any BATCOMPUTER page to open it.
 
 Quoted strings are supported, for example `WRITE NOTE "HELLO DISK"`.
 
@@ -45,7 +48,9 @@ Quoted strings are supported, for example `WRITE NOTE "HELLO DISK"`.
 
 File Manager lists the current BATVAULT directory. Enter opens a file. `N` creates a folder. `D` creates a text document. Delete removes the selected entry. F1 or Ctrl+H opens context help.
 
-WAYNE Editor saves with Ctrl+S, then Y. Files stay on BATVAULT after shutdown.
+WAYNE Editor opens `NOTE` when that file exists. It saves with Ctrl+S, then Y. Files stay on BATVAULT after shutdown.
+
+Settings: arrow keys select a row, Enter changes that row, S saves `GOTHAM.CFG`.
 
 WAYNE LABS uses the same BATScript compiler as the studio page. `C` compiles, `R` runs, `S` saves `PROGRAM.BAT`.
 

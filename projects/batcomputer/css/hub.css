@@ -58,6 +58,11 @@ select, input {
   border-radius: 999px;
   padding: 0.08rem 0.45rem;
 }
+a.bat-version:hover { color: #ffe2b0; }
+.history-list { display: grid; gap: 0.9rem; margin-top: 1rem; }
+.history-entry h2 { margin-bottom: 0.35rem; }
+.history-request { color: var(--muted); font-style: italic; }
+.history-entry ul { margin: 0.4rem 0 0; padding-left: 1.2rem; line-height: 1.5; }
 .bat-home { margin-left: auto; color: var(--muted); }
 .bat-quick { color: var(--amber); font-size: 0.86rem; }
 .nav-toggle {
@@ -141,6 +146,15 @@ h3 { font-weight: 500; font-size: 0.95rem; margin: 0.9rem 0 0.3rem; color: var(-
 .shutdown-btn:disabled {
   opacity: 0.45;
   cursor: default;
+}
+.reset-btn {
+  background: #2a2114;
+  border: 1px solid #8a6a2a;
+  color: #ffe2b0;
+  letter-spacing: 0.08em;
+  font-weight: 600;
+  border-radius: 8px;
+  padding: 0.4rem 0.75rem;
 }
 .board-viewport {
   height: min(68vh, 640px);

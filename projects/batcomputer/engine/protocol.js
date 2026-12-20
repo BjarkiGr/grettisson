@@ -3,6 +3,8 @@
 export const CMD = {
   POWER_ON: 'POWER_ON',
   POWER_OFF: 'POWER_OFF',
+  HARD_RESET: 'HARD_RESET',
+  SAVE_DISK: 'SAVE_DISK',
   RUN: 'RUN',
   PAUSE: 'PAUSE',
   RESUME: 'RESUME',

@@ -18,6 +18,7 @@ function read(rel) {
 const hubRoutes = [
   'projects/batcomputer/index.html',
   'projects/batcomputer/guide/index.html',
+  'projects/batcomputer/history/index.html',
   'projects/batcomputer/components/index.html',
   'projects/batcomputer/architecture/index.html',
   'projects/batcomputer/hardware/index.html',
@@ -79,10 +80,15 @@ for (const [rel, target] of redirects) {
 
 const hub = read('projects/batcomputer/index.html');
 check('hub names BATCOMPUTER', hub.includes('BATCOMPUTER'));
-check('hub shows the site version', hub.includes('v1.6.1') && read('projects/batcomputer/js/version.js').includes("VERSION = '1.6.1'"));
+check('hub shows the site version', hub.includes('v1.6.3') && read('projects/batcomputer/js/version.js').includes("VERSION = '1.6.3'"));
+check('version history lists the first numbered release', read('projects/batcomputer/js/version.js').includes("version: '1.4.0'") && read('projects/batcomputer/history/index.html').includes('Version history'));
+check('chrome links the version badge to history', read('projects/batcomputer/js/chrome.js').includes('/projects/batcomputer/history/'));
 check('shared chrome publishes the site version', read('projects/batcomputer/js/chrome.js').includes('VERSION_LABEL'));
 check('hub has POWER ON', hub.includes('POWER ON BATCOMPUTER'));
 check('hub has SHUTDOWN', hub.includes('id="power-off"') && hub.includes('SHUTDOWN'));
+check('hub has HARD RESET', hub.includes('id="hard-reset"') && hub.includes('HARD RESET'));
+check('hard reset clears the local cache', read('projects/batcomputer/engine/persist.js').includes('clearState') && read('projects/batcomputer/engine/worker.js').includes('HARD_RESET'));
+check('page load can reboot from the saved disk', read('projects/batcomputer/js/client.js').includes("loadState('session')") && read('projects/batcomputer/js/client.js').includes('CMD.POWER_ON'));
 check('hub has selectable CPU', hub.includes('data-component="cpu"'));
 check('hub has selectable cooling', hub.includes('data-component="cooling"'));
 check('hub has signal filters', hub.includes('data-filter="address"'));

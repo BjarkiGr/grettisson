@@ -1,6 +1,6 @@
 import { mountChrome } from './chrome.js';
 import { compile, EXAMPLES, tokenize } from '../engine/batscript.js';
-import { powerOn, shutdown, getMachine, bindMonitor, persistMachine, bindPowerControls } from './runtime.js';
+import { powerOn, shutdown, getMachine, bindMonitor, persistMachine, bindPowerControls, bindHardReset } from './runtime.js';
 
 mountChrome('studio');
 const root = document.getElementById('lab-root');
@@ -17,6 +17,7 @@ root.innerHTML = `
         <button type="button" id="compile">Compile</button>
         <button type="button" id="run">Compile and run</button>
         <button type="button" class="shutdown-btn" id="shutdown" disabled>SHUTDOWN</button>
+        <button type="button" class="reset-btn" id="hard-reset">HARD RESET</button>
         <button type="button" id="pause">Pause</button>
         <button type="button" id="step">Step</button>
         <button type="button" id="resume">Resume</button>
@@ -112,5 +113,8 @@ document.getElementById('shutdown').addEventListener('click', async () => {
   output.textContent = 'BATCOMPUTER is off.';
 });
 bindPowerControls({ offButton: document.getElementById('shutdown') });
+bindHardReset(document.getElementById('hard-reset'), () => {
+  output.textContent = 'BATCOMPUTER was hard reset. Local cache and BATVAULT files were cleared.';
+});
 
 getMachine();

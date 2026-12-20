@@ -2,6 +2,7 @@
 
 import { compile } from './batscript.js';
 import { DISK_SIZE, RAM_SIZE } from './constants.js';
+import { VERSION_LABEL } from '../js/version.js';
 import {
   APPS, APP, BUF_STRIDE, CALC_A, CALC_B, CALC_DONE, CALC_OP, CALC_RES, CLOCK, CLICK_PENDING, CLOSE_REQ,
   CMD_BUF, CONSOLE, CPU_ACT, CTX, DSK_ACT, FS_OP, FS_PATH, FS_RESULT, FS_STATUS, GPU_ACT,
@@ -13,7 +14,7 @@ const CFG = 'GOTHAM.CFG';
 const COMMANDS = [
   'HELP', 'INFO', 'LS', 'PWD', 'CD', 'CAT', 'MKDIR', 'WRITE', 'DELETE', 'RENAME',
   'COPY', 'MOVE', 'TOUCH', 'RUN', 'CLEAR', 'PS', 'KILL', 'MEM', 'CPU', 'DISK',
-  'GPU', 'REBOOT', 'SHUTDOWN'
+  'GPU', 'VERSION', 'REBOOT', 'SHUTDOWN'
 ];
 
 function readStr(machine, addr, max = 64) {
@@ -62,6 +63,8 @@ export function createOsState() {
     heap: HEAP_BASE,
     calc: { expr: '0', history: [], details: false, lastPath: '', job: null },
     editor: { path: 'NOTE', text: '', loaded: false, dirty: false, undo: [], redo: [], find: '', wrap: true, confirm: false },
+    settingsIndex: 0,
+    refreshCycle: 0,
     filesIndex: 0,
     filesView: '',
     filesHist: [''],
@@ -356,11 +359,8 @@ function openFileItem(machine, os, item) {
   const path = resolvePath(os, item.name);
   const bytes = machine.storage.fs.readFile(path);
   if (looksLikeSource(bytes) || isText(bytes)) {
-    os.editor.path = path;
+    loadEditorFile(machine, os, path);
     os.editor.text = new TextDecoder().decode(bytes);
-    os.editor.loaded = true;
-    os.editor.dirty = false;
-    os.editor.undo = [];
     requestOpen(machine, 4);
     notify(machine, os, `OPEN ${item.name}`);
     return;
@@ -408,8 +408,8 @@ function refreshApps(machine, os) {
   }
   const mark = os.editor.dirty ? '*' : ' ';
   const lines = os.editor.text.split('\n');
-  const numbered = lines.slice(0, 10).map((line, i) => `${String(i + 1).padStart(2, ' ')} ${line}`);
-  writeBuf(machine, 4, `${mark}${os.editor.path}\n${numbered.join('\n') || '(empty)'}\n${os.editor.confirm ? 'SAVE? Y/N' : 'CTRL+S SAVE'}`);
+  const numbered = os.editor.text ? lines.slice(0, 10).map((line, i) => `${String(i + 1).padStart(2, ' ')} ${line}`) : ['(empty)'];
+  writeBuf(machine, 4, `${mark}${os.editor.path}\n${numbered.join('\n')}\n${os.editor.confirm ? 'SAVE? Y/N' : 'CTRL+S SAVE'}`);
   writeBuf(machine, 5, os.processes.map((item) => `${item.pid} ${item.name} ${item.state} ${item.mode || ''} PC ${(item.pc || 0).toString(16)}`).join('\n'));
   writeBuf(machine, 6, [
     `CPU ${cpuPct}% RET ${retired}`,
@@ -421,13 +421,17 @@ function refreshApps(machine, os) {
     `TMP ${Math.round(machine.power.temperature || 0)}C PWR SIM`,
     'HOST UI IS SEPARATE'
   ].join('\n'));
-  writeBuf(machine, 7, [
+  const settingRows = [
     `THEME ${os.settings.theme}`,
     `PAPER ${os.settings.wallpaper}`,
     `VOL ${os.settings.volume}`,
-    `KEYS ${os.settings.keys}`,
+    `KEYS ${os.settings.keys}`
+  ];
+  writeBuf(machine, 7, [
+    ...settingRows.map((line, i) => `${i === os.settingsIndex ? '>' : ' '}${line}`),
     'DISPLAY 320x200',
     'NET UNAVAILABLE',
+    'ARROWS SELECT',
     'ENTER CHANGE  S SAVE'
   ].join('\n'));
   const parts = ['cpu', 'gpu', 'ram', 'rom', 'batvault', 'batboard', 'dma', 'irq', 'monitor', 'keyboard', 'mouse', 'audio', 'network', 'power', 'cooling'];
@@ -452,7 +456,7 @@ function refreshApps(machine, os) {
     7: 'ENTER CYCLE\nS SAVE CFG',
     8: 'ARROWS SELECT\nENTER LAB',
     9: 'C COMPILE\nR RUN GUEST\nS SAVE FILE',
-    10: 'GUIDE AT\n/guide/'
+    10: 'GUIDE AT\n/guide/\nHISTORY\n/history/'
   };
   writeBuf(machine, 10, help[os.helpTopic] || help.desktop);
   const welcome = [
@@ -488,6 +492,7 @@ export function serviceOs(machine) {
     os.guestOut = readStr(machine, CONSOLE, 240);
     ram.write(0x00038108, 0);
   }
+  let uiDirty = false;
   if (ram.read(SHELL_FLAG)) {
     ram.write(SHELL_FLAG, 0);
     try {
@@ -500,6 +505,7 @@ export function serviceOs(machine) {
     ram.write(SHELL_LEN, 0);
     writeStr(machine, CMD_BUF, '', 80);
     writeStr(machine, CONSOLE, os.shellOut, 240);
+    uiDirty = true;
   }
   const op = ram.read(FS_OP);
   if (op) {
@@ -513,11 +519,17 @@ export function serviceOs(machine) {
       ram.write(FS_RESULT, 0);
       os.shellOut = String(err.message || err);
     }
+    uiDirty = true;
   }
   os.focusApp = ram.read(APP);
+  if (os.focusApp === 4 && !os.editor.loaded) {
+    loadEditorFile(machine, os, os.editor.path || 'NOTE');
+    uiDirty = true;
+  }
   if (ram.read(CLICK_PENDING)) {
     ram.write(CLICK_PENDING, 0);
     handleAppClick(machine, os, os.focusApp, ram.read(0x00038240), ram.read(0x00038244));
+    uiDirty = true;
   }
   if (ram.read(KEY_PENDING)) {
     const key = ram.read(KEY);
@@ -525,19 +537,42 @@ export function serviceOs(machine) {
     ram.write(KEY_PENDING, 0);
     ram.write(KEY, 0);
     handleGlobalKey(machine, os, key, mods);
+    uiDirty = true;
   }
   const wheel = ram.read(WHEEL);
   if (wheel) {
     ram.write(WHEEL, 0);
     if (os.focusApp === 3) os.filesIndex = Math.max(0, os.filesIndex + (wheel > 0 ? 1 : -1));
     if (os.focusApp === 8) os.hardIndex = Math.max(0, Math.min(14, os.hardIndex + (wheel > 0 ? 1 : -1)));
+    uiDirty = true;
   }
   if (ram.read(LAB_REQ)) {
     os.labRequest = readStr(machine, LAB_NAME, 24);
     ram.write(LAB_REQ, 0);
+    uiDirty = true;
   }
   pumpCalc(machine, os);
-  refreshApps(machine, os);
+  const cycles = machine.cpu.cycles || 0;
+  if (uiDirty || cycles - (os.refreshCycle || 0) >= 1200 || ram.read(APP) !== os.drawnApp) {
+    os.refreshCycle = cycles;
+    os.drawnApp = ram.read(APP);
+    refreshApps(machine, os);
+  }
+}
+
+function loadEditorFile(machine, os, path) {
+  os.editor.path = path || 'NOTE';
+  os.editor.undo = [];
+  os.editor.redo = [];
+  os.editor.dirty = false;
+  os.editor.confirm = false;
+  os.editor.loaded = true;
+  try {
+    const bytes = machine.storage.fs.readFile(os.editor.path);
+    os.editor.text = new TextDecoder().decode(bytes);
+  } catch {
+    os.editor.text = '';
+  }
 }
 
 function handleGlobalKey(machine, os, key, mods) {
@@ -623,7 +658,8 @@ function handleAppClick(machine, os, app, x, y) {
     return;
   }
   if (app === 7) {
-    cycleSetting(os, Math.floor((ly - 16) / 8));
+    os.settingsIndex = Math.max(0, Math.min(3, Math.floor((ly - 16) / 8)));
+    cycleSetting(os, os.settingsIndex);
     return;
   }
   if (app === 8) {
@@ -665,6 +701,7 @@ function cycleSetting(os, row) {
   if (row === 0) os.settings.theme = os.settings.theme === 'graphite' ? 'amber' : 'graphite';
   if (row === 1) os.settings.wallpaper = os.settings.wallpaper === 'grid' ? 'plain' : 'grid';
   if (row === 2) os.settings.volume = (os.settings.volume + 1) % 9;
+  if (row === 3) os.settings.keys = os.settings.keys === 'default' ? 'compact' : 'default';
 }
 
 function saveEditor(machine, os) {
@@ -772,6 +809,7 @@ function runShell(machine, os, raw) {
   const name = (parts[0] || '').toUpperCase();
   const arg = parts[1] || '';
   os.shellHist.push(raw);
+  if (os.shellHist.length > 32) os.shellHist.shift();
   os.shellHistAt = os.shellHist.length;
   if (!name) return;
   if (name === 'HELP') {
@@ -780,6 +818,10 @@ function runShell(machine, os, raw) {
   }
   if (name === 'INFO') {
     os.shellOut = `GOTHAM OS STAGE ${machine.system.stage} 320x200 WAYNE-32`;
+    return;
+  }
+  if (name === 'VERSION') {
+    os.shellOut = `BATCOMPUTER ${VERSION_LABEL}\nHISTORY /history/`;
     return;
   }
   if (name === 'LS') {
@@ -938,8 +980,8 @@ function handleAppKey(machine, os, app, key, mods) {
   if (app === 3) {
     const files = listDir(machine, os);
     if (key === 8) goUp(os);
-    if (key === 40 || key === 83 || key === 115) os.filesIndex = Math.min(Math.max(files.length - 1, 0), os.filesIndex + 1);
-    if (key === 38 || key === 87 || key === 119) os.filesIndex = Math.max(0, os.filesIndex - 1);
+    if (key === 40) os.filesIndex = Math.min(Math.max(files.length - 1, 0), os.filesIndex + 1);
+    if (key === 38) os.filesIndex = Math.max(0, os.filesIndex - 1);
     if ((key === 13 || key === 69 || key === 101) && files[os.filesIndex]) openFileItem(machine, os, files[os.filesIndex]);
     if (key === 78 || key === 110) {
       machine.storage.fs.create(resolvePath(os, `DIR${files.length + 1}`), 2, new Uint8Array());
@@ -982,6 +1024,7 @@ function handleAppKey(machine, os, app, key, mods) {
       return;
     }
     os.editor.undo.push(os.editor.text);
+    if (os.editor.undo.length > 40) os.editor.undo.shift();
     os.editor.redo = [];
     os.editor.dirty = true;
     if (key === 13) os.editor.text += '\n';
@@ -996,7 +1039,9 @@ function handleAppKey(machine, os, app, key, mods) {
     }
   }
   if (app === 7) {
-    if (key === 13) cycleSetting(os, 0);
+    if (key === 38) os.settingsIndex = Math.max(0, os.settingsIndex - 1);
+    if (key === 40) os.settingsIndex = Math.min(3, os.settingsIndex + 1);
+    if (key === 13) cycleSetting(os, os.settingsIndex);
     if (key === 83 || key === 115) {
       saveSettings(machine, os);
       notify(machine, os, 'SETTINGS SAVED');

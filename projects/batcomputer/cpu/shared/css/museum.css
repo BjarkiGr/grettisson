@@ -61,6 +61,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   border-radius: 999px;
   padding: 0.08rem 0.45rem;
 }
+a.museum-version:hover { color: #ffe2b0; }
 .museum-here { color: var(--muted); font-size: 0.9rem; }
 .museum-home { margin-left: auto; color: var(--muted); }
 .nav-toggle { margin-left: auto; }

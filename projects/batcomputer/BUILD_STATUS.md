@@ -4,7 +4,7 @@ This note records the functional-completion and visual-hardware phase. The Web W
 
 ## Site version
 
-The public BATCOMPUTER pages show **v1.6.1**. The source of that number is `projects/batcomputer/js/version.js`. Bump `VERSION` there when shipping the next visible release.
+The public BATCOMPUTER pages show **v1.6.3**. The source of that number is `projects/batcomputer/js/version.js`. Bump `VERSION` there when shipping the next visible release. The release record is `/projects/batcomputer/history/`.
 
 ## GOTHAM OS desktop overhaul
 
@@ -22,9 +22,13 @@ node test/batcomputer-visuals.mjs
 node test/batcomputer-desktop.mjs
 ```
 
-Those checks passed in this session. Browser acceptance on the local hub covered POWER ON, welcome skip, START, Terminal `HELP` and `LS`, File Manager folder creation, editor save, calculator `7+8=15`, Process Manager, System Monitor, Hardware Explorer, WAYNE LABS compile/run, shutdown, and a second POWER ON. Two defects found in that pass were repaired: lowercase `p` no longer opens Help, and BATVAULT now reserves every sector of a multi-sector file so a rewritten `KERNEL` image cannot overwrite saved documents or `GOTHAM.CFG`. Files created before that storage repair may have unreadable contents and need to be written again.
+Those checks passed in this session, including the v1.6.2 desktop checks for editor load, settings row selection, factory BATVAULT format, and continued presents after a long run. Browser acceptance on the local hub covered POWER ON, welcome skip, Terminal `WRITE NOTE RESETME`, editor load of that NOTE, HARD RESET clearing BATVAULT back to `README` and `KERNEL`, BATMONITOR showing the live desktop, session restore after leaving the hub, continued presents after restore, SHUTDOWN, and a reload that stayed off. Two defects found in that pass were repaired: lowercase `p` no longer opens Help, and BATVAULT now reserves every sector of a multi-sector file so a rewritten `KERNEL` image cannot overwrite saved documents or `GOTHAM.CFG`. Files created before that storage repair may have unreadable contents and need to be written again.
 
 v1.6.1 repairs the desktop UI: calculator keys are labelled, calculator multiply and divide no longer overflow milles arithmetic, a held mouse button no longer fires a second click, the monitor keeps every dirty framebuffer region until paint, and the taskbar clock shows real time since POWER ON. Remaining limits: the desktop stays 320×200, window resize is maximise/restore rather than free drag-resize, Hardware Explorer draws a live component list and opens the existing laboratory pages, and some OS services remain host-assisted through kernel mailboxes.
+
+v1.6.3 adds the version history page and a GOTHAM `VERSION` command. The history starts with the CPU museum request and follows the later BATCOMPUTER requests through the current release.
+
+v1.6.2 addresses a long-run freeze and a few OS defects. Host-assisted application buffers are no longer rebuilt on every instruction. Pages persist the BATVAULT disk image instead of cloning a full 10 MB machine snapshot every two seconds. If the shared worker is gone, a page load reboots from that disk when the last session was left on. It does not restore a frozen CPU snapshot. HARD RESET clears the IndexedDB `batcomputer` store, recreates the worker machine, formats BATVAULT, and boots a fresh desktop. WAYNE Editor loads `NOTE` when that file exists. Settings arrows select a row and Enter changes that row. File Manager no longer treats S and W as selection keys. Editor undo and shell history are capped.
 
 ## Component visuals
 
@@ -32,7 +36,7 @@ Every installed component now has its own die-style drawing. The drawing uses th
 
 ## Shutdown control
 
-BATBOARD, BATMONITOR, GOTHAM OS, BATDEBUG, WAYNE LABS, and the performance dashboard now have a SHUTDOWN button beside POWER ON. The button sends `POWER_OFF` to the shared worker, stops WAYNE-32, and saves an unpowered snapshot so a later page load does not restore the previous session. BATVAULT files stay on disk.
+BATBOARD, BATMONITOR, GOTHAM OS, BATDEBUG, WAYNE LABS, and the performance dashboard now have a SHUTDOWN button beside POWER ON. The button sends `POWER_OFF` to the shared worker, stops WAYNE-32, and saves the BATVAULT disk image. BATVAULT files stay on disk. HARD RESET on those pages clears IndexedDB and boots a factory machine.
 
 ## Desktop display failure
 

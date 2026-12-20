@@ -25,8 +25,9 @@
         <li>Press <strong>POWER ON BATCOMPUTER</strong>.</li>
         <li>Wait until the small monitor shows the GOTHAM desktop: labelled icons, wallpaper, taskbar, clock, and an amber START control.</li>
         <li>Press <strong>SHUTDOWN</strong> when you want the machine off. BATVAULT files stay on disk.</li>
+        <li>Press <strong>HARD RESET</strong> if the machine freezes or you want a factory start. That clears the local cache and BATVAULT files, then boots a fresh machine.</li>
       </ol>
-      <p>The machine stays on while you open other BATCOMPUTER pages. If a page says the machine is offline, press POWER ON again. SHUTDOWN on BATBOARD or BATMONITOR powers it off.</p>
+      <p>The machine stays on while you open other BATCOMPUTER pages. If a page says the machine is offline, press POWER ON again. SHUTDOWN on BATBOARD or BATMONITOR powers it off. HARD RESET is on the same pages.</p>
     </section>
 
     <section class="panel">
@@ -57,6 +58,7 @@
         <thead><tr><th>Command</th><th>Example</th><th>Result</th></tr></thead>
         <tbody>
           <tr><td>HELP</td><td><code>HELP</code></td><td>Lists the commands.</td></tr>
+          <tr><td>VERSION</td><td><code>VERSION</code></td><td>Prints the current BATCOMPUTER site version.</td></tr>
           <tr><td>LS, PWD, CD</td><td><code>LS</code></td><td>Lists files, prints the current directory, or changes directory.</td></tr>
           <tr><td>CAT</td><td><code>CAT README</code></td><td>Prints a file.</td></tr>
           <tr><td>MKDIR, TOUCH</td><td><code>MKDIR DOCS</code></td><td>Creates a directory or an empty file.</td></tr>
@@ -86,7 +88,7 @@
         <li>Press <strong>Compile and run</strong> to execute the sample BATScript program.</li>
         <li>Open <a href="/projects/batcomputer/debugger/">BATDEBUG</a> to pause, step, set breakpoints, and inspect memory.</li>
       </ol>
-      <p>The language manual is at <a href="/projects/batcomputer/language/">BATScript</a>. The operating system manual is at <a href="/projects/batcomputer/os/">GOTHAM OS</a>.</p>
+      <p>The language manual is at <a href="/projects/batcomputer/language/">BATScript</a>. The operating system manual is at <a href="/projects/batcomputer/os/">GOTHAM OS</a>. The release record is at <a href="/projects/batcomputer/history/">version history</a>.</p>
     </section>
 
     <section class="panel">
@@ -95,7 +97,8 @@
         <li>Blank monitor: press POWER ON and wait for the GOTHAM desktop. If an older session is still running, shut down and power on again.</li>
         <li>Keys do nothing: click the monitor, then type.</li>
         <li>A laboratory says offline: press POWER ON on that page.</li>
-        <li>Need a fresh start: press SHUTDOWN, or type SHUTDOWN in the terminal, then POWER ON.</li>
+        <li>Need a fresh start: press HARD RESET. That clears the local cache and BATVAULT files, then boots a new machine. SHUTDOWN keeps files.</li>
+        <li>Editor opens blank: open EDIT again. WAYNE Editor loads NOTE when that file exists.</li>
       </ul>
     </section>
   </main>

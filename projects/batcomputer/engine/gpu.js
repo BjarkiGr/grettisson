@@ -39,6 +39,8 @@ export class BatVision extends Component {
     this.dirty = null;
     this.dirtyPixels = 0;
     this.generation = 0;
+    this.hashCache = '';
+    this.hashGeneration = -1;
     this.slot = [0, 0, 0, 0, 0, 0, 0];
     this.colorSet = false;
     this.lastPresent = 0;
@@ -56,6 +58,8 @@ export class BatVision extends Component {
     this.dirty = null;
     this.dirtyPixels = 0;
     this.generation = 0;
+    this.hashCache = '';
+    this.hashGeneration = -1;
     this.slot = [0, 0, 0, 0, 0, 0, 0];
     this.colorSet = false;
     this.lastPresent = 0;
@@ -232,13 +236,16 @@ export class BatVision extends Component {
   }
 
   frameHash() {
+    if (this.hashCache && this.hashGeneration === this.generation) return this.hashCache;
     let hash = 2166136261;
     const buf = this.front;
     for (let i = 0; i < buf.length; i += 1) {
       hash ^= buf[i];
       hash = Math.imul(hash, 16777619);
     }
-    return (hash >>> 0).toString(16).padStart(8, '0');
+    this.hashCache = (hash >>> 0).toString(16).padStart(8, '0');
+    this.hashGeneration = this.generation;
+    return this.hashCache;
   }
 
   setResolution(width, height) {

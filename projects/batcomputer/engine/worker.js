@@ -239,6 +239,20 @@ function handle(port, data) {
         reply(port, id, summary());
         break;
       }
+      case CMD.HARD_RESET: {
+        stopLoop();
+        machine = createMachine();
+        applyPreset(presetName);
+        machine.powerOn();
+        machine.runUntilDesktop();
+        startLoop();
+        publish(true);
+        reply(port, id, summary());
+        break;
+      }
+      case CMD.SAVE_DISK:
+        reply(port, id, machine.storage.disk.slice());
+        break;
       case CMD.RUN:
       case CMD.RESUME:
         startLoop();

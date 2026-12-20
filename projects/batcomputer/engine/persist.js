@@ -35,3 +35,15 @@ export async function loadState(key) {
     req.onerror = () => reject(req.error);
   });
 }
+
+export async function clearState() {
+  const db = await openDb();
+  if (!db) return;
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    tx.objectStore(STORE).clear();
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+  db.close();
+}

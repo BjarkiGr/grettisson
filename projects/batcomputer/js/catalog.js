@@ -6,6 +6,7 @@ export const CPU = '/projects/batcomputer/cpu/';
 export const NAV = [
   { id: 'hub', title: 'BATBOARD', href: HUB },
   { id: 'guide', title: 'Guide', href: `${HUB}guide/` },
+  { id: 'history', title: 'History', href: `${HUB}history/` },
   { id: 'components', title: 'Components', href: `${HUB}components/` },
   { id: 'architecture', title: 'Architecture', href: `${HUB}architecture/` },
   { id: 'hardware', title: 'Hardware', href: `${HUB}hardware/` },
@@ -359,6 +360,15 @@ export const LABS = [
     status: 'overview',
     milestone: 1,
     summary: 'Simple steps for POWER ON, GOTHAM OS, laboratories, and component drawings.',
+    exhibit: HUB
+  },
+  {
+    id: 'history',
+    title: 'Version history',
+    href: `${HUB}history/`,
+    status: 'overview',
+    milestone: 1,
+    summary: 'Every BATCOMPUTER release, from the CPU museum through the current site version.',
     exhibit: HUB
   },
   {

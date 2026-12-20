@@ -14,15 +14,16 @@
 <body>
   <div data-bat-chrome></div>
   <main class="wrap">
-    <p class="kicker">Wayne Enterprises · Advanced Systems Division · <span id="bat-version" data-bat-version>v1.6.1</span></p>
+    <p class="kicker">Wayne Enterprises · Advanced Systems Division · <a id="bat-version" data-bat-version href="/projects/batcomputer/history/">v1.6.3</a></p>
     <h1>BATCOMPUTER</h1>
-    <p class="lede">A computer built from first principles. POWER ON, then use the monitor. SHUTDOWN powers the machine off. Select a BATBOARD component to see its drawing. The <a href="/projects/batcomputer/guide/">user guide</a> lists every step. All drawings are also on the <a href="/projects/batcomputer/components/">component visuals</a> page.</p>
+    <p class="lede">A computer built from first principles. POWER ON, then use the monitor. SHUTDOWN powers the machine off. HARD RESET clears the local cache and boots a fresh machine. Select a BATBOARD component to see its drawing. The <a href="/projects/batcomputer/guide/">user guide</a> lists every step. All drawings are also on the <a href="/projects/batcomputer/components/">component visuals</a> page. The <a href="/projects/batcomputer/history/">version history</a> records every release.</p>
 
     <div class="hero">
       <section class="board-shell" aria-label="BATBOARD architecture map">
         <div class="board-toolbar">
           <button type="button" class="power-btn" id="power-on" data-off-label="POWER ON BATCOMPUTER" data-on-label="BATCOMPUTER IS ON">POWER ON BATCOMPUTER</button>
           <button type="button" class="shutdown-btn" id="power-off" disabled>SHUTDOWN</button>
+          <button type="button" class="reset-btn" id="hard-reset">HARD RESET</button>
           <button type="button" id="zoom-out">Zoom out</button>
           <button type="button" id="zoom-in">Zoom in</button>
           <button type="button" id="zoom-reset">Reset view</button>
@@ -186,6 +187,7 @@
     <p><a class="primary-link" href="/projects/batcomputer/monitor/">Open BATMONITOR</a></p>
     <p>
       <button type="button" class="shutdown-btn" id="power-off-panel" disabled>SHUTDOWN</button>
+      <button type="button" class="reset-btn" id="hard-reset-panel">HARD RESET</button>
       <button type="button" class="ghost" id="power-close">Close</button>
     </p>
   </aside>

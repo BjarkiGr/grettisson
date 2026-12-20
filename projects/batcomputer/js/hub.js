@@ -1,7 +1,7 @@
 import { COMPONENTS, LABS, componentById } from './catalog.js';
 import { mountChrome } from './chrome.js';
 import { VERSION_LABEL } from './version.js';
-import { powerOn, shutdown, getMachine, bindMonitor, bindDashboard, bindDiagnostics, bindPowerControls } from './runtime.js';
+import { powerOn, shutdown, getMachine, bindMonitor, bindDashboard, bindDiagnostics, bindPowerControls, bindHardReset } from './runtime.js';
 import { renderArchitecture } from './visual.js';
 
 mountChrome('hub');
@@ -14,6 +14,8 @@ const inspector = document.getElementById('inspector');
 const powerBtn = document.getElementById('power-on');
 const shutdownBtn = document.getElementById('power-off');
 const shutdownPanelBtn = document.getElementById('power-off-panel');
+const hardResetBtn = document.getElementById('hard-reset');
+const hardResetPanelBtn = document.getElementById('hard-reset-panel');
 const powerPanel = document.getElementById('power-panel');
 const labGrid = document.getElementById('lab-grid');
 const zoomIn = document.getElementById('zoom-in');
@@ -178,6 +180,18 @@ async function stopMachine() {
 powerBtn.addEventListener('click', startMachine);
 shutdownBtn.addEventListener('click', stopMachine);
 shutdownPanelBtn.addEventListener('click', stopMachine);
+bindHardReset(hardResetBtn, (machine) => {
+  window.__batMachine = machine;
+  showPowerPanel('BATCOMPUTER was hard reset', 'Local cache and BATVAULT files were cleared. WAYNE BIOS booted a fresh machine.');
+  setBoardPowerLabel(!machine.state.fault);
+  selectComponent(selectedId);
+});
+bindHardReset(hardResetPanelBtn, (machine) => {
+  window.__batMachine = machine;
+  showPowerPanel('BATCOMPUTER was hard reset', 'Local cache and BATVAULT files were cleared. WAYNE BIOS booted a fresh machine.');
+  setBoardPowerLabel(!machine.state.fault);
+  selectComponent(selectedId);
+});
 
 document.getElementById('power-close').addEventListener('click', () => {
   powerPanel.hidden = true;

@@ -1,5 +1,5 @@
 import { mountChrome } from './chrome.js';
-import { powerOn, shutdown, getMachine, bindMonitor, bindPowerControls } from './runtime.js';
+import { powerOn, shutdown, getMachine, bindMonitor, bindPowerControls, bindHardReset } from './runtime.js';
 
 mountChrome(document.body.dataset.lab || 'debugger');
 const root = document.getElementById('lab-root');
@@ -11,6 +11,7 @@ root.innerHTML = `
   <div class="board-toolbar">
     <button type="button" id="power" data-off-label="POWER ON" data-on-label="BATCOMPUTER IS ON">POWER ON</button>
     <button type="button" class="shutdown-btn" id="shutdown" disabled>SHUTDOWN</button>
+    <button type="button" class="reset-btn" id="hard-reset">HARD RESET</button>
     <button type="button" id="pause">Pause</button>
     <button type="button" id="resume">Resume</button>
     <button type="button" id="step">Step instruction</button>
@@ -72,6 +73,7 @@ bindPowerControls({
   onButton: document.getElementById('power'),
   offButton: document.getElementById('shutdown')
 });
+bindHardReset(document.getElementById('hard-reset'), refresh);
 document.getElementById('pause').addEventListener('click', async () => { await (await getMachine()).pause(); refresh(); });
 document.getElementById('resume').addEventListener('click', async () => { await powerOn(); refresh(); });
 document.getElementById('step').addEventListener('click', async () => { await (await getMachine()).step(); refresh(); });

@@ -16,7 +16,7 @@ export function mountChrome(currentId) {
   host.innerHTML = `
     <div class="museum-bar">
       <a class="museum-brand" href="/projects/batcomputer/">BATCOMPUTER</a>
-      <span class="museum-version" data-bat-version title="BATCOMPUTER site version">${VERSION_LABEL}</span>
+      <a class="museum-version" data-bat-version href="/projects/batcomputer/history/" title="BATCOMPUTER version history">${VERSION_LABEL}</a>
       <a class="museum-brand" href="/projects/batcomputer/cpu/museum/">The CPU Museum</a>
       <span class="museum-here">${current ? current.title : 'Explore'}</span>
       <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="museum-nav">Labs</button>

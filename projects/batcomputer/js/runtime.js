@@ -1,4 +1,5 @@
 import { getClient, EVT } from './client.js';
+import { saveState } from '../engine/persist.js';
 import { createPresenter } from './present.js';
 
 let audioCtx = null;
@@ -27,14 +28,46 @@ export async function shutdown() {
   const client = getClient();
   await client.ready;
   if (client.state.powered) await client.powerOff();
-  await client.save();
+  await client.saveDisk();
+  await saveState('session', { powered: false, savedAt: Date.now() });
   return client;
 }
 
-export async function persistMachine() {
+export async function hardReset() {
   const client = getClient();
   await client.ready;
-  await client.save();
+  await client.hardReset();
+  ensureAudio();
+  return client;
+}
+
+let persistBusy = false;
+
+export async function persistMachine() {
+  if (persistBusy) return;
+  persistBusy = true;
+  try {
+    const client = getClient();
+    await client.ready;
+    if (client.state.powered) {
+      await client.saveDisk();
+      await saveState('session', { powered: true, savedAt: Date.now() });
+    }
+  } finally {
+    persistBusy = false;
+  }
+}
+
+export function bindHardReset(button, after) {
+  if (!button) return;
+  button.addEventListener('click', async () => {
+    const ok = typeof confirm === 'function'
+      ? confirm('Hard reset clears BATVAULT files and the local machine cache, then boots a fresh BATCOMPUTER. Continue?')
+      : true;
+    if (!ok) return;
+    const client = await hardReset();
+    after?.(client);
+  });
 }
 
 export function bindPowerControls({ onButton, offButton, onPowered, onOffline } = {}) {
@@ -196,7 +229,6 @@ export function bindDiagnostics(root) {
     `;
   };
   client.on(EVT.CPU_STATE_CHANGED, render);
-  client.on(EVT.GPU_FRAME_READY, render);
   render();
 }
 
@@ -235,7 +267,7 @@ if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) persistMachine();
   });
-  setInterval(() => { persistMachine(); }, 2000);
+  setInterval(() => { persistMachine(); }, 8000);
 }
 
 export { lastTone };

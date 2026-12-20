@@ -58,6 +58,10 @@ type(machine, 'HELP');
 key(machine, 13);
 steps(machine, 20000);
 check('HELP lists every advertised command', COMMANDS.every((name) => machine.os.shellOut.includes(name)), machine.os.shellOut);
+type(machine, 'VERSION');
+key(machine, 13);
+steps(machine, 12000);
+check('VERSION prints the site version', machine.os.shellOut.includes('v1.6.3'), machine.os.shellOut);
 type(machine, 'help');
 key(machine, 13);
 steps(machine, 12000);
@@ -88,11 +92,13 @@ check('file manager creates a folder', machine.storage.fs.entries().some((item) 
 
 click(machine, 202, 28);
 check('editor opens', machine.ram.read(0x00038230) === 4);
+check('editor loads NOTE', machine.os.editor.loaded && machine.os.editor.text.includes('HELLO DISK'), machine.os.editor.text);
 type(machine, 'ABC');
 key(machine, 19, 2);
 key(machine, 89);
 steps(machine, 12000);
 check('editor saves to BATVAULT', machine.storage.fs.find(machine.os.editor.path));
+check('editor save keeps NOTE text', new TextDecoder().decode(machine.storage.fs.readFile('NOTE')).includes('HELLO DISK') && new TextDecoder().decode(machine.storage.fs.readFile('NOTE')).includes('ABC'), new TextDecoder().decode(machine.storage.fs.readFile('NOTE')));
 
 click(machine, 80, 28);
 check('calculator key labels are drawn', machine.gpu.getPixel(58, 78)?.hex === '#e8eaed' || machine.gpu.getPixel(60, 78)?.hex === '#e8eaed', machine.gpu.getPixel(58, 78)?.hex);
@@ -148,6 +154,12 @@ check('LABS runs the guest program', machine.consoleText().includes('15') || mac
 closeAll(machine);
 click(machine, 206, 70);
 check('settings opens', machine.ram.read(0x00038230) === 7);
+const themeBefore = machine.os.settings.theme;
+key(machine, 13);
+check('settings enter changes the selected row', machine.os.settings.theme !== themeBefore, machine.os.settings.theme);
+key(machine, 40);
+key(machine, 13);
+check('settings enter can change wallpaper', machine.os.settings.wallpaper === 'plain', machine.os.settings.wallpaper);
 key(machine, 83);
 steps(machine, 10000);
 check('settings persist to BATVAULT', !!machine.storage.fs.find('GOTHAM.CFG'));
@@ -164,6 +176,14 @@ check('reboot keeps settings text', new TextDecoder().decode(machine.storage.fs.
 machine.resetDevices();
 check('shutdown powers the machine off', machine.powered === false);
 check('shutdown keeps BATVAULT files', !!machine.storage.fs.find('NOTE'));
+
+const wiped = createMachine();
+wiped.powerOn();
+wiped.runUntilDesktop();
+check('fresh boot formats BATVAULT', !wiped.storage.fs.find('NOTE') && !!wiped.storage.fs.find('README') && !!wiped.storage.fs.find('KERNEL'));
+const frameBefore = wiped.gpu.frame;
+for (let i = 0; i < 80000; i += 1) wiped.step();
+check('desktop keeps presenting after a long run', wiped.gpu.frame > frameBefore && !wiped.fault && wiped.system.stage === 4, `${frameBefore} -> ${wiped.gpu.frame}`);
 
 const packed = createMachine();
 packed.powerOn();

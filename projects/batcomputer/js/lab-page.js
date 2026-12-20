@@ -1,6 +1,6 @@
 import { labById } from './catalog.js';
 import { mountChrome } from './chrome.js';
-import { getMachine, powerOn, shutdown, bindMonitor, bindDiagnostics, bindPowerControls } from './runtime.js';
+import { getMachine, powerOn, shutdown, bindMonitor, bindDiagnostics, bindPowerControls, bindHardReset } from './runtime.js';
 import { renderArchitecture, renderConnections, renderInspector } from './visual.js';
 import { COMPONENTS, componentById } from '../engine/manifest.js';
 
@@ -57,6 +57,7 @@ if (!root) {
     <div class="board-toolbar">
       <button type="button" id="lab-power" data-off-label="POWER ON BATCOMPUTER" data-on-label="BATCOMPUTER IS ON">POWER ON BATCOMPUTER</button>
       <button type="button" class="shutdown-btn" id="lab-shutdown" disabled>SHUTDOWN</button>
+      <button type="button" class="reset-btn" id="lab-hard-reset">HARD RESET</button>
       <a class="primary-link" href="/projects/batcomputer/guide/">Open the user guide</a>
     </div>
     <div id="gallery" class="visual-gallery"></div>
@@ -73,6 +74,7 @@ if (!root) {
     onButton: document.getElementById('lab-power'),
     offButton: document.getElementById('lab-shutdown')
   });
+  bindHardReset(document.getElementById('lab-hard-reset'), paintGallery);
   async function paintGallery() {
     const machine = await getMachine();
     const host = document.getElementById('gallery');
@@ -105,6 +107,7 @@ if (!root) {
     <div class="board-toolbar">
       <button type="button" id="lab-power" data-off-label="POWER ON BATCOMPUTER" data-on-label="BATCOMPUTER IS ON">POWER ON BATCOMPUTER</button>
       <button type="button" class="shutdown-btn" id="lab-shutdown" disabled>SHUTDOWN</button>
+      <button type="button" class="reset-btn" id="lab-hard-reset">HARD RESET</button>
       <button type="button" data-view="architecture">Architecture</button>
       <button type="button" data-view="internal">Internal</button>
       <button type="button" data-view="connections">Connections</button>
@@ -143,6 +146,7 @@ if (!root) {
     onButton: document.getElementById('lab-power'),
     offButton: document.getElementById('lab-shutdown')
   });
+  bindHardReset(document.getElementById('lab-hard-reset'), refresh);
   async function refresh() {
     const machine = await getMachine();
     const host = document.getElementById('arch-view');
